@@ -1,0 +1,11 @@
+PRETTY_NAME="KaguraLinux 1.0 (Osakitasann)"
+NAME="KaguraLinux"
+VERSION_ID="1.0"
+VERSION="1.0 (Osakitasann)"
+VERSION_CODENAME=trixie
+ID=kaguralinux
+ID_LIKE=debian
+HOME_URL="https://github.com/Hazeyn0644/KaguraLinux"
+SUPPORT_URL="https://github.com/Hazeyn0644/KaguraLinux"
+BUG_REPORT_URL="https://github.com/Hazeyn0644/KaguraLinux"
+AUTHOR="Hamza Baybars Boyraz (Hazeyn0644)"

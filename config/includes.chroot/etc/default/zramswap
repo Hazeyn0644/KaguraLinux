@@ -1,0 +1,4 @@
+# KaguraLinux zram configuration for low-RAM (e.g. Core 2 Duo) responsiveness
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

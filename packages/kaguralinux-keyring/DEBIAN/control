@@ -1,0 +1,9 @@
+Package: kaguralinux-keyring
+Version: 1.0.0
+Section: misc
+Priority: important
+Architecture: all
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: Official APT repository keyring and source list for KaguraLinux
+ Contains the GPG archive signing key and APT deb822 source configuration
+ for the official KaguraLinux package repository.

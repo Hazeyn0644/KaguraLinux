@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --linux-flavours amd64 \
+  --bootappend-live "boot=live components hostname=kaguralinux username=kagura user-fullname=KaguraLinux_Live_User locales=tr_TR.UTF-8,en_US.UTF-8 keyboard-layouts=tr,us quiet splash" \
+  --bootloaders "syslinux,grub-efi" \
+  --iso-application "KaguraLinux" \
+  --iso-preparer "Hamza Baybars Boyraz (Hazeyn0644)" \
+  --iso-publisher "Hamza Baybars Boyraz (Hazeyn0644)" \
+  --iso-volume "KAGURALINUX" \
+  --debian-installer none \
+  --apt-recommends true \
+  --security true \
+  --updates true \
+  "${@}"

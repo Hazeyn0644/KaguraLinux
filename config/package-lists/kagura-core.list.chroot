@@ -1,0 +1,49 @@
+# KaguraLinux Core & Desktop (Xfce + LightDM)
+xfce4
+xfce4-goodies
+lightdm
+lightdm-gtk-greeter
+network-manager-gnome
+pipewire-audio
+pavucontrol
+thunar-archive-plugin
+xarchiver
+gvfs
+gvfs-backends
+
+# Legacy & Modern Hardware Support + Low-RAM Optimizations
+zram-tools
+earlyoom
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-amd-graphics
+xserver-xorg-video-intel
+xserver-xorg-video-radeon
+xserver-xorg-video-nouveau
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+mesa-utils
+
+# Y2K / Web 1.0 & Classic Productivity
+firefox-esr
+audacious
+audacious-plugins
+mousepad
+ristretto
+xfce4-terminal
+htop
+fastfetch
+python3-gi
+gir1.2-gtk-3.0
+synaptic
+
+# Calamares Installer & Localization
+calamares
+calamares-settings-debian
+locales
+console-setup
+fonts-dejavu
+fonts-liberation
+git
+curl

@@ -1,0 +1,31 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux: Installing Chicago95 theme & icons..."
+TMP_DIR="$(mktemp -d)"
+git clone --depth 1 https://github.com/grassmunk/Chicago95.git "${TMP_DIR}/Chicago95"
+
+mkdir -p /usr/share/themes /usr/share/icons
+cp -a "${TMP_DIR}/Chicago95/Theme/Chicago95" /usr/share/themes/
+cp -a "${TMP_DIR}/Chicago95/Icons/Chicago95" /usr/share/icons/
+if [ -d "${TMP_DIR}/Chicago95/Cursors" ]; then
+  cp -a "${TMP_DIR}/Chicago95/Cursors/"* /usr/share/icons/
+fi
+
+rm -rf "${TMP_DIR}"
+
+if [ -f /etc/lightdm/lightdm-gtk-greeter.conf ]; then
+  cat <<'EOF' > /etc/lightdm/lightdm-gtk-greeter.conf
+[greeter]
+theme-name=Chicago95
+icon-theme-name=Chicago95
+font-name=Sans 10
+background=#008080
+EOF
+fi
+
+for desktop_file in /usr/share/applications/install-debian.desktop /etc/skel/Desktop/install-debian.desktop; do
+  if [ -f "${desktop_file}" ]; then
+    sed -i 's/^Name=.*/Name=Install KaguraLinux/' "${desktop_file}"
+  fi
+done

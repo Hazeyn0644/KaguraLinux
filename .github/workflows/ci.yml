@@ -1,0 +1,42 @@
+name: KaguraLinux CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3
+
+      - name: Syntax check shell scripts and hooks
+        run: |
+          bash -n build/init-gpg.sh build/build-debs.sh build/publish-apt.sh build/build-iso.sh
+          sh -n config/auto/config
+          sh -n config/hooks/live/*.hook.*
+          sh -n packages/kaguralinux-base/DEBIAN/postinst
+          sh -n packages/kaguralinux-base/usr/lib/kaguralinux/apply-identity
+
+      - name: Compile check Python applications
+        run: |
+          python3 -m py_compile packages/kagura-about/usr/bin/kagura-about
+          python3 -m py_compile packages/kagura-welcome/usr/bin/kagura-welcome
+
+      - name: Test .deb package builds
+        run: |
+          mkdir -p /tmp/deb-test-out
+          for pkg in packages/*; do
+            [ -d "$pkg/DEBIAN" ] || continue
+            chmod 0755 "$pkg/DEBIAN/postinst" 2>/dev/null || true
+            dpkg-deb --build --root-owner-group "$pkg" /tmp/deb-test-out
+          done
+          ls -lh /tmp/deb-test-out

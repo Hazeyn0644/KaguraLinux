@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KaguraLinux Welcome
+Exec=env KAGURA_WELCOME_AUTOSTART=1 /usr/bin/kagura-welcome
+Icon=computer
+Terminal=false
+X-GNOME-Autostart-enabled=true

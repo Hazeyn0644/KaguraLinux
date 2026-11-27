@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""KaguraLinux System Properties (Windows 2000-style About & Hardware Dialog)."""
+
+import os
+import platform
+import socket
+import subprocess
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    return lang.lower().startswith("tr")
+
+
+def read_os_release() -> dict:
+    data = {}
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    data[k] = v.strip('"')
+    except OSError:
+        pass
+    return data
+
+
+def read_cpu_info() -> tuple[str, str, int]:
+    model = platform.processor() or platform.machine()
+    mhz = ""
+    cores = 0
+    try:
+        with open("/proc/cpuinfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("model name") and cores == 0:
+                    model = line.split(":", 1)[1].strip()
+                elif line.startswith("cpu MHz") and not mhz:
+                    mhz = line.split(":", 1)[1].strip().split(".")[0]
+                elif line.startswith("processor"):
+                    cores += 1
+    except OSError:
+        pass
+    return model, mhz, max(cores, 1)
+
+
+def read_mem_info() -> tuple[int, int, str]:
+    total_kb = 0
+    avail_kb = 0
+    zram_info = "Inactive"
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    total_kb = int(line.split()[1])
+                elif line.startswith("MemAvailable:"):
+                    avail_kb = int(line.split()[1])
+        with open("/proc/swaps", "r", encoding="utf-8") as f:
+            for line in f:
+                if "zram" in line:
+                    parts = line.split()
+                    if len(parts) >= 3:
+                        size_mb = int(parts[2]) // 1024
+                        zram_info = f"Active ({size_mb} MiB)"
+                        break
+    except (OSError, ValueError):
+        pass
+    return total_kb, avail_kb, zram_info
+
+
+def run_cmd(cmd: list[str]) -> str:
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return ""
+
+
+class KaguraSystemProperties(Gtk.Window):
+    def __init__(self):
+        tr = is_turkish()
+        super().__init__(title="Sistem Özellikleri" if tr else "System Properties")
+        self.set_default_size(430, 440)
+        self.set_resizable(False)
+        self.set_border_width(10)
+        self.set_position(Gtk.WindowPosition.CENTER)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.add(vbox)
+
+        notebook = Gtk.Notebook()
+        vbox.pack_start(notebook, True, True, 0)
+
+        notebook.append_page(
+            self._build_general_tab(tr),
+            Gtk.Label(label="Genel" if tr else "General"),
+        )
+        notebook.append_page(
+            self._build_hardware_tab(tr),
+            Gtk.Label(label="Donanım" if tr else "Hardware"),
+        )
+        notebook.append_page(
+            self._build_network_tab(tr),
+            Gtk.Label(label="Ağ" if tr else "Network"),
+        )
+        notebook.append_page(
+            self._build_about_tab(tr),
+            Gtk.Label(label="Hakkında" if tr else "About"),
+        )
+
+        btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        ok_btn = Gtk.Button(label="Tamam" if tr else "OK")
+        ok_btn.set_size_request(80, 26)
+        ok_btn.connect("clicked", lambda *_: Gtk.main_quit())
+        btn_box.pack_end(ok_btn, False, False, 0)
+        vbox.pack_end(btn_box, False, False, 0)
+
+    def _build_general_tab(self, tr: bool) -> Gtk.Widget:
+        os_rel = read_os_release()
+        cpu_model, cpu_mhz, _ = read_cpu_info()
+        total_kb, _, zram_info = read_mem_info()
+        user = os.environ.get("USER", "kagura")
+        host = socket.gethostname()
+
+        grid = Gtk.Grid(column_spacing=20, row_spacing=12)
+        grid.set_border_width(14)
+
+        icon_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        icon_theme = Gtk.IconTheme.get_default()
+        pixbuf = None
+        for icon_name in ("computer", "video-display"):
+            try:
+                pixbuf = icon_theme.load_icon(icon_name, 96, 0)
+                if pixbuf:
+                    break
+            except Exception:
+                continue
+        if pixbuf:
+            img = Gtk.Image.new_from_pixbuf(pixbuf)
+        else:
+            img = Gtk.Image.new_from_icon_name("computer", Gtk.IconSize.DIALOG)
+        icon_box.pack_start(img, False, False, 10)
+        grid.attach(icon_box, 0, 0, 1, 3)
+
+        sys_text = (
+            f"<b>{'Sistem:' if tr else 'System:'}</b>\n"
+            f"  {os_rel.get('PRETTY_NAME', 'KaguraLinux 1.0 (Osakitasann)')}\n"
+            f"  Kernel {platform.release()}\n"
+            f"  {platform.machine()} (i386 multiarch)"
+        )
+        reg_text = (
+            f"<b>{'Kayıtlı Kullanıcı:' if tr else 'Registered to:'}</b>\n"
+            f"  {user}@{host}\n"
+            f"  Hamza Baybars Boyraz (Hazeyn0644)\n"
+            f"  KAGURA-1999-OSAKITASANN"
+        )
+        mhz_str = f" @ {cpu_mhz} MHz" if cpu_mhz else ""
+        comp_text = (
+            f"<b>{'Bilgisayar:' if tr else 'Computer:'}</b>\n"
+            f"  {cpu_model}{mhz_str}\n"
+            f"  {total_kb:,} KB RAM ({total_kb // 1024} MiB)\n"
+            f"  zram: {zram_info}"
+        )
+
+        for row, markup in enumerate((sys_text, reg_text, comp_text)):
+            lbl = Gtk.Label()
+            lbl.set_markup(markup)
+            lbl.set_xalign(0.0)
+            lbl.set_line_wrap(True)
+            lbl.set_max_width_chars(34)
+            grid.attach(lbl, 1, row, 1, 1)
+
+        return grid
+
+    def _build_hardware_tab(self, tr: bool) -> Gtk.Widget:
+        cpu_model, cpu_mhz, cores = read_cpu_info()
+        total_kb, avail_kb, zram_info = read_mem_info()
+        gpu = run_cmd(["sh", "-c", "lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -n 2"])
+        disk = run_cmd(["df", "-h", "/"])
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        lines = [
+            f"<b>{'İşlemci' if tr else 'Processor'}:</b> {cpu_model} ({cores} CPU{f', {cpu_mhz} MHz' if cpu_mhz else ''})",
+            f"<b>{'Bellek' if tr else 'Memory'}:</b> {avail_kb // 1024} MiB {'boş' if tr else 'free'} / {total_kb // 1024} MiB {'toplam' if tr else 'total'} | zram: {zram_info}",
+            f"<b>{'Ekran Kartı' if tr else 'Display Adapter'}:</b>\n{gpu or ('Bilinmiyor' if tr else 'Unknown')}",
+            f"<b>{'Kök Disk' if tr else 'Root Filesystem'}:</b>\n<tt>{disk}</tt>",
+        ]
+        for text in lines:
+            lbl = Gtk.Label()
+            lbl.set_markup(text)
+            lbl.set_xalign(0.0)
+            lbl.set_line_wrap(True)
+            box.pack_start(lbl, False, False, 0)
+
+        return box
+
+    def _build_network_tab(self, tr: bool) -> Gtk.Widget:
+        host = socket.gethostname()
+        ips = run_cmd(["hostname", "-I"]) or ("Bağlı değil" if tr else "Not connected")
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label()
+        lbl.set_markup(
+            f"<b>{'Bilgisayar Adı' if tr else 'Computer Name'}:</b> {host}\n\n"
+            f"<b>{'Yerel IP Adresleri' if tr else 'Local IP Addresses'}:</b> {ips}\n\n"
+            f"<b>{'Çalışma Grubu' if tr else 'Workgroup'}:</b> KAGURALINUX"
+        )
+        lbl.set_xalign(0.0)
+        lbl.set_line_wrap(True)
+        box.pack_start(lbl, False, False, 0)
+        return box
+
+    def _build_about_tab(self, tr: bool) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label()
+        if tr:
+            lbl.set_markup(
+                "<b>KaguraLinux 1.0 (Osakitasann)</b>\n\n"
+                "Azumanga Daioh'daki Kagura karakterinden esinlenen,\n"
+                "Core 2 Duo'dan en yeni donanımlara kadar düşük kaynak\n"
+                "tüketimiyle çalışan, 90'lar Windows &amp; Y2K / Web 1.0\n"
+                "estetiğinde Debian tabanlı Linux dağıtımı.\n\n"
+                "<b>Fikir Babası ve Geliştirici:</b> Hamza Baybars Boyraz (Hazeyn0644)\n"
+                "<b>Taban:</b> Debian Trixie (amd64 + i386 multiarch)\n"
+                "<b>Masaüstü:</b> Xfce + Chicago95"
+            )
+        else:
+            lbl.set_markup(
+                "<b>KaguraLinux 1.0 (Osakitasann)</b>\n\n"
+                "Inspired by Kagura from Azumanga Daioh. A lightweight,\n"
+                "Debian-based Linux distribution with a 90s Windows &amp;\n"
+                "Y2K / Web 1.0 aesthetic, built for Core 2 Duo to modern PCs.\n\n"
+                "<b>Creator &amp; Lead Developer:</b> Hamza Baybars Boyraz (Hazeyn0644)\n"
+                "<b>Base:</b> Debian Trixie (amd64 + i386 multiarch)\n"
+                "<b>Desktop:</b> Xfce + Chicago95"
+            )
+        lbl.set_xalign(0.0)
+        lbl.set_line_wrap(True)
+        box.pack_start(lbl, False, False, 0)
+        return box
+
+
+def main():
+    win = KaguraSystemProperties()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

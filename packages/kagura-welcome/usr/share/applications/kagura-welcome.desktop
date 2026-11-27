@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Welcome to KaguraLinux
+Name[tr]=KaguraLinux Hoş Geldiniz
+Comment=Getting started wizard for KaguraLinux
+Comment[tr]=KaguraLinux başlangıç ve tanıma sihirbazı
+Exec=/usr/bin/kagura-welcome
+Icon=computer
+Terminal=false
+Categories=System;
+Keywords=welcome;kaguralinux;setup;

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux: Enabling i386 multiarch..."
+dpkg --add-architecture i386
+
+if [ -x /usr/lib/kaguralinux/apply-identity ]; then
+  echo "KaguraLinux: Applying OS identity from kaguralinux-base..."
+  /usr/lib/kaguralinux/apply-identity
+fi
+
+echo "KaguraLinux: Generating tr_TR.UTF-8 and en_US.UTF-8 locales..."
+sed -i 's/^# *\(tr_TR.UTF-8\)/\1/' /etc/locale.gen
+sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
+locale-gen

@@ -1,0 +1,55 @@
+name: Release KaguraLinux ISO
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free runner disk space for live-build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build KaguraLinux hybrid ISO
+        run: ./build/build-iso.sh
+
+      - name: Prepare release artifacts
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          ISO_OUT="out/kaguralinux-${TAG}-osakitasann-amd64.iso"
+          mv out/kaguralinux-trixie-amd64.iso "${ISO_OUT}"
+          (cd out && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "ISO_OUT=${ISO_OUT}" >> "$GITHUB_ENV"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${RELEASE_TAG}" >/dev/null 2>&1 || \
+            gh release create "${RELEASE_TAG}" \
+              --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
+              --generate-notes
+          gh release upload "${RELEASE_TAG}" \
+            "${ISO_OUT}" \
+            "${ISO_OUT}.sha256" \
+            --clobber

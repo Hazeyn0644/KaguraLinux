@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+if [ -f /usr/share/kaguralinux/os-release ]; then
+  cp -f /usr/share/kaguralinux/os-release /etc/os-release
+fi
+
+if [ -f /usr/share/kaguralinux/lsb-release ]; then
+  cp -f /usr/share/kaguralinux/lsb-release /etc/lsb-release
+fi
+
+if [ -f /usr/share/kaguralinux/motd ]; then
+  cp -f /usr/share/kaguralinux/motd /etc/motd
+fi

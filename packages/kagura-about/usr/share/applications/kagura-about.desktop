@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=System Properties
+Name[tr]=Sistem Özellikleri
+Comment=View KaguraLinux system and hardware information
+Comment[tr]=KaguraLinux sistem ve donanım bilgilerini görüntüle
+Exec=/usr/bin/kagura-about
+Icon=computer
+Terminal=false
+Categories=System;Settings;
+Keywords=system;about;hardware;kaguralinux;

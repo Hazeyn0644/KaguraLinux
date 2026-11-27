@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://hazeyn0644.github.io/kaguralinux-apt
+Suites: osakitasann
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/kaguralinux-archive-keyring.gpg

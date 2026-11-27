@@ -1,0 +1,23 @@
+---
+componentName: kaguralinux
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 800px,520px
+
+strings:
+    productName:         KaguraLinux
+    shortProductName:    KaguraLinux
+    version:             1.0 (Osakitasann)
+    shortVersion:        1.0
+    versionedName:       KaguraLinux 1.0
+    shortVersionedName:  KaguraLinux 1.0
+    bootloaderEntryName: KaguraLinux
+    productUrl:          https://github.com/Hazeyn0644/KaguraLinux
+    supportUrl:          https://github.com/Hazeyn0644/KaguraLinux
+
+style:
+   sidebarBackground:    "#000080"
+   sidebarText:          "#FFFFFF"
+   sidebarTextSelect:    "#000000"
+   sidebarTextHighlight: "#C0C0C0"

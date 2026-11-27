@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux: Branding Live ISO bootloaders (GRUB & ISOLINUX)..."
+
+for cfg in boot/grub/grub.cfg isolinux/menu.cfg isolinux/live.cfg isolinux/stdmenu.cfg; do
+  if [ -f "${cfg}" ]; then
+    sed -i 's/Debian GNU\/Linux/KaguraLinux/g' "${cfg}"
+    sed -i 's/Debian Live/KaguraLinux Live/g' "${cfg}"
+    sed -i 's/Install Debian/Install KaguraLinux/g' "${cfg}"
+  fi
+done
