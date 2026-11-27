@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+
+if [ ! -d /run/live/medium ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
+  echo "kagura-install is only intended for the Live session." >&2
+  exit 1
+fi
+
+LANG_PREF="${LANG:-tr_TR.UTF-8}"
+if [ -f "$HOME/.config/kagura-welcome/live_lang" ]; then
+  LANG_PREF="$(cat "$HOME/.config/kagura-welcome/live_lang")"
+fi
+
+sudo mv /etc/fstab /etc/fstab.orig.calamares 2>/dev/null || true
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+xhost +si:localuser:root >/dev/null 2>&1 || true
+
+if ! sudo -E env LANG="${LANG_PREF}" LC_ALL="${LANG_PREF}" calamares; then
+  pkexec env DISPLAY="${DISPLAY:-:0}" XAUTHORITY="${XAUTHORITY:-}" LANG="${LANG_PREF}" LC_ALL="${LANG_PREF}" calamares
+fi
+
+xhost -si:localuser:root >/dev/null 2>&1 || true
+sudo mv /etc/fstab.orig.calamares /etc/fstab 2>/dev/null || true

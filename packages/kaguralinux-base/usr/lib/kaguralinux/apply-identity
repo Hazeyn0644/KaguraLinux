@@ -12,3 +12,9 @@ fi
 if [ -f /usr/share/kaguralinux/motd ]; then
   cp -f /usr/share/kaguralinux/motd /etc/motd
 fi
+
+if [ -f /usr/share/applications/xfce4-about.desktop ]; then
+  if ! grep -q '^NoDisplay=true' /usr/share/applications/xfce4-about.desktop; then
+    printf '\nNoDisplay=true\n' >> /usr/share/applications/xfce4-about.desktop
+  fi
+fi

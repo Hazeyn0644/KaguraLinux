@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     isolinux \
     live-build \
     mtools \
+    python3-pil \
     reprepro \
     squashfs-tools \
     syslinux-common \

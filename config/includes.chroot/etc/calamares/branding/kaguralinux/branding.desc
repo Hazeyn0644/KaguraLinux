@@ -1,23 +1,38 @@
 ---
-componentName: kaguralinux
-welcomeStyleCalamares: false
+componentName:   kaguralinux
+welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 800px,520px
+windowSize: 800px,580px
+windowPlacement: center
 
 strings:
     productName:         KaguraLinux
     shortProductName:    KaguraLinux
     version:             1.0 (Osakitasann)
     shortVersion:        1.0
-    versionedName:       KaguraLinux 1.0
+    versionedName:       KaguraLinux 1.0 (Osakitasann)
     shortVersionedName:  KaguraLinux 1.0
     bootloaderEntryName: KaguraLinux
-    productUrl:          https://github.com/Hazeyn0644/KaguraLinux
-    supportUrl:          https://github.com/Hazeyn0644/KaguraLinux
+    productUrl:          https://hazeyn0644.github.io/KaguraLinux/
+    supportUrl:          https://github.com/Hazeyn0644/KaguraLinux/discussions
+    knownIssuesUrl:      https://github.com/Hazeyn0644/KaguraLinux/issues
+    releaseNotesUrl:     https://github.com/Hazeyn0644/KaguraLinux/releases
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "kagura-logo.png"
+    productIcon:         "kagura-logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
 
 style:
-   sidebarBackground:    "#000080"
-   sidebarText:          "#FFFFFF"
-   sidebarTextSelect:    "#000000"
-   sidebarTextHighlight: "#C0C0C0"
+   SidebarBackground:        "#000080"
+   SidebarText:              "#FFFFFF"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#005580"
+
+slideshowAPI: 2

@@ -41,6 +41,7 @@ synaptic
 # Calamares Installer & Localization
 calamares
 calamares-settings-debian
+plymouth-themes
 locales
 console-setup
 fonts-dejavu

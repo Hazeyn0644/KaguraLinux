@@ -2,6 +2,6 @@
 Type=Application
 Name=KaguraLinux Welcome
 Exec=env KAGURA_WELCOME_AUTOSTART=1 /usr/bin/kagura-welcome
-Icon=computer
+Icon=/usr/share/pixmaps/kaguralinux-badge.png
 Terminal=false
 X-GNOME-Autostart-enabled=true

@@ -8,7 +8,9 @@ import subprocess
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import GdkPixbuf, Gtk
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
 
 
 def is_turkish() -> bool:
@@ -87,6 +89,11 @@ class KaguraSystemProperties(Gtk.Window):
         self.set_resizable(False)
         self.set_border_width(10)
         self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
 
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.add(vbox)
@@ -129,15 +136,21 @@ class KaguraSystemProperties(Gtk.Window):
         grid.set_border_width(14)
 
         icon_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        icon_theme = Gtk.IconTheme.get_default()
         pixbuf = None
-        for icon_name in ("computer", "video-display"):
+        if os.path.exists(BADGE_PATH):
             try:
-                pixbuf = icon_theme.load_icon(icon_name, 96, 0)
-                if pixbuf:
-                    break
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(BADGE_PATH, 88, 88, True)
             except Exception:
-                continue
+                pixbuf = None
+        if pixbuf is None:
+            icon_theme = Gtk.IconTheme.get_default()
+            for icon_name in ("computer", "video-display"):
+                try:
+                    pixbuf = icon_theme.load_icon(icon_name, 96, 0)
+                    if pixbuf:
+                        break
+                except Exception:
+                    continue
         if pixbuf:
             img = Gtk.Image.new_from_pixbuf(pixbuf)
         else:

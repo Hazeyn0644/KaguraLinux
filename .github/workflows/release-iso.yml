@@ -35,11 +35,18 @@ jobs:
           if [ -n "${{ inputs.tag }}" ]; then
             TAG="${{ inputs.tag }}"
           fi
-          ISO_OUT="out/kaguralinux-${TAG}-osakitasann-amd64.iso"
-          mv out/kaguralinux-trixie-amd64.iso "${ISO_OUT}"
-          (cd out && sha256sum "$(basename "${ISO_OUT}")" > "$(basename "${ISO_OUT}").sha256")
+          ISO_VER="out/kaguralinux-${TAG}-osakitasann-amd64.iso"
+          ISO_LATEST="out/kaguralinux-osakitasann-amd64.iso"
+          cp -f out/kaguralinux-trixie-amd64.iso "${ISO_VER}"
+          cp -f out/kaguralinux-trixie-amd64.iso "${ISO_LATEST}"
+          (
+            cd out
+            sha256sum "$(basename "${ISO_VER}")" > "$(basename "${ISO_VER}").sha256"
+            sha256sum "$(basename "${ISO_LATEST}")" > "$(basename "${ISO_LATEST}").sha256"
+          )
           echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
-          echo "ISO_OUT=${ISO_OUT}" >> "$GITHUB_ENV"
+          echo "ISO_VER=${ISO_VER}" >> "$GITHUB_ENV"
+          echo "ISO_LATEST=${ISO_LATEST}" >> "$GITHUB_ENV"
 
       - name: Create or update GitHub Release
         env:
@@ -50,6 +57,8 @@ jobs:
               --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
               --generate-notes
           gh release upload "${RELEASE_TAG}" \
-            "${ISO_OUT}" \
-            "${ISO_OUT}.sha256" \
+            "${ISO_VER}" \
+            "${ISO_VER}.sha256" \
+            "${ISO_LATEST}" \
+            "${ISO_LATEST}.sha256" \
             --clobber

@@ -1,18 +1,39 @@
 #!/usr/bin/env python3
-"""KaguraLinux Welcome Wizard (Pardus-style onboarding in 90s Windows aesthetic)."""
+"""KaguraLinux Welcome Wizard (Live language/install mode & Installed onboarding mode)."""
 
 import os
 import subprocess
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import GdkPixbuf, Gtk
 
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
 FLAG_FILE = os.path.expanduser("~/.config/kagura-welcome/hide_autostart")
+LIVE_LANG_FILE = os.path.expanduser("~/.config/kagura-welcome/live_lang")
 
 
-def is_turkish() -> bool:
+def is_live_session() -> bool:
+    if os.path.exists("/run/live/medium"):
+        return True
+    try:
+        with open("/proc/cmdline", "r", encoding="utf-8") as f:
+            return "boot=live" in f.read()
+    except OSError:
+        return False
+
+
+def detect_turkish() -> bool:
     lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
     return lang.lower().startswith("tr")
 
 
@@ -25,25 +46,81 @@ def launch(cmd: list[str]) -> None:
 
 class KaguraWelcome(Gtk.Window):
     def __init__(self):
-        self.tr = is_turkish()
+        self.live = is_live_session()
+        self.tr = detect_turkish()
         super().__init__(
             title="KaguraLinux Hoş Geldiniz" if self.tr else "Welcome to KaguraLinux"
         )
-        self.set_default_size(560, 400)
+        self.set_default_size(580, 420)
         self.set_resizable(False)
         self.set_border_width(10)
         self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        self.add(root)
+        self.root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.add(self.root)
 
-        # Header banner
+        self.header_title = Gtk.Label()
+        self.header_title.set_xalign(0.0)
+        self._build_header()
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        self.stack.set_transition_duration(180)
+        self.root.pack_start(self.stack, True, True, 4)
+        self.root.pack_start(Gtk.Separator(), False, False, 0)
+
+        self.footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.autostart_cb = Gtk.CheckButton()
+        self.autostart_cb.set_active(not os.path.exists(FLAG_FILE))
+        self.autostart_cb.connect("toggled", self._on_autostart_toggled)
+        self.footer.pack_start(self.autostart_cb, False, False, 0)
+
+        self.close_btn = Gtk.Button()
+        self.close_btn.set_size_request(82, 28)
+        self.close_btn.connect("clicked", lambda *_: Gtk.main_quit())
+
+        self.next_btn = Gtk.Button()
+        self.next_btn.set_size_request(85, 28)
+        self.next_btn.connect("clicked", self._on_next)
+
+        self.back_btn = Gtk.Button()
+        self.back_btn.set_size_request(85, 28)
+        self.back_btn.connect("clicked", self._on_back)
+
+        self.footer.pack_end(self.close_btn, False, False, 0)
+        self.footer.pack_end(self.next_btn, False, False, 0)
+        self.footer.pack_end(self.back_btn, False, False, 0)
+        self.root.pack_end(self.footer, False, False, 0)
+
+        self.pages: list[tuple[str, Gtk.Widget]] = []
+        self.current_idx = 0
+        self._rebuild_pages(initial=True)
+
+    def _build_header(self) -> None:
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        icon = Gtk.Image.new_from_icon_name("computer", Gtk.IconSize.DIALOG)
+        pixbuf = None
+        if os.path.exists(BADGE_PATH):
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(BADGE_PATH, 48, 48, True)
+            except Exception:
+                pixbuf = None
+        if pixbuf:
+            icon = Gtk.Image.new_from_pixbuf(pixbuf)
+        else:
+            icon = Gtk.Image.new_from_icon_name("computer", Gtk.IconSize.DIALOG)
         header.pack_start(icon, False, False, 4)
+        header.pack_start(self.header_title, True, True, 0)
+        self.root.pack_start(header, False, False, 0)
+        self.root.pack_start(Gtk.Separator(), False, False, 0)
 
-        title_lbl = Gtk.Label()
-        title_lbl.set_markup(
+    def _refresh_chrome_labels(self) -> None:
+        self.set_title("KaguraLinux Hoş Geldiniz" if self.tr else "Welcome to KaguraLinux")
+        self.header_title.set_markup(
             "<big><b>KaguraLinux 1.0 (Osakitasann)</b></big>\n"
             + (
                 "Hamza Baybars Boyraz (Hazeyn0644) tarafından geliştirildi"
@@ -51,58 +128,160 @@ class KaguraWelcome(Gtk.Window):
                 else "Created by Hamza Baybars Boyraz (Hazeyn0644)"
             )
         )
-        title_lbl.set_xalign(0.0)
-        header.pack_start(title_lbl, True, True, 0)
-        root.pack_start(header, False, False, 0)
-        root.pack_start(Gtk.Separator(), False, False, 0)
+        self.autostart_cb.set_label("Açılışta göster" if self.tr else "Show at startup")
+        self.close_btn.set_label("Kapat" if self.tr else "Close")
+        self.next_btn.set_label("İleri >" if self.tr else "Next >")
+        self.back_btn.set_label("< Geri" if self.tr else "< Back")
+        if self.live:
+            self.autostart_cb.hide()
+        else:
+            self.autostart_cb.show()
 
-        # Wizard pages
-        self.stack = Gtk.Stack()
-        self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
-        self.stack.set_transition_duration(180)
-        root.pack_start(self.stack, True, True, 4)
+    def _rebuild_pages(self, initial: bool = False, start_page: str | None = None) -> None:
+        for child in self.stack.get_children():
+            self.stack.remove(child)
 
-        self.pages = [
-            ("welcome", self._page_welcome()),
-            ("customize", self._page_customize()),
-            ("software", self._page_software()),
-            ("support", self._page_support()),
-        ]
+        self._refresh_chrome_labels()
+
+        if self.live:
+            self.pages = [
+                ("lang", self._page_live_language()),
+                ("live_home", self._page_live_install()),
+                ("live_tools", self._page_live_tools()),
+            ]
+        else:
+            self.pages = [
+                ("welcome", self._page_installed_welcome()),
+                ("customize", self._page_customize()),
+                ("software", self._page_software()),
+                ("support", self._page_support()),
+            ]
+
         for name, widget in self.pages:
+            widget.show_all()
             self.stack.add_named(widget, name)
-        self.current_idx = 0
 
-        root.pack_start(Gtk.Separator(), False, False, 0)
-
-        # Footer controls
-        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.autostart_cb = Gtk.CheckButton(
-            label="Açılışta göster" if self.tr else "Show at startup"
+        target_name = start_page or self.pages[0][0]
+        self.current_idx = next(
+            (i for i, (n, _) in enumerate(self.pages) if n == target_name), 0
         )
-        self.autostart_cb.set_active(not os.path.exists(FLAG_FILE))
-        self.autostart_cb.connect("toggled", self._on_autostart_toggled)
-        footer.pack_start(self.autostart_cb, False, False, 0)
-
-        self.close_btn = Gtk.Button(label="Kapat" if self.tr else "Close")
-        self.close_btn.set_size_request(80, 28)
-        self.close_btn.connect("clicked", lambda *_: Gtk.main_quit())
-
-        self.next_btn = Gtk.Button(label="İleri >" if self.tr else "Next >")
-        self.next_btn.set_size_request(85, 28)
-        self.next_btn.connect("clicked", self._on_next)
-
-        self.back_btn = Gtk.Button(label="< Geri" if self.tr else "< Back")
-        self.back_btn.set_size_request(85, 28)
-        self.back_btn.connect("clicked", self._on_back)
-
-        footer.pack_end(self.close_btn, False, False, 0)
-        footer.pack_end(self.next_btn, False, False, 0)
-        footer.pack_end(self.back_btn, False, False, 0)
-        root.pack_end(footer, False, False, 0)
-
+        self.stack.set_visible_child_name(self.pages[self.current_idx][0])
         self._sync_buttons()
 
-    def _page_welcome(self) -> Gtk.Widget:
+    def _select_live_language(self, locale_str: str, kbd: str) -> None:
+        os.makedirs(os.path.dirname(LIVE_LANG_FILE), exist_ok=True)
+        with open(LIVE_LANG_FILE, "w", encoding="utf-8") as f:
+            f.write(locale_str + "\n")
+        os.environ["LANG"] = locale_str
+        os.environ["LC_ALL"] = locale_str
+        self.tr = locale_str.startswith("tr")
+        launch(["setxkbmap", kbd])
+        self._rebuild_pages(start_page="live_home")
+
+    def _page_live_language(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        box.set_border_width(18)
+
+        lbl = Gtk.Label()
+        lbl.set_xalign(0.0)
+        lbl.set_line_wrap(True)
+        lbl.set_markup(
+            "<b>Dil ve Klavye Seçimi / Language &amp; Keyboard</b>\n\n"
+            "Canlı oturum ve KaguraLinux kurucusu için kullanmak istediğiniz dili seçin.\n"
+            "Choose your preferred language for the Live session and installer:"
+        )
+        box.pack_start(lbl, False, False, 0)
+
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        tr_btn = Gtk.Button(label="Türkçe (TR-Q Klavye)")
+        tr_btn.set_size_request(230, 44)
+        tr_btn.connect("clicked", lambda *_: self._select_live_language("tr_TR.UTF-8", "tr"))
+
+        en_btn = Gtk.Button(label="English (US Keyboard)")
+        en_btn.set_size_request(230, 44)
+        en_btn.connect("clicked", lambda *_: self._select_live_language("en_US.UTF-8", "us"))
+
+        btn_row.pack_start(tr_btn, True, True, 0)
+        btn_row.pack_start(en_btn, True, True, 0)
+        box.pack_start(btn_row, False, False, 8)
+        return box
+
+    def _page_live_install(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label()
+        lbl.set_xalign(0.0)
+        lbl.set_line_wrap(True)
+        if self.tr:
+            lbl.set_markup(
+                "<b>Canlı Oturum (Live Mode) &amp; Kurulum</b>\n\n"
+                "KaguraLinux'u şu an diskinize dokunmadan canlı ortamda deniyorsunuz.\n"
+                "Hazır olduğunuzda kurulum sihirbazını doğrudan başlatabilirsiniz:\n\n"
+                "• Seçili dil ve TR-Q klavye ile Calamares kurucusu açılır.\n"
+                "• Kurulum tamamlandığında sistem seçtiğiniz dille başlar."
+            )
+        else:
+            lbl.set_markup(
+                "<b>Live Session &amp; Installation</b>\n\n"
+                "You are running KaguraLinux in Live mode without modifying your disk.\n"
+                "When ready, launch the installer directly:\n\n"
+                "• Calamares launches with your chosen language and US keyboard.\n"
+                "• After installation, your system boots directly in this language."
+            )
+        box.pack_start(lbl, False, False, 0)
+
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        install_btn = Gtk.Button(
+            label="KaguraLinux'u Bilgisayara Kur"
+            if self.tr
+            else "Install KaguraLinux to Disk"
+        )
+        install_btn.set_size_request(240, 38)
+        install_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-install"]))
+        btn_row.pack_start(install_btn, False, False, 0)
+
+        about_btn = Gtk.Button(
+            label="Sistem Özellikleri" if self.tr else "System Properties"
+        )
+        about_btn.set_size_request(160, 38)
+        about_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-about"]))
+        btn_row.pack_start(about_btn, False, False, 0)
+        box.pack_start(btn_row, False, False, 6)
+        return box
+
+    def _page_live_tools(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label()
+        lbl.set_xalign(0.0)
+        lbl.set_line_wrap(True)
+        lbl.set_markup(
+            "<b>Donanım &amp; Oturum Test Araçları</b>\n\n"
+            "Kurulum öncesinde ekran, ses, klavye ve internet bağlantısını test edin:"
+            if self.tr
+            else "<b>Hardware &amp; Live Session Tools</b>\n\n"
+            "Test display, sound, keyboard, and internet before installing:"
+        )
+        box.pack_start(lbl, False, False, 0)
+
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10)
+        tools = [
+            ("Ekran Ayarları" if self.tr else "Display Settings", ["xfce4-display-settings"]),
+            ("Ses Denetimi" if self.tr else "Audio Mixer", ["pavucontrol"]),
+            ("Klavye Ayarları" if self.tr else "Keyboard Settings", ["xfce4-keyboard-settings"]),
+            ("Firefox ESR", ["firefox-esr"]),
+        ]
+        for idx, (label, cmd) in enumerate(tools):
+            btn = Gtk.Button(label=label)
+            btn.set_size_request(230, 34)
+            btn.connect("clicked", lambda *_, c=cmd: launch(c))
+            grid.attach(btn, idx % 2, idx // 2, 1, 1)
+        box.pack_start(grid, False, False, 4)
+        return box
+
+    def _page_installed_welcome(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         box.set_border_width(12)
 
@@ -117,7 +296,7 @@ class KaguraWelcome(Gtk.Window):
                 "(zram + earlyoom + hafif Xfce) akıcı çalışacak şekilde tasarlandı.\n\n"
                 "• 90'lar Windows &amp; Y2K estetiği (Chicago95)\n"
                 "• 32-bit (i386) geriye dönük uyumluluk katmanı hazır\n"
-                "• Türkçe ve İngilizce tam yerelleştirme"
+                "• Resmi KaguraLinux APT deposu üzerinden tek tıkla güncelleme"
             )
         else:
             lbl.set_markup(
@@ -127,25 +306,18 @@ class KaguraWelcome(Gtk.Window):
                 "(zram + earlyoom + lightweight Xfce).\n\n"
                 "• 90s Windows &amp; Y2K aesthetic (Chicago95)\n"
                 "• 32-bit (i386) backward compatibility pre-enabled\n"
-                "• Bilingual Turkish &amp; English support"
+                "• Official GPG-signed KaguraLinux APT repository configured"
             )
         box.pack_start(lbl, False, False, 0)
 
-        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         about_btn = Gtk.Button(
             label="Sistem Özellikleri" if self.tr else "System Properties"
         )
+        about_btn.set_size_request(180, 34)
         about_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-about"]))
-        btn_row.pack_start(about_btn, False, False, 0)
-
-        if os.path.exists("/usr/bin/calamares"):
-            install_btn = Gtk.Button(
-                label="KaguraLinux'u Kur" if self.tr else "Install KaguraLinux"
-            )
-            install_btn.connect("clicked", lambda *_: launch(["pkexec", "calamares"]))
-            btn_row.pack_start(install_btn, False, False, 0)
-
-        box.pack_start(btn_row, False, False, 6)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        row.pack_start(about_btn, False, False, 0)
+        box.pack_start(row, False, False, 6)
         return box
 
     def _page_customize(self) -> Gtk.Widget:
@@ -158,7 +330,7 @@ class KaguraWelcome(Gtk.Window):
         lbl.set_markup(
             (
                 "<b>2. Masaüstünü Kişiselleştirin</b>\n\n"
-                "Görünüm, duvar kağıdı, görev çubuğu ve klavye ayarlarını hemen düzenleyin:"
+                "Görünüm, duvar kağıdı, görev çubuğu ve klavye ayarlarını düzenleyin:"
                 if self.tr
                 else "<b>2. Personalize Your Desktop</b>\n\n"
                 "Customize appearance, wallpaper, taskbar, and keyboard settings:"
@@ -175,7 +347,7 @@ class KaguraWelcome(Gtk.Window):
         ]
         for idx, (label, cmd) in enumerate(actions):
             btn = Gtk.Button(label=label)
-            btn.set_size_request(220, 34)
+            btn.set_size_request(230, 34)
             btn.connect("clicked", lambda *_, c=cmd: launch(c))
             grid.attach(btn, idx % 2, idx // 2, 1, 1)
 
@@ -192,12 +364,12 @@ class KaguraWelcome(Gtk.Window):
         lbl.set_markup(
             (
                 "<b>3. Uygulama Mağazası &amp; Temel Araçlar</b>\n\n"
-                "Binlerce Debian paketini kurmak için klasik Synaptic Paket Yöneticisi'ni\n"
-                "kullanabilir veya hazır uygulamaları başlatabilirsiniz:"
+                "Binlerce Debian ve KaguraLinux paketini kurmak için Synaptic'i açın\n"
+                "veya yerleşik uygulamaları başlatın:"
                 if self.tr
                 else "<b>3. Software Manager &amp; Essentials</b>\n\n"
-                "Use the classic Synaptic Package Manager to install thousands of Debian\n"
-                "packages, or launch built-in applications:"
+                "Open Synaptic to install thousands of Debian &amp; KaguraLinux packages,\n"
+                "or launch built-in applications:"
             )
         )
         box.pack_start(lbl, False, False, 0)
@@ -233,23 +405,30 @@ class KaguraWelcome(Gtk.Window):
         lbl.set_line_wrap(True)
         if self.tr:
             lbl.set_markup(
-                "<b>4. Destek &amp; İletişim</b>\n\n"
-                "Bir sorunla karşılaşırsanız, donanım uyumluluğu bildirmek isterseniz\n"
-                "veya öneriniz varsa geliştiriciye ulaşabilirsiniz:\n\n"
+                "<b>4. Destek, Forum &amp; İletişim</b>\n\n"
+                "Sorularınız, donanım test raporlarınız ve önerileriniz için\n"
+                "resmi topluluk panomuza veya geliştiriciye ulaşabilirsiniz:\n\n"
                 "<b>Geliştirici:</b> Hamza Baybars Boyraz (Hazeyn0644)\n"
-                "<b>Proje Sayfası:</b> https://github.com/Hazeyn0644/KaguraLinux\n\n"
-                "Artık pencereyi kapatıp KaguraLinux'un tadını çıkarabilirsiniz!"
+                "<b>Web Sitesi:</b> https://hazeyn0644.github.io/KaguraLinux/"
             )
         else:
             lbl.set_markup(
-                "<b>4. Support &amp; Contact</b>\n\n"
-                "If you run into any issue, want to report hardware compatibility,\n"
-                "or have feedback, reach out to the developer:\n\n"
+                "<b>4. Support, Forum &amp; Community</b>\n\n"
+                "For questions, hardware test reports, and feature ideas,\n"
+                "reach out on our official community channels:\n\n"
                 "<b>Developer:</b> Hamza Baybars Boyraz (Hazeyn0644)\n"
-                "<b>Project Page:</b> https://github.com/Hazeyn0644/KaguraLinux\n\n"
-                "You can now close this wizard and enjoy KaguraLinux!"
+                "<b>Website:</b> https://hazeyn0644.github.io/KaguraLinux/"
             )
         box.pack_start(lbl, False, False, 0)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        disc_btn = Gtk.Button(label="Topluluk Forumu" if self.tr else "Community Forum")
+        disc_btn.connect("clicked", lambda *_: launch(["xdg-open", "https://github.com/Hazeyn0644/KaguraLinux/discussions"]))
+        issue_btn = Gtk.Button(label="Hata / Öneri Bildir" if self.tr else "Report Bug / Idea")
+        issue_btn.connect("clicked", lambda *_: launch(["xdg-open", "https://github.com/Hazeyn0644/KaguraLinux/issues/new/choose"]))
+        row.pack_start(disc_btn, False, False, 0)
+        row.pack_start(issue_btn, False, False, 0)
+        box.pack_start(row, False, False, 4)
         return box
 
     def _on_back(self, *_):
@@ -280,11 +459,13 @@ class KaguraWelcome(Gtk.Window):
 
 
 def main():
-    if os.environ.get("KAGURA_WELCOME_AUTOSTART") == "1" and os.path.exists(FLAG_FILE):
+    if os.environ.get("KAGURA_WELCOME_AUTOSTART") == "1" and not is_live_session() and os.path.exists(FLAG_FILE):
         return
     win = KaguraWelcome()
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    if win.live:
+        win.autostart_cb.hide()
     Gtk.main()
 
 

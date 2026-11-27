@@ -21,11 +21,61 @@ theme-name=Chicago95
 icon-theme-name=Chicago95
 font-name=Sans 10
 background=#008080
+indicators=~host;~spacer;~clock;~spacer;~layout;~session;~a11y;~power
 EOF
 fi
 
-for desktop_file in /usr/share/applications/install-debian.desktop /etc/skel/Desktop/install-debian.desktop; do
-  if [ -f "${desktop_file}" ]; then
-    sed -i 's/^Name=.*/Name=Install KaguraLinux/' "${desktop_file}"
+echo "KaguraLinux: Branding Calamares installer and fixing desktop launcher..."
+if [ -f /etc/calamares/settings.conf ]; then
+  sed -i 's/^branding:.*/branding: kaguralinux/' /etc/calamares/settings.conf
+fi
+
+if [ -f /etc/calamares/modules/packages.conf ]; then
+  if ! grep -q "'calamares'" /etc/calamares/modules/packages.conf; then
+    sed -i "/calamares-settings-debian/a\\      - 'calamares'" /etc/calamares/modules/packages.conf
   fi
-done
+fi
+
+if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
+  cat <<'EOF' > /usr/share/applications/calamares-install-debian.desktop
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install KaguraLinux
+Name[tr]=KaguraLinux'u Kur
+GenericName=System Installer
+GenericName[tr]=Sistem Kurucu
+Comment=Install KaguraLinux 1.0 (Osakitasann) to disk
+Comment[tr]=KaguraLinux 1.0 (Osakitasann) sistemini diske kur
+Exec=/usr/bin/kagura-install
+Icon=/usr/share/pixmaps/kaguralinux-badge.png
+Terminal=false
+Categories=System;
+StartupNotify=true
+EOF
+fi
+
+if [ -f /usr/bin/add-calamares-desktop-icon ]; then
+  cat <<'EOF' > /usr/bin/add-calamares-desktop-icon
+#!/bin/sh
+DESKTOP="$(xdg-user-dir DESKTOP)"
+mkdir -p "$DESKTOP"
+cp /usr/share/applications/calamares-install-debian.desktop "$DESKTOP/"
+chmod +x "$DESKTOP/calamares-install-debian.desktop"
+
+if echo "$XDG_CURRENT_DESKTOP" | grep -iq "XFCE"; then
+  gio set --type=string "$DESKTOP/calamares-install-debian.desktop" metadata::trusted true || true
+  gio set --type=string "$DESKTOP/calamares-install-debian.desktop" metadata::xfce-exe-checksum \
+    "$(sha256sum "$DESKTOP/calamares-install-debian.desktop" | cut -f1 -d' ')" || true
+  touch "$DESKTOP/calamares-install-debian.desktop"
+fi
+EOF
+  chmod 0755 /usr/bin/add-calamares-desktop-icon
+fi
+
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  echo "KaguraLinux: Activating KaguraLinux Plymouth boot splash..."
+  plymouth-set-default-theme -R kaguralinux || true
+fi
+
+gtk-update-icon-cache -f /usr/share/icons/hicolor || true

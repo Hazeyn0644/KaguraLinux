@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=KaguraLinux
+Description=KaguraLinux 90s/Y2K Boot Splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/kaguralinux
+ScriptFile=/usr/share/plymouth/themes/kaguralinux/kaguralinux.script

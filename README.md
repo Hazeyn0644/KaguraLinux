@@ -1,31 +1,50 @@
-# KaguraLinux
+<p align="center">
+  <img src="docs/assets/logo.png" width="210" alt="KaguraLinux Logo">
+</p>
 
-**KaguraLinux 1.0 (*Osakitasann*)** is a lightweight, Debian-based (`trixie`) Linux distribution inspired by **Kagura** (*Azumanga Daioh*), created by **Hamza Baybars Boyraz (`Hazeyn0644`)**.
+<h1 align="center">KaguraLinux 1.0 (Osakitasann)</h1>
 
-Designed to run smoothly from **Intel Core 2 Duo** machines (2–4 GB RAM, Legacy BIOS) up to modern **UEFI / NVMe / Wi-Fi 6E+** systems, KaguraLinux combines a **1990s Windows + Y2K / Skeuomorphism / Web 1.0** aesthetic with practical low-resource optimizations.
+<p align="center">
+  <b>Debian 13 (Trixie) tabanlı • 90'lar Windows &amp; Y2K estetiği • Core 2 Duo'dan modern donanımlara</b><br>
+  Created &amp; maintained by <b>Hamza Baybars Boyraz (<code>Hazeyn0644</code>)</b>
+</p>
+
+<p align="center">
+  <a href="https://hazeyn0644.github.io/KaguraLinux/"><img src="https://img.shields.io/badge/Website-hazeyn0644.github.io-008080?style=flat-square" alt="Website"></a>
+  <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest"><img src="https://img.shields.io/github/v/release/Hazeyn0644/KaguraLinux?style=flat-square&color=174a91" alt="Latest Release"></a>
+  <a href="https://hazeyn0644.github.io/kaguralinux-apt/"><img src="https://img.shields.io/badge/APT_Repo-osakitasann-2f77c8?style=flat-square" alt="APT Repo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
+</p>
 
 ---
 
-## Features / Özellikler
+## Overview / Genel Bakış
 
-- **Wide Hardware Range**: Supports `x86_64-v1` (Core 2 Duo) up to modern hardware with `non-free-firmware`, `zram-tools` (`zstd`), and `earlyoom` (idle RAM under ~450 MB).
-- **Hybrid BIOS & UEFI Boot**: Boots on Legacy BIOS (ISOLINUX) and UEFI (`amd64` / `ia32` GRUB2).
-- **90s Windows & Y2K Desktop**: Xfce + Chicago95 theme, Windows 2000 single bottom taskbar, non-composited rendering (`use_compositing=false`), Audacious, and Firefox ESR.
-- **Built-in Native Tools**:
-  - `kagura-welcome`: Pardus-style onboarding wizard for personalization, Synaptic software management, and support.
-  - `kagura-about`: Windows 2000-style *System Properties* dialog.
-- **32-bit Compatibility & Bilingual Support**: `amd64` with `i386` multiarch enabled; Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US).
+**KaguraLinux** is a lightweight desktop Linux distribution inspired by **Kagura** (*Azumanga Daioh*), blending **1990s Windows & Y2K / Web 1.0 aesthetics** with practical low-resource engineering. Built on **Debian 13 (`trixie`)** (`amd64` + `i386` multiarch), it runs smoothly from **Intel Core 2 Duo** machines (2–4 GB RAM, Legacy BIOS) up to modern **UEFI / NVMe / Wi-Fi 6E+** systems.
+
+- **Low RAM Footprint**: `zram-tools` (`zstd`), `earlyoom`, and non-composited Xfce (`use_compositing=false`) keep idle memory under ~450 MB.
+- **Hybrid BIOS & UEFI Boot**: Boots on Legacy BIOS (ISOLINUX) and UEFI (`amd64` / `ia32` GRUB2) with custom KaguraLinux Plymouth & GRUB branding.
+- **Authentic Retro Stack**: Xfce + Chicago95, Windows 2000 single bottom taskbar, Audacious, Firefox ESR (offline Y2K start page), and Calamares installer.
+- **Native KaguraLinux Tools (`.deb`)**:
+  - `kagura-welcome`: Live language selector (TR/EN) + installer launcher in Live mode; onboarding, Synaptic, and community wizard once installed.
+  - `kagura-about`: Windows 2000-style *System Properties* hardware & OS dialog.
+- **Bilingual**: Full Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US) support.
 
 ---
 
-## Official APT Repository / Resmi APT Deposu
+## Screenshots
 
-KaguraLinux ships with `/etc/apt/sources.list.d/kaguralinux.sources` (`kaguralinux-keyring`) pre-configured to pull updates from:
+| Desktop & Taskbar | Firefox Start Page | `fastfetch` & `zram` |
+| :---: | :---: | :---: |
+| ![Desktop](docs/assets/screenshots/desktop-terminal.png) | ![Start Page](docs/assets/screenshots/desktop-browser.png) | ![fastfetch](docs/assets/screenshots/fastfetch-specs.jpg) |
 
-- **URL**: `https://hazeyn0644.github.io/kaguralinux-apt`
-- **Suite**: `osakitasann` | **Component**: `main`
+---
 
-Users can update both Debian packages and KaguraLinux apps via **Synaptic** or:
+## Download & Official APT Repository
+
+- **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
+- **Download Latest ISO**: <https://github.com/Hazeyn0644/KaguraLinux/releases/latest>
+- **Official APT Archive**: <https://hazeyn0644.github.io/kaguralinux-apt/> (`osakitasann/main`, GPG-signed)
 
 ```bash
 sudo apt-get update && sudo apt-get full-upgrade
@@ -33,24 +52,25 @@ sudo apt-get update && sudo apt-get full-upgrade
 
 ---
 
+## Community & Support / Topluluk ve Destek
+
+- **Q&A, Ideas & Hardware Showcase**: [GitHub Discussions](https://github.com/Hazeyn0644/KaguraLinux/discussions)
+- **Bug Reports & Feature Requests**: [Issue Templates](https://github.com/Hazeyn0644/KaguraLinux/issues/new/choose)
+
+---
+
 ## Building from Source (macOS / Linux)
 
 Requires **Docker** or **OrbStack** (`brew install --cask orbstack` on macOS).
 
-1. **Build `.deb` packages & signed static APT repository**:
-   ```bash
-   ./build/publish-apt.sh
-   ```
-2. **Build the hybrid Live ISO**:
-   ```bash
-   ./build/build-iso.sh
-   ```
-3. **Test in UTM / QEMU**: Boot `out/kaguralinux-trixie-amd64.iso` in Legacy BIOS or UEFI mode.
+```bash
+./build/publish-apt.sh   # Build .deb packages & GPG-signed APT repository
+./build/build-iso.sh     # Build hybrid Live & Calamares ISO in out/
+```
 
 ---
 
 ## Credits
 
 - **Creator & Lead Developer**: Hamza Baybars Boyraz (`Hazeyn0644`)
-- **Repository**: <https://github.com/Hazeyn0644/KaguraLinux>
 - **License**: GNU General Public License v3.0 ([LICENSE](LICENSE))
