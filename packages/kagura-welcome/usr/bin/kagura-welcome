@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """KaguraLinux Welcome Wizard (Live language/install mode & Installed onboarding mode)."""
 
+import html
 import os
 import subprocess
 import gi
@@ -35,6 +36,20 @@ def detect_turkish() -> bool:
         except OSError:
             pass
     return lang.lower().startswith("tr")
+
+
+def read_pretty_name() -> str:
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("PRETTY_NAME="):
+                    val = line.split("=", 1)[1].strip().strip('"')
+                    if val:
+                        return val
+    except OSError:
+        pass
+    return "KaguraLinux 1.0.2 (Osakitasann)"
 
 
 def launch(cmd: list[str]) -> None:
@@ -119,9 +134,10 @@ class KaguraWelcome(Gtk.Window):
         self.root.pack_start(Gtk.Separator(), False, False, 0)
 
     def _refresh_chrome_labels(self) -> None:
+        pretty_name = html.escape(read_pretty_name())
         self.set_title("KaguraLinux Hoş Geldiniz" if self.tr else "Welcome to KaguraLinux")
         self.header_title.set_markup(
-            "<big><b>KaguraLinux 1.0 (Osakitasann)</b></big>\n"
+            f"<big><b>{pretty_name}</b></big>\n"
             + (
                 "Hamza Baybars Boyraz (Hazeyn0644) tarafından geliştirildi"
                 if self.tr

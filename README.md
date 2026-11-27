@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="210" alt="KaguraLinux Logo">
 </p>
 
-<h1 align="center">KaguraLinux 1.0 (Osakitasann)</h1>
+<h1 align="center">KaguraLinux 1.0.2 (Osakitasann)</h1>
 
 <p align="center">
   <b>Debian 13 (Trixie) tabanlı • 90'lar Windows &amp; Y2K estetiği • Core 2 Duo'dan modern donanımlara</b><br>
@@ -44,6 +44,7 @@
 
 - **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
 - **Download Latest ISO**: <https://github.com/Hazeyn0644/KaguraLinux/releases/latest>
+- **Live Session Credentials / Canlı Oturum Girişi**: Username `kagura` / Password `live`
 - **Official APT Archive**: <https://hazeyn0644.github.io/kaguralinux-apt/> (`osakitasann/main`, GPG-signed)
 
 ```bash

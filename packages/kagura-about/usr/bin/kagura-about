@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """KaguraLinux System Properties (Windows 2000-style About & Hardware Dialog)."""
 
+import html
 import os
 import platform
 import socket
@@ -160,7 +161,7 @@ class KaguraSystemProperties(Gtk.Window):
 
         sys_text = (
             f"<b>{'Sistem:' if tr else 'System:'}</b>\n"
-            f"  {os_rel.get('PRETTY_NAME', 'KaguraLinux 1.0 (Osakitasann)')}\n"
+            f"  {html.escape(os_rel.get('PRETTY_NAME', 'KaguraLinux 1.0.2 (Osakitasann)'))}\n"
             f"  Kernel {platform.release()}\n"
             f"  {platform.machine()} (i386 multiarch)"
         )
@@ -231,13 +232,15 @@ class KaguraSystemProperties(Gtk.Window):
         return box
 
     def _build_about_tab(self, tr: bool) -> Gtk.Widget:
+        os_rel = read_os_release()
+        pretty_name = html.escape(os_rel.get("PRETTY_NAME", "KaguraLinux 1.0.2 (Osakitasann)"))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_border_width(14)
 
         lbl = Gtk.Label()
         if tr:
             lbl.set_markup(
-                "<b>KaguraLinux 1.0 (Osakitasann)</b>\n\n"
+                f"<b>{pretty_name}</b>\n\n"
                 "Azumanga Daioh'daki Kagura karakterinden esinlenen,\n"
                 "Core 2 Duo'dan en yeni donanımlara kadar düşük kaynak\n"
                 "tüketimiyle çalışan, 90'lar Windows &amp; Y2K / Web 1.0\n"
@@ -248,7 +251,7 @@ class KaguraSystemProperties(Gtk.Window):
             )
         else:
             lbl.set_markup(
-                "<b>KaguraLinux 1.0 (Osakitasann)</b>\n\n"
+                f"<b>{pretty_name}</b>\n\n"
                 "Inspired by Kagura from Azumanga Daioh. A lightweight,\n"
                 "Debian-based Linux distribution with a 90s Windows &amp;\n"
                 "Y2K / Web 1.0 aesthetic, built for Core 2 Duo to modern PCs.\n\n"

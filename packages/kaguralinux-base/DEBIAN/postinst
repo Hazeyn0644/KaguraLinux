@@ -1,6 +1,59 @@
 #!/bin/sh
 set -e
 
-if [ "$1" = "configure" ] && [ -x /usr/lib/kaguralinux/apply-identity ]; then
-  /usr/lib/kaguralinux/apply-identity
+if [ "$1" = "configure" ]; then
+  if [ -x /usr/lib/kaguralinux/apply-identity ]; then
+    /usr/lib/kaguralinux/apply-identity
+  fi
+
+  if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    has_initrd=0
+    for f in /boot/initrd.img-*; do
+      if [ -e "$f" ]; then
+        has_initrd=1
+      fi
+      break
+    done
+    if [ "$has_initrd" -eq 1 ]; then
+      plymouth-set-default-theme -R kaguralinux || true
+    else
+      plymouth-set-default-theme kaguralinux || true
+    fi
+  fi
+
+  if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+    update-grub || true
+  fi
+
+  START_ICON="/usr/share/icons/hicolor/24x24/apps/kaguralinux.png"
+  SKEL_PANEL="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+  if [ -f "$SKEL_PANEL" ] && grep -q 'value="start-here"' "$SKEL_PANEL"; then
+    sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$SKEL_PANEL"
+  fi
+
+  for homedir in /home/*; do
+    [ -d "$homedir" ] || continue
+    user="$(basename "$homedir")"
+    uid="$(id -u "$user" 2>/dev/null || true)"
+    gid="$(id -g "$user" 2>/dev/null || true)"
+
+    if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
+      current_icon="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon 2>/dev/null" || true)"
+      if [ "$current_icon" = "start-here" ]; then
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s '${START_ICON}'" || true
+      fi
+    fi
+
+    panel_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+    if [ -f "$panel_xml" ] && grep -q 'value="start-here"' "$panel_xml"; then
+      sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$panel_xml"
+      if [ -n "$uid" ] && [ -n "$gid" ]; then
+        chown "${uid}:${gid}" "$panel_xml" 2>/dev/null || true
+      fi
+    fi
+  done
+
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+  fi
 fi
