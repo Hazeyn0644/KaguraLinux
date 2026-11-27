@@ -1,6 +1,43 @@
-Window.SetBackgroundTopColor(0.00, 0.42, 0.44);
-Window.SetBackgroundBottomColor(0.04, 0.11, 0.18);
-logo.image = Image("logo.png");
-logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
-logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+win_w = Window.GetWidth();
+win_h = Window.GetHeight();
+Window.SetBackgroundTopColor(0.67, 0.82, 0.91);
+Window.SetBackgroundBottomColor(0.67, 0.82, 0.91);
+
+bg_raw = Image("splash.png");
+scale_x = win_w / bg_raw.GetWidth();
+scale_y = win_h / bg_raw.GetHeight();
+if (scale_x > scale_y)
+  scale = scale_x;
+else
+  scale = scale_y;
+
+bg_w = Math.Int(bg_raw.GetWidth() * scale + 0.5);
+bg_h = Math.Int(bg_raw.GetHeight() * scale + 0.5);
+bg_img = bg_raw.Scale(bg_w, bg_h);
+bg_sprite = Sprite(bg_img);
+bg_sprite.SetX(Math.Int((win_w - bg_w) / 2));
+bg_sprite.SetY(Math.Int((win_h - bg_h) / 2));
+bg_sprite.SetZ(0);
+
+bar_h = 20;
+bar_raw = Image("bootbar.png");
+bar_img = bar_raw.Scale(win_w, bar_h);
+bar_a = Sprite(bar_img);
+bar_b = Sprite(bar_img);
+bar_y = win_h - bar_h;
+bar_a.SetY(bar_y);
+bar_b.SetY(bar_y);
+bar_a.SetZ(10);
+bar_b.SetZ(10);
+
+bar_offset = 0;
+bar_speed = Math.Int(win_w / 110);
+if (bar_speed < 4)
+  bar_speed = 4;
+
+fun refresh_callback () {
+  bar_offset = (bar_offset + bar_speed) % win_w;
+  bar_a.SetX(bar_offset);
+  bar_b.SetX(bar_offset - win_w);
+}
+Plymouth.SetRefreshFunction(refresh_callback);

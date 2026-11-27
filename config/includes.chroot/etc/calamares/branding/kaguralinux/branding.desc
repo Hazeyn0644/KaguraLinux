@@ -9,10 +9,10 @@ windowPlacement: center
 strings:
     productName:         KaguraLinux
     shortProductName:    KaguraLinux
-    version:             1.0.2 (Osakitasann)
-    shortVersion:        1.0.2
-    versionedName:       KaguraLinux 1.0.2 (Osakitasann)
-    shortVersionedName:  KaguraLinux 1.0.2
+    version:             1.0.3 (Osakitasann)
+    shortVersion:        1.0.3
+    versionedName:       KaguraLinux 1.0.3 (Osakitasann)
+    shortVersionedName:  KaguraLinux 1.0.3
     bootloaderEntryName: KaguraLinux
     productUrl:          https://hazeyn0644.github.io/KaguraLinux/
     supportUrl:          https://github.com/Hazeyn0644/KaguraLinux/discussions

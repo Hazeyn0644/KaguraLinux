@@ -6,6 +6,12 @@ if [ "$1" = "configure" ]; then
     /usr/lib/kaguralinux/apply-identity
   fi
 
+  DEFAULT_WALLPAPER="/usr/share/backgrounds/kaguralinux/kagura-clouds-default.jpg"
+  if command -v update-alternatives >/dev/null 2>&1 && [ -f "$DEFAULT_WALLPAPER" ]; then
+    mkdir -p /usr/share/images/desktop-base
+    update-alternatives --install /usr/share/images/desktop-base/desktop-background desktop-background "$DEFAULT_WALLPAPER" 90 || true
+  fi
+
   if command -v plymouth-set-default-theme >/dev/null 2>&1; then
     has_initrd=0
     for f in /boot/initrd.img-*; do
@@ -31,6 +37,11 @@ if [ "$1" = "configure" ]; then
     sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$SKEL_PANEL"
   fi
 
+  SKEL_DESKTOP="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+  if [ -f "$SKEL_DESKTOP" ] && grep -q 'name="image-style" type="int" value="0"' "$SKEL_DESKTOP" && ! grep -q 'name="last-image"' "$SKEL_DESKTOP"; then
+    sed -i "s|<property name=\"image-style\" type=\"int\" value=\"0\"/>|<property name=\"image-style\" type=\"int\" value=\"5\"/>\n          <property name=\"last-image\" type=\"string\" value=\"${DEFAULT_WALLPAPER}\"/>|g" "$SKEL_DESKTOP"
+  fi
+
   for homedir in /home/*; do
     [ -d "$homedir" ] || continue
     user="$(basename "$homedir")"
@@ -42,6 +53,16 @@ if [ "$1" = "configure" ]; then
       if [ "$current_icon" = "start-here" ]; then
         su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s '${START_ICON}'" || true
       fi
+
+      style_props="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -l 2>/dev/null" | grep '/image-style$' || true)"
+      for prop in $style_props; do
+        cur_style="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -p '${prop}' 2>/dev/null" || true)"
+        if [ "$cur_style" = "0" ]; then
+          base_prop="${prop%/image-style}"
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -p '${base_prop}/last-image' -n -t string -s '${DEFAULT_WALLPAPER}'" || true
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -p '${prop}' -s 5" || true
+        fi
+      done
     fi
 
     panel_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
@@ -49,6 +70,14 @@ if [ "$1" = "configure" ]; then
       sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$panel_xml"
       if [ -n "$uid" ] && [ -n "$gid" ]; then
         chown "${uid}:${gid}" "$panel_xml" 2>/dev/null || true
+      fi
+    fi
+
+    desktop_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+    if [ -f "$desktop_xml" ] && grep -q 'name="image-style" type="int" value="0"' "$desktop_xml" && ! grep -q 'name="last-image"' "$desktop_xml"; then
+      sed -i "s|<property name=\"image-style\" type=\"int\" value=\"0\"/>|<property name=\"image-style\" type=\"int\" value=\"5\"/>\n          <property name=\"last-image\" type=\"string\" value=\"${DEFAULT_WALLPAPER}\"/>|g" "$desktop_xml"
+      if [ -n "$uid" ] && [ -n "$gid" ]; then
+        chown "${uid}:${gid}" "$desktop_xml" 2>/dev/null || true
       fi
     fi
   done

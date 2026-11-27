@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag (e.g. v1.0.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.3'
 
 permissions:
   contents: write
@@ -52,10 +52,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "${RELEASE_TAG}" >/dev/null 2>&1 || \
-            gh release create "${RELEASE_TAG}" \
-              --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
-              --generate-notes
+          NOTES_FILE="release-notes/${RELEASE_TAG}.md"
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            if [ -f "${NOTES_FILE}" ]; then
+              gh release edit "${RELEASE_TAG}" --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" --notes-file "${NOTES_FILE}"
+            fi
+          else
+            if [ -f "${NOTES_FILE}" ]; then
+              gh release create "${RELEASE_TAG}" \
+                --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
+                --notes-file "${NOTES_FILE}"
+            else
+              gh release create "${RELEASE_TAG}" \
+                --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
+                --generate-notes
+            fi
+          fi
           gh release upload "${RELEASE_TAG}" \
             "${ISO_VER}" \
             "${ISO_VER}.sha256" \

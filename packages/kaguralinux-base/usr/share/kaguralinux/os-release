@@ -1,7 +1,7 @@
-PRETTY_NAME="KaguraLinux 1.0.2 (Osakitasann)"
+PRETTY_NAME="KaguraLinux 1.0.3 (Osakitasann)"
 NAME="KaguraLinux"
-VERSION_ID="1.0.2"
-VERSION="1.0.2 (Osakitasann)"
+VERSION_ID="1.0.3"
+VERSION="1.0.3 (Osakitasann)"
 VERSION_CODENAME=trixie
 ID=kaguralinux
 ID_LIKE=debian
