@@ -32,14 +32,6 @@
 
 ---
 
-## Screenshots
-
-| Desktop & Taskbar | Firefox Start Page | `fastfetch` & `zram` |
-| :---: | :---: | :---: |
-| ![Desktop](docs/assets/screenshots/desktop-terminal.png) | ![Start Page](docs/assets/screenshots/desktop-browser.png) | ![fastfetch](docs/assets/screenshots/fastfetch-specs.jpg) |
-
----
-
 ## Download & Official APT Repository
 
 - **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
@@ -57,6 +49,8 @@ sudo apt-get update && sudo apt-get full-upgrade
 
 - **Q&A, Ideas & Hardware Showcase**: [GitHub Discussions](https://github.com/Hazeyn0644/KaguraLinux/discussions)
 - **Bug Reports & Feature Requests**: [Issue Templates](https://github.com/Hazeyn0644/KaguraLinux/issues/new/choose)
+- **Reddit Community**: [r/KaguraLinux](https://www.reddit.com/r/KaguraLinux/)
+- **Instagram**: [@kaguralinux](https://www.instagram.com/kaguralinux/)
 
 ---
 
