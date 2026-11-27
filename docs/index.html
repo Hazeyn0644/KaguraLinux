@@ -54,6 +54,7 @@
                 <a href="#gereksinimler"><span data-tr>[ gereksinimler ]</span><span data-en>[ specs ]</span></a>
                 <a href="#ekranlar"><span data-tr>[ ekranlar ]</span><span data-en>[ screenshots ]</span></a>
                 <a href="#apt-depo"><span data-tr>[ apt depo ]</span><span data-en>[ apt repo ]</span></a>
+                <a href="#topluluk"><span data-tr>[ topluluk ]</span><span data-en>[ community ]</span></a>
                 <a href="#hakkinda"><span data-tr>[ hakkında ]</span><span data-en>[ about ]</span></a>
             </nav>
         </div>
@@ -329,6 +330,60 @@
                 </div>
             </section>
 
+            <section id="topluluk" class="section">
+                <div class="section-head">
+                    <div>
+                        <p class="mono section-kicker">COMMUNITY BBS / 掲示板・サポート</p>
+                        <h2 class="section-title" data-tr>Topluluk, Soru-Cevap &amp; Geri Bildirim</h2>
+                        <h2 class="section-title" data-en>Community Q&amp;A, Bugs &amp; Feedback</h2>
+                    </div>
+                    <span class="mono section-tag">github discussions</span>
+                </div>
+
+                <div class="panel-box">
+                    <p data-tr>Soru sormak, yeni özellik önermek, hata bildirmek veya KaguraLinux’u denediğiniz bilgisayarın test sonucunu paylaşmak için aşağıdaki resmi kanalları kullanabilirsiniz:</p>
+                    <p data-en>Use our official community channels below to ask questions, suggest ideas, report bugs, or share hardware test results:</p>
+
+                    <div class="hero-actions" style="margin-top:12px;">
+                        <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" class="aqua-button cta-primary">
+                            <span data-tr>💬 Soru Sor / Forum (Discussions) ▸</span>
+                            <span data-en>💬 Ask Q&amp;A / Forum (Discussions) ▸</span>
+                        </a>
+                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=feature_request.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
+                            <span data-tr>💡 Özellik Öner</span>
+                            <span data-en>💡 Suggest Idea</span>
+                        </a>
+                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=bug_report.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
+                            <span data-tr>🐛 Hata Bildir</span>
+                            <span data-en>🐛 Report Bug</span>
+                        </a>
+                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=hardware_report.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
+                            <span data-tr>🖥️ Donanım Raporu</span>
+                            <span data-en>🖥️ Hardware Report</span>
+                        </a>
+                    </div>
+
+                    <table class="bbs-table" aria-label="Son Topluluk Başlıkları">
+                        <thead>
+                            <tr>
+                                <th><span data-tr>Son Başlıklar</span><span data-en>Recent Topics</span></th>
+                                <th><span data-tr>Kategori</span><span data-en>Category</span></th>
+                                <th><span data-tr>Yazar</span><span data-en>Author</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bbs-body">
+                            <tr>
+                                <td colspan="3" class="mono">
+                                    <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">
+                                        github.com/Hazeyn0644/KaguraLinux/discussions ▸
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <section id="hakkinda" class="section">
                 <div class="about-banner">
                     <div>
@@ -359,6 +414,9 @@
                 </a>
                 <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener" class="start-link">
                     APT Repo
+                </a>
+                <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" class="start-link">
+                    Forum
                 </a>
                 <a href="https://github.com/Hazeyn0644/KaguraLinux/issues" target="_blank" rel="noopener" class="start-link">
                     <span data-tr>Destek / Issues</span><span data-en>Support / Issues</span>
@@ -395,6 +453,38 @@
             }
             tick();
             setInterval(tick, 15000);
+
+            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux/discussions?per_page=5')
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (items) {
+                    if (!Array.isArray(items) || items.length === 0) return;
+                    var tbody = document.getElementById('bbs-body');
+                    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+                    items.forEach(function (d) {
+                        var tr = document.createElement('tr');
+                        var tdTitle = document.createElement('td');
+                        var a = document.createElement('a');
+                        a.href = d.html_url;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.textContent = d.title;
+                        tdTitle.appendChild(a);
+
+                        var tdCat = document.createElement('td');
+                        tdCat.className = 'mono';
+                        tdCat.textContent = (d.category && d.category.name) ? d.category.name : 'Forum';
+
+                        var tdUser = document.createElement('td');
+                        tdUser.className = 'mono';
+                        tdUser.textContent = (d.user && d.user.login) ? '@' + d.user.login : 'user';
+
+                        tr.appendChild(tdTitle);
+                        tr.appendChild(tdCat);
+                        tr.appendChild(tdUser);
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(function () {});
         })();
     </script>
 </body>

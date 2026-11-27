@@ -1,0 +1,24 @@
+name: "💡 Özellik & Paket Önerisi / Feature Request"
+description: "Yeni bir özellik, tema detayı veya varsayılan paket önerin / Suggest an improvement or package"
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "İlgili Alan / Area"
+      options:
+        - "Masaüstü & Chicago95 / Y2K Teması"
+        - "Yerleşik Uygulamalar (kagura-welcome / kagura-about vb.)"
+        - "APT Deposu & Paketler"
+        - "Eski Donanım Optimizasyonu"
+        - "Diğer / Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Öneriniz Nedir? / Proposed Feature"
+      placeholder: "Eklenmesini istediğiniz özelliği veya paketi kısaca açıklayın."
+    validations:
+      required: true

@@ -1,0 +1,39 @@
+name: "🖥️ Donanım Uyumluluk Raporu / Hardware Test Report"
+description: "KaguraLinux'u kurduğunuz/denediğiniz bilgisayarın çalışma durumunu paylaşın / Share how KaguraLinux runs on your PC"
+labels: ["hardware-report"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: "Bilgisayar / Anakart Modeli & İşlemci / Device & CPU"
+      placeholder: "Örn: ThinkPad X200 — Core 2 Duo P8600, 4 GB RAM"
+    validations:
+      required: true
+
+  - type: input
+    id: idle_ram
+    attributes:
+      label: "Boşta Bellek Tüketimi / Idle RAM"
+      placeholder: "Örn: ~390 MiB (free -m / fastfetch)"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: working
+    attributes:
+      label: "Sorunsuz Çalışan Bileşenler / Working Components"
+      options:
+        - label: "Boot (BIOS / UEFI)"
+        - label: "Masaüstü & Ekran"
+        - label: "Ses (PipeWire)"
+        - label: "Wi-Fi / Ethernet"
+        - label: "Calamares Kurulumu"
+        - label: "Uyku Modu (Suspend)"
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Ek Notlar & Ekran Görüntüsü / Notes & Screenshot"
+      placeholder: "Varsa karşılaştığınız küçük detayları veya ekran görüntüsünü buraya sürükleyip bırakabilirsiniz."
+    validations:
+      required: false

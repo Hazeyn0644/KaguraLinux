@@ -1,0 +1,48 @@
+name: "🐛 Hata Bildirimi / Bug Report"
+description: "KaguraLinux üzerinde karşılaştığınız bir hatayı bildirin / Report a bug in KaguraLinux"
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: version
+    attributes:
+      label: "KaguraLinux Sürümü / Version"
+      options:
+        - "1.0 (Osakitasann)"
+        - "Canlı Git / Custom ISO"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: boot_mode
+    attributes:
+      label: "Açılış Ortamı / Boot Mode"
+      options:
+        - "UEFI (Gerçek Donanım)"
+        - "Legacy BIOS (Gerçek Donanım)"
+        - "UTM / QEMU / VirtualBox (Sanal Makine)"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: "İşlemci, RAM ve Ekran Kartı / CPU, RAM & GPU"
+      placeholder: "Örn: Intel Core 2 Duo T7500, 2 GB RAM, Intel GMA X3100"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Hatanın Açıklaması ve Adımlar / Bug Description & Steps"
+      placeholder: "Ne yaptınız, ne beklediniz ve ne oldu?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Sistem Çıktısı / Logs (fastfetch, kagura-about, dmesg)"
+      render: shell
+    validations:
+      required: false
