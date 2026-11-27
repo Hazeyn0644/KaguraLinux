@@ -15,6 +15,7 @@ lb config noauto \
   --iso-volume "KAGURALINUX" \
   --debian-installer none \
   --apt-recommends true \
+  --apt-options "--yes -o APT::Get::allow-downgrades=true" \
   --security true \
   --updates true \
   "${@}"
