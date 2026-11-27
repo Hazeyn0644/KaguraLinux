@@ -1,0 +1,10 @@
+Package: kagura-sounds
+Version: 1.1.0
+Section: sound
+Priority: optional
+Architecture: all
+Depends: alsa-utils | pulseaudio-utils | pipewire-bin
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: Royalty-free 90s retro system sound pack for KaguraLinux
+ Provides nostalgic synth startup, shutdown, notification, and alert sounds
+ with a lightweight toggleable playback helper.

@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""KaguraLinux Control Panel (Windows 95/98-style Central Settings Tool)."""
+
+import os
+import subprocess
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GdkPixbuf, Gtk
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+SOUND_FLAG = os.path.expanduser("~/.config/kaguralinux/sounds_enabled")
+WALLPAPERS = (
+    ("Bulutlar — Varsayılan (Sağ Üst)", "Clouds — Default (Top Right)", "/usr/share/backgrounds/kaguralinux/kagura-clouds-default.jpg"),
+    ("Bulutlar — Merkez Logo", "Clouds — Center Logo", "/usr/share/backgrounds/kaguralinux/kagura-clouds-center.jpg"),
+    ("Bulutlar — Büyük Logo", "Clouds — Large Logo", "/usr/share/backgrounds/kaguralinux/kagura-clouds-large.jpg"),
+    ("Bulutlar — Sağ Alt", "Clouds — Bottom Right", "/usr/share/backgrounds/kaguralinux/kagura-clouds-bottom-right.jpg"),
+)
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def launch(cmd: list[str]) -> None:
+    try:
+        subprocess.Popen(cmd, start_new_session=True)
+    except Exception:
+        pass
+
+
+def run_output(cmd: list[str]) -> str:
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return ""
+
+
+class KaguraControlPanel(Gtk.Window):
+    """Windows 95/98-style Control Panel for KaguraLinux."""
+
+    def __init__(self):
+        self.tr = is_turkish()
+        super().__init__(
+            title="KaguraLinux Denetim Masası" if self.tr else "KaguraLinux Control Panel"
+        )
+        self.set_default_size(520, 410)
+        self.set_resizable(False)
+        self.set_border_width(10)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.add(root)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        if os.path.exists(BADGE_PATH):
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(BADGE_PATH, 44, 44, True)
+                header.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 2)
+            except Exception:
+                pass
+        hdr_lbl = Gtk.Label()
+        hdr_lbl.set_xalign(0.0)
+        hdr_lbl.set_markup(
+            "<big><b>"
+            + ("KaguraLinux Denetim Masası" if self.tr else "KaguraLinux Control Panel")
+            + "</b></big>\n"
+            + (
+                "Görünüm, ses, klavye, performans ve sistem araçları"
+                if self.tr
+                else "Appearance, sounds, keyboard, performance, and system tools"
+            )
+        )
+        header.pack_start(hdr_lbl, True, True, 0)
+        root.pack_start(header, False, False, 0)
+
+        nb = Gtk.Notebook()
+        nb.append_page(self._tab_wallpaper(), Gtk.Label(label="Duvar Kağıdı" if self.tr else "Wallpaper"))
+        nb.append_page(self._tab_sounds(), Gtk.Label(label="Sesler" if self.tr else "Sounds"))
+        nb.append_page(self._tab_keyboard(), Gtk.Label(label="Klavye" if self.tr else "Keyboard"))
+        nb.append_page(self._tab_performance(), Gtk.Label(label="Performans" if self.tr else "Performance"))
+        nb.append_page(self._tab_tools(), Gtk.Label(label="Araçlar" if self.tr else "Tools"))
+        root.pack_start(nb, True, True, 0)
+
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        close_btn = Gtk.Button(label="Tamam" if self.tr else "OK")
+        close_btn.set_size_request(82, 28)
+        close_btn.connect("clicked", lambda *_: Gtk.main_quit())
+        footer.pack_end(close_btn, False, False, 0)
+        root.pack_end(footer, False, False, 0)
+
+    def _apply_wallpaper(self, image_path: str | None) -> None:
+        props = [
+            line for line in run_output(["xfconf-query", "-c", "xfce4-desktop", "-l"]).splitlines()
+            if line.endswith("/image-style")
+        ]
+        if not props:
+            props = ["/backdrop/screen0/monitor0/workspace0/image-style"]
+        for prop in props:
+            base = prop.rsplit("/", 1)[0]
+            if image_path:
+                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", f"{base}/last-image", "-n", "-t", "string", "-s", image_path], check=False)
+                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-n", "-t", "int", "-s", "5"], check=False)
+            else:
+                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-n", "-t", "int", "-s", "0"], check=False)
+
+    def _tab_wallpaper(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label(
+            label="Masaüstü arka planını anında değiştirin:"
+            if self.tr
+            else "Switch desktop background immediately:"
+        )
+        lbl.set_xalign(0.0)
+        box.pack_start(lbl, False, False, 4)
+
+        for label_tr, label_en, path in WALLPAPERS:
+            btn = Gtk.Button(label=label_tr if self.tr else label_en)
+            btn.connect("clicked", lambda *_, p=path: self._apply_wallpaper(p))
+            box.pack_start(btn, False, False, 0)
+
+        teal_btn = Gtk.Button(
+            label="Klasik Windows 95 Düz Camgöbeği (#008080)"
+            if self.tr
+            else "Classic Windows 95 Solid Teal (#008080)"
+        )
+        teal_btn.connect("clicked", lambda *_: self._apply_wallpaper(None))
+        box.pack_start(teal_btn, False, False, 2)
+
+        xfce_btn = Gtk.Button(
+            label="Gelişmiş Masaüstü Ayarları..." if self.tr else "Advanced Desktop Settings..."
+        )
+        xfce_btn.connect("clicked", lambda *_: launch(["xfdesktop-settings"]))
+        box.pack_end(xfce_btn, False, False, 0)
+        return box
+
+    def _sounds_enabled(self) -> bool:
+        try:
+            with open(SOUND_FLAG, "r", encoding="utf-8") as f:
+                return f.read().strip() != "0"
+        except OSError:
+            return True
+
+    def _on_sound_toggled(self, cb: Gtk.CheckButton) -> None:
+        os.makedirs(os.path.dirname(SOUND_FLAG), exist_ok=True)
+        with open(SOUND_FLAG, "w", encoding="utf-8") as f:
+            f.write("1\n" if cb.get_active() else "0\n")
+
+    def _tab_sounds(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        cb = Gtk.CheckButton(
+            label="Açılış ve sistem bildirim seslerini etkinleştir (kagura-sounds)"
+            if self.tr
+            else "Enable startup and system notification sounds (kagura-sounds)"
+        )
+        cb.set_active(self._sounds_enabled())
+        cb.connect("toggled", self._on_sound_toggled)
+        box.pack_start(cb, False, False, 4)
+
+        lbl = Gtk.Label(label="Ses Önizleme:" if self.tr else "Preview Sounds:")
+        lbl.set_xalign(0.0)
+        box.pack_start(lbl, False, False, 0)
+
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10)
+        sounds = (
+            ("Açılış Sesi" if self.tr else "Startup Sound", "startup"),
+            ("Kapanış Sesi" if self.tr else "Shutdown Sound", "shutdown"),
+            ("Bildirim Sesi" if self.tr else "Notify Sound", "notify"),
+            ("Uyarı / Hata Sesi" if self.tr else "Alert Sound", "error"),
+        )
+        for idx, (text, key) in enumerate(sounds):
+            btn = Gtk.Button(label=text)
+            btn.set_size_request(210, 34)
+            btn.connect("clicked", lambda *_, s=key: launch(["/usr/bin/kagura-play-sound", s]))
+            grid.attach(btn, idx % 2, idx // 2, 1, 1)
+        box.pack_start(grid, False, False, 0)
+        return box
+
+    def _tab_keyboard(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        lbl = Gtk.Label(
+            label="Oturum klavye düzenini hızlıca değiştirin:"
+            if self.tr
+            else "Switch active session keyboard layout:"
+        )
+        lbl.set_xalign(0.0)
+        box.pack_start(lbl, False, False, 4)
+
+        tr_btn = Gtk.Button(label="Türkçe Q Klavye (tr)")
+        tr_btn.connect("clicked", lambda *_: launch(["setxkbmap", "tr"]))
+        us_btn = Gtk.Button(label="English US Keyboard (us)")
+        us_btn.connect("clicked", lambda *_: launch(["setxkbmap", "us"]))
+        adv_btn = Gtk.Button(
+            label="Xfce Klavye Ayarları..." if self.tr else "Xfce Keyboard Settings..."
+        )
+        adv_btn.connect("clicked", lambda *_: launch(["xfce4-keyboard-settings"]))
+
+        box.pack_start(tr_btn, False, False, 0)
+        box.pack_start(us_btn, False, False, 0)
+        box.pack_end(adv_btn, False, False, 0)
+        return box
+
+    def _tab_performance(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+
+        zram = "Aktif" if "zram" in run_output(["cat", "/proc/swaps"]) else ("Pasif" if self.tr else "Inactive")
+        if not self.tr and zram == "Aktif":
+            zram = "Active"
+        earlyoom = run_output(["systemctl", "is-active", "earlyoom"]) or "unknown"
+
+        info = Gtk.Label()
+        info.set_xalign(0.0)
+        info.set_line_wrap(True)
+        info.set_markup(
+            f"<b>zram Swap:</b> {zram}\n"
+            f"<b>earlyoom:</b> {earlyoom}\n\n"
+            + (
+                "Düşük RAM (<450 MB) ve Core 2 Duo akıcılığı için pencere birleştirici varsayılan olarak kapalıdır."
+                if self.tr
+                else "Window compositing is disabled by default for <450 MB idle RAM and Core 2 Duo speed."
+            )
+        )
+        box.pack_start(info, False, False, 0)
+
+        comp_val = run_output(["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing"])
+        comp_cb = Gtk.CheckButton(
+            label="Xfce Pencere Birleştiriciyi (Compositing / Gölge) Etkinleştir"
+            if self.tr
+            else "Enable Xfce Window Compositing (Shadows / Transparency)"
+        )
+        comp_cb.set_active(comp_val.lower() == "true")
+        comp_cb.connect(
+            "toggled",
+            lambda b: launch(["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-s", "true" if b.get_active() else "false"]),
+        )
+        box.pack_start(comp_cb, False, False, 4)
+        return box
+
+    def _tab_tools(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(14)
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10)
+        tools = (
+            ("Sistem Özellikleri" if self.tr else "System Properties", ["/usr/bin/kagura-about"]),
+            ("Güncelleme Yöneticisi" if self.tr else "Update Manager", ["/usr/bin/kagura-updater"]),
+            ("Görünüm & Tema" if self.tr else "Appearance & Theme", ["xfce4-appearance-settings"]),
+            ("Ekran Çözünürlüğü" if self.tr else "Display Settings", ["xfce4-display-settings"]),
+            ("Ses Denetimi" if self.tr else "Audio Mixer", ["pavucontrol"]),
+            ("Synaptic Paket Yöneticisi" if self.tr else "Synaptic Package Manager", ["pkexec", "synaptic"]),
+        )
+        for idx, (label, cmd) in enumerate(tools):
+            btn = Gtk.Button(label=label)
+            btn.set_size_request(230, 34)
+            btn.connect("clicked", lambda *_, c=cmd: launch(c))
+            grid.attach(btn, idx % 2, idx // 2, 1, 1)
+        box.pack_start(grid, False, False, 0)
+        return box
+
+
+def main() -> None:
+    win = KaguraControlPanel()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

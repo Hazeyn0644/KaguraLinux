@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+SRC_CSS="/usr/share/kaguralinux/firefox/userChrome.css"
+[ -f "$SRC_CSS" ] || exit 0
+
+FF_DIR="${HOME}/.mozilla/firefox"
+[ -d "$FF_DIR" ] || exit 0
+
+for prof in "$FF_DIR"/*.default*; do
+  [ -d "$prof" ] || continue
+  mkdir -p "$prof/chrome"
+  if [ ! -f "$prof/chrome/userChrome.css" ]; then
+    cp -f "$SRC_CSS" "$prof/chrome/userChrome.css"
+  fi
+done

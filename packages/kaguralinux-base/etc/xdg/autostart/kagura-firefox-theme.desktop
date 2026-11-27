@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KaguraLinux Firefox Y2K Theme
+Comment=Install classic Y2K userChrome.css into Firefox ESR profiles
+Exec=/usr/lib/kaguralinux/apply-firefox-theme
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

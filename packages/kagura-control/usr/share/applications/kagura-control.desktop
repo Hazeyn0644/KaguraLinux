@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguraLinux Control Panel
+Name[tr]=KaguraLinux Denetim Masası
+GenericName=System Control Panel
+GenericName[tr]=Sistem Denetim Masası
+Comment=Manage wallpapers, sounds, keyboard, and performance settings
+Comment[tr]=Duvar kağıdı, ses, klavye ve performans ayarlarını yönetin
+Exec=/usr/bin/kagura-control
+Icon=/usr/share/pixmaps/kaguralinux-badge.png
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true

@@ -1,9 +1,9 @@
 Package: kaguralinux-base
-Version: 1.0.3
+Version: 1.1.0
 Section: admin
 Priority: required
 Architecture: all
-Depends: kaguralinux-keyring, plymouth, plymouth-themes
+Depends: kaguralinux-keyring, plymouth, plymouth-themes, kagura-updater, kagura-control, kagura-sounds
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
 Description: KaguraLinux base identity, release metadata, and APT branding hooks
  Installs KaguraLinux OS identity templates, GRUB distributor settings,

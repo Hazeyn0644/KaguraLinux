@@ -38,7 +38,7 @@ Origin: KaguraLinux
 Label: KaguraLinux Official Repository
 Codename: osakitasann
 Suite: stable
-Version: 1.0
+Version: 1.1
 Architectures: amd64 i386
 Components: main
 Description: Official APT repository for KaguraLinux by Hamza Baybars Boyraz (Hazeyn0644)

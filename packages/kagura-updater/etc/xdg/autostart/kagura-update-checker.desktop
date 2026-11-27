@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KaguraLinux Update Checker
+Comment=Check once at login for pending KaguraLinux updates
+Exec=/usr/bin/kagura-update-checker
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

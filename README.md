@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="210" alt="KaguraLinux Logo">
 </p>
 
-<h1 align="center">KaguraLinux 1.0.3 (Osakitasann)</h1>
+<h1 align="center">KaguraLinux 1.1.0 (Osakitasann)</h1>
 
 <p align="center">
   <b>Debian 13 (Trixie) tabanlı • 90'lar Windows &amp; Y2K estetiği • Core 2 Duo'dan modern donanımlara</b><br>
@@ -24,10 +24,13 @@
 
 - **Low RAM Footprint**: `zram-tools` (`zstd`), `earlyoom`, and non-composited Xfce (`use_compositing=false`) keep idle memory under ~450 MB.
 - **Hybrid BIOS & UEFI Boot**: Boots on Legacy BIOS (ISOLINUX) and UEFI (`amd64` / `ia32` GRUB2) with custom KaguraLinux Plymouth & GRUB branding.
-- **Authentic Retro Stack**: Xfce + Chicago95, Windows 2000 single bottom taskbar, Audacious, Firefox ESR (offline Y2K start page), and Calamares installer.
+- **Authentic Retro Stack**: Xfce + Chicago95, Windows 2000 single bottom taskbar, Audacious (classic Winamp skin mode), Firefox ESR (Y2K `userChrome.css` + offline Web 1.0 start page), lightweight media/PDF tools (`atril`, `mpv`, `galculator`), and Calamares installer.
 - **Native KaguraLinux Tools (`.deb`)**:
   - `kagura-welcome`: Live language selector (TR/EN) + installer launcher in Live mode; onboarding, Synaptic, and community wizard once installed.
   - `kagura-about`: Windows 2000-style *System Properties* hardware & OS dialog.
+  - `kagura-updater`: Windows 2000-style graphical Update Manager + zero-overhead one-shot login update checker.
+  - `kagura-control`: Windows 95/98-style Control Panel for wallpapers, retro sounds, keyboard layout, and `zram`/compositing performance toggles.
+  - `kagura-sounds`: Royalty-free synthesized 90s startup, shutdown, and alert chimes.
 - **Bilingual**: Full Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US) support.
 
 ---

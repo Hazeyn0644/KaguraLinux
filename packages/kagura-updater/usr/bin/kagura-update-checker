@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""One-shot KaguraLinux update notification helper (0 MB steady-state RAM)."""
+
+import os
+import subprocess
+import sys
+import time
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def count_upgradable() -> int:
+    try:
+        out = subprocess.check_output(
+            ["apt", "list", "--upgradable"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+        )
+        return sum(1 for line in out.splitlines() if "[upgradable from:" in line)
+    except Exception:
+        return 0
+
+
+def main() -> None:
+    if "--now" not in sys.argv:
+        time.sleep(90)
+
+    count = count_upgradable()
+    if count <= 0:
+        return
+
+    tr = is_turkish()
+    title = "KaguraLinux Güncellemeleri Hazır" if tr else "KaguraLinux Updates Available"
+    body = (
+        f"{count} paket güncellenebilir. Kurmak için KaguraLinux Güncelleme Yöneticisi'ni açın."
+        if tr
+        else f"{count} package update(s) ready. Open KaguraLinux Update Manager to install."
+    )
+    subprocess.run(
+        ["notify-send", "-i", "kaguralinux", title, body],
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
+if __name__ == "__main__":
+    main()

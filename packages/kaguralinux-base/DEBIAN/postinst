@@ -42,6 +42,14 @@ if [ "$1" = "configure" ]; then
     sed -i "s|<property name=\"image-style\" type=\"int\" value=\"0\"/>|<property name=\"image-style\" type=\"int\" value=\"5\"/>\n          <property name=\"last-image\" type=\"string\" value=\"${DEFAULT_WALLPAPER}\"/>|g" "$SKEL_DESKTOP"
   fi
 
+  AUDACIOUS_CFG="/usr/share/kaguralinux/audacious-config"
+  if [ -f "$AUDACIOUS_CFG" ] && [ ! -f /etc/skel/.config/audacious/config ]; then
+    mkdir -p /etc/skel/.config/audacious
+    cp -f "$AUDACIOUS_CFG" /etc/skel/.config/audacious/config
+  fi
+
+  FIREFOX_CSS="/usr/share/kaguralinux/firefox/userChrome.css"
+
   for homedir in /home/*; do
     [ -d "$homedir" ] || continue
     user="$(basename "$homedir")"
@@ -79,6 +87,28 @@ if [ "$1" = "configure" ]; then
       if [ -n "$uid" ] && [ -n "$gid" ]; then
         chown "${uid}:${gid}" "$desktop_xml" 2>/dev/null || true
       fi
+    fi
+
+    aud_cfg="${homedir}/.config/audacious/config"
+    if [ -f "$AUDACIOUS_CFG" ] && [ ! -f "$aud_cfg" ]; then
+      mkdir -p "${homedir}/.config/audacious"
+      cp -f "$AUDACIOUS_CFG" "$aud_cfg"
+      if [ -n "$uid" ] && [ -n "$gid" ]; then
+        chown -R "${uid}:${gid}" "${homedir}/.config/audacious" 2>/dev/null || true
+      fi
+    fi
+
+    if [ -f "$FIREFOX_CSS" ] && [ -d "${homedir}/.mozilla/firefox" ]; then
+      for prof in "${homedir}/.mozilla/firefox"/*.default*; do
+        [ -d "$prof" ] || continue
+        if [ ! -f "${prof}/chrome/userChrome.css" ]; then
+          mkdir -p "${prof}/chrome"
+          cp -f "$FIREFOX_CSS" "${prof}/chrome/userChrome.css"
+          if [ -n "$uid" ] && [ -n "$gid" ]; then
+            chown -R "${uid}:${gid}" "${prof}/chrome" 2>/dev/null || true
+          fi
+        fi
+      done
     fi
   done
 

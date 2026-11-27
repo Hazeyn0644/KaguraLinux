@@ -1,0 +1,5 @@
+[audacious]
+iface=skins
+
+[skins]
+skin=/usr/share/audacious/Skins/Classic

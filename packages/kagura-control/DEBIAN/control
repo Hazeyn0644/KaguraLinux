@@ -1,0 +1,10 @@
+Package: kagura-control
+Version: 1.1.0
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3, python3-gi, gir1.2-gtk-3.0, kagura-about, kagura-updater, kagura-sounds
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: Windows 95/98-style Control Panel for KaguraLinux
+ Centralizes KaguraLinux wallpapers, system sounds, keyboard layout,
+ zram/compositor performance toggles, and essential system settings.

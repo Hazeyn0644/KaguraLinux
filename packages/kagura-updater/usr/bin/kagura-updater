@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""KaguraLinux Update Manager (Windows 2000-style APT Updater)."""
+
+import html
+import os
+import re
+import subprocess
+import threading
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GdkPixbuf, GLib, Gtk
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+UPGRADABLE_RE = re.compile(r"^([^\s/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]")
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def read_pretty_name() -> str:
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("PRETTY_NAME="):
+                    val = line.split("=", 1)[1].strip().strip('"')
+                    if val:
+                        return val
+    except OSError:
+        pass
+    return "KaguraLinux 1.1.0 (Osakitasann)"
+
+
+def list_upgradable() -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """Return (kagura_packages, system_packages) as (name, current_ver, new_ver)."""
+    kagura_pkgs: list[tuple[str, str, str]] = []
+    system_pkgs: list[tuple[str, str, str]] = []
+    try:
+        out = subprocess.check_output(
+            ["apt", "list", "--upgradable"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+        )
+    except Exception:
+        return kagura_pkgs, system_pkgs
+
+    for line in out.splitlines():
+        m = UPGRADABLE_RE.match(line.strip())
+        if not m:
+            continue
+        pkg, new_ver, cur_ver = m.groups()
+        row = (pkg, cur_ver, new_ver)
+        if pkg.startswith("kagura"):
+            kagura_pkgs.append(row)
+        else:
+            system_pkgs.append(row)
+    return kagura_pkgs, system_pkgs
+
+
+def make_pkg_treeview(store: Gtk.ListStore, tr: bool) -> Gtk.ScrolledWindow:
+    view = Gtk.TreeView(model=store)
+    titles = (
+        ("Paket", "Mevcut Sürüm", "Yeni Sürüm")
+        if tr
+        else ("Package", "Current Version", "New Version")
+    )
+    for idx, title in enumerate(titles):
+        col = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=idx)
+        col.set_resizable(True)
+        col.set_expand(idx == 0)
+        view.append_column(col)
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    scroll.add(view)
+    return scroll
+
+
+class KaguraUpdater(Gtk.Window):
+    """Windows 2000-style graphical APT update manager for KaguraLinux."""
+
+    def __init__(self):
+        self.tr = is_turkish()
+        super().__init__(
+            title="KaguraLinux Güncelleme Yöneticisi" if self.tr else "KaguraLinux Update Manager"
+        )
+        self.set_default_size(560, 440)
+        self.set_border_width(10)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        self.busy = False
+        self.pulse_id = 0
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.add(root)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        if os.path.exists(BADGE_PATH):
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(BADGE_PATH, 44, 44, True)
+                header.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 2)
+            except Exception:
+                pass
+        title_lbl = Gtk.Label()
+        title_lbl.set_xalign(0.0)
+        pretty = html.escape(read_pretty_name())
+        sub = (
+            "Resmi KaguraLinux & Debian APT güncelleme aracı"
+            if self.tr
+            else "Official KaguraLinux & Debian APT update utility"
+        )
+        title_lbl.set_markup(f"<big><b>{pretty}</b></big>\n{sub}")
+        header.pack_start(title_lbl, True, True, 0)
+        root.pack_start(header, False, False, 0)
+        root.pack_start(Gtk.Separator(), False, False, 0)
+
+        self.status_lbl = Gtk.Label()
+        self.status_lbl.set_xalign(0.0)
+        root.pack_start(self.status_lbl, False, False, 2)
+
+        self.kagura_store = Gtk.ListStore(str, str, str)
+        self.system_store = Gtk.ListStore(str, str, str)
+
+        self.notebook = Gtk.Notebook()
+        self.kagura_tab_lbl = Gtk.Label()
+        self.system_tab_lbl = Gtk.Label()
+        self.notebook.append_page(make_pkg_treeview(self.kagura_store, self.tr), self.kagura_tab_lbl)
+        self.notebook.append_page(make_pkg_treeview(self.system_store, self.tr), self.system_tab_lbl)
+        root.pack_start(self.notebook, True, True, 0)
+
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_no_show_all(True)
+        root.pack_start(self.progress, False, False, 0)
+
+        self.expander = Gtk.Expander(label="Terminal Çıktısı" if self.tr else "Terminal Details")
+        log_scroll = Gtk.ScrolledWindow()
+        log_scroll.set_min_content_height(110)
+        self.log_view = Gtk.TextView()
+        self.log_view.set_editable(False)
+        self.log_view.set_monospace(True)
+        self.log_buf = self.log_view.get_buffer()
+        log_scroll.add(self.log_view)
+        self.expander.add(log_scroll)
+        root.pack_start(self.expander, False, False, 0)
+
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.check_btn = Gtk.Button(
+            label="Güncellemeleri Denetle" if self.tr else "Check for Updates"
+        )
+        self.check_btn.connect("clicked", self._on_check_clicked)
+
+        self.install_btn = Gtk.Button(
+            label="Güncellemeleri Kur" if self.tr else "Install Updates"
+        )
+        self.install_btn.connect("clicked", self._on_install_clicked)
+
+        self.reboot_btn = Gtk.Button(
+            label="Şimdi Yeniden Başlat" if self.tr else "Reboot Now"
+        )
+        self.reboot_btn.set_no_show_all(True)
+        self.reboot_btn.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "reboot"]))
+
+        close_btn = Gtk.Button(label="Kapat" if self.tr else "Close")
+        close_btn.connect("clicked", lambda *_: Gtk.main_quit())
+
+        btn_row.pack_start(self.check_btn, False, False, 0)
+        btn_row.pack_start(self.install_btn, False, False, 0)
+        btn_row.pack_start(self.reboot_btn, False, False, 0)
+        btn_row.pack_end(close_btn, False, False, 0)
+        root.pack_end(btn_row, False, False, 0)
+
+        self._refresh_lists()
+
+    def _refresh_lists(self) -> None:
+        kagura_pkgs, system_pkgs = list_upgradable()
+        self.kagura_store.clear()
+        self.system_store.clear()
+        for row in kagura_pkgs:
+            self.kagura_store.append(list(row))
+        for row in system_pkgs:
+            self.system_store.append(list(row))
+
+        k_cnt, s_cnt = len(kagura_pkgs), len(system_pkgs)
+        total = k_cnt + s_cnt
+        self.kagura_tab_lbl.set_text(
+            f"KaguraLinux ({k_cnt})" if self.tr else f"KaguraLinux ({k_cnt})"
+        )
+        self.system_tab_lbl.set_text(
+            f"Sistem Paketleri ({s_cnt})" if self.tr else f"System Updates ({s_cnt})"
+        )
+
+        if total == 0:
+            self.status_lbl.set_text(
+                "Sisteminiz güncel. Kurulacak yeni paket yok (denetlemek için yukarıdan yenileyin)."
+                if self.tr
+                else "Your system is up to date (click Check for Updates to refresh APT indices)."
+            )
+            self.install_btn.set_sensitive(False)
+        else:
+            self.status_lbl.set_text(
+                f"{total} güncelleme hazır ({k_cnt} KaguraLinux, {s_cnt} sistem)."
+                if self.tr
+                else f"{total} updates available ({k_cnt} KaguraLinux, {s_cnt} system)."
+            )
+            self.install_btn.set_sensitive(not self.busy)
+
+    def _set_busy(self, state: bool) -> None:
+        self.busy = state
+        self.check_btn.set_sensitive(not state)
+        self.install_btn.set_sensitive(not state and (len(self.kagura_store) + len(self.system_store) > 0))
+        if state:
+            self.progress.show()
+            if not self.pulse_id:
+                self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
+        else:
+            if self.pulse_id:
+                GLib.source_remove(self.pulse_id)
+                self.pulse_id = 0
+            self.progress.hide()
+
+    def _pulse_progress(self) -> bool:
+        if not self.busy:
+            return False
+        self.progress.pulse()
+        return True
+
+    def _append_log(self, text: str) -> None:
+        end_iter = self.log_buf.get_end_iter()
+        self.log_buf.insert(end_iter, text)
+        mark = self.log_buf.create_mark(None, self.log_buf.get_end_iter(), False)
+        self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
+
+    def _run_pkexec_task(self, cmd: list[str], running_msg: str, on_done) -> None:
+        if self.busy:
+            return
+        self.log_buf.set_text("")
+        self.status_lbl.set_text(running_msg)
+        self._set_busy(True)
+
+        def worker() -> None:
+            rc = 1
+            try:
+                proc = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    GLib.idle_add(self._append_log, line)
+                rc = proc.wait()
+            except Exception as exc:
+                GLib.idle_add(self._append_log, f"\nError: {exc}\n")
+            GLib.idle_add(on_done, rc)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_check_clicked(self, *_) -> None:
+        msg = "APT paket listeleri güncelleniyor..." if self.tr else "Refreshing APT package lists..."
+        self._run_pkexec_task(["pkexec", "apt-get", "update"], msg, self._finish_check)
+
+    def _finish_check(self, rc: int) -> None:
+        self._set_busy(False)
+        self._refresh_lists()
+        if rc != 0:
+            self.status_lbl.set_text(
+                "Depo güncellemesi iptal edildi veya hata oluştu."
+                if self.tr
+                else "Repository refresh was cancelled or failed."
+            )
+
+    def _on_install_clicked(self, *_) -> None:
+        self.expander.set_expanded(True)
+        msg = "Güncellemeler kuruluyor..." if self.tr else "Installing updates..."
+        cmd = [
+            "pkexec",
+            "sh",
+            "-c",
+            "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y",
+        ]
+        self._run_pkexec_task(cmd, msg, self._finish_install)
+
+    def _finish_install(self, rc: int) -> None:
+        self._set_busy(False)
+        self._refresh_lists()
+        if rc == 0:
+            self.status_lbl.set_text(
+                "Tüm güncellemeler kuruldu! Değişiklikler için yeniden başlatabilirsiniz."
+                if self.tr
+                else "All updates installed! Reboot to apply kernel or boot updates."
+            )
+            self.reboot_btn.show()
+            if os.path.exists("/usr/bin/kagura-play-sound"):
+                subprocess.Popen(["/usr/bin/kagura-play-sound", "notify"])
+        else:
+            self.status_lbl.set_text(
+                "Güncelleme başarısız oldu veya iptal edildi. Çıktıyı inceleyin."
+                if self.tr
+                else "Update failed or was cancelled. Check terminal output."
+            )
+
+
+def main() -> None:
+    win = KaguraUpdater()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

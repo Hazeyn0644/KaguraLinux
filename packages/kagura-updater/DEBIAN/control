@@ -1,0 +1,10 @@
+Package: kagura-updater
+Version: 1.1.0
+Section: admin
+Priority: optional
+Architecture: all
+Depends: python3, python3-gi, gir1.2-gtk-3.0, pkexec, libnotify-bin
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: Windows 2000-style graphical Update Manager for KaguraLinux
+ Displays pending KaguraLinux and Debian system updates in a classic GTK 3
+ dialog and runs unattended full-upgrade via pkexec with a one-shot checker.

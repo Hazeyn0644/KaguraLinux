@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguraLinux Update Manager
+Name[tr]=KaguraLinux Güncelleme Yöneticisi
+GenericName=Software Updater
+GenericName[tr]=Sistem Güncelleyici
+Comment=Check and install KaguraLinux & Debian updates
+Comment[tr]=KaguraLinux ve Debian güncellemelerini denetle ve kur
+Exec=/usr/bin/kagura-updater
+Icon=/usr/share/pixmaps/kaguralinux-badge.png
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

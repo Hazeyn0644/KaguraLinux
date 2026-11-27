@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KaguraLinux Startup Sound
+Comment=Play KaguraLinux retro startup chime on desktop login
+Exec=/usr/bin/kagura-play-sound startup
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
