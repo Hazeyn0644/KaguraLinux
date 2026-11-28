@@ -12,7 +12,12 @@ if [ "$1" = "configure" ]; then
     update-alternatives --install /usr/share/images/desktop-base/desktop-background desktop-background "$DEFAULT_WALLPAPER" 90 || true
   fi
 
-  # Remove broken Chicago95 cursor themes (keep working Chicago95_Emerald and Adwaita)
+  if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/icons/Chicago95_Animated_Hourglass/cursor.theme ]; then
+    mkdir -p /usr/share/icons/default
+    update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme /usr/share/icons/Chicago95_Animated_Hourglass/cursor.theme 90 || true
+  fi
+
+  # Remove broken upstream Chicago95 cursor themes (keep repaired Win95, Emerald, and Adwaita)
   for broken_cursor in \
     /usr/share/icons/Chicago95_Animated_Hourglass_Cursors \
     /usr/share/icons/Chicago95_Animated_Hourglass_Cursors_HiDPI \
@@ -57,7 +62,7 @@ if [ "$1" = "configure" ]; then
 
   SKEL_XSETTINGS="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
   if [ -f "$SKEL_XSETTINGS" ] && grep -q 'CursorThemeName.*Chicago95_' "$SKEL_XSETTINGS"; then
-    sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>|g' "$SKEL_XSETTINGS"
+    sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Animated_Hourglass"/>|g' "$SKEL_XSETTINGS"
   fi
 
   SKEL_DESKTOP="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
@@ -81,6 +86,11 @@ if [ "$1" = "configure" ]; then
 
   FIREFOX_CSS="/usr/share/kaguralinux/firefox/userChrome.css"
 
+  MIGRATE_EMERALD=0
+  if [ -n "$2" ] && command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$2" lt "1.1.4"; then
+    MIGRATE_EMERALD=1
+  fi
+
   for homedir in /home/*; do
     [ -d "$homedir" ] || continue
     user="$(basename "$homedir")"
@@ -91,9 +101,14 @@ if [ "$1" = "configure" ]; then
     if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
       current_cursor="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName 2>/dev/null" || true)"
       case "$current_cursor" in
-        Chicago95_Emerald|"") ;;
-        Chicago95_*)
-          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName -s Chicago95_Emerald" || true
+        Chicago95_Animated_Hourglass|Chicago95_Standard|"") ;;
+        Chicago95_Emerald)
+          if [ "$MIGRATE_EMERALD" -eq 1 ]; then
+            su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName -s Chicago95_Animated_Hourglass" || true
+          fi
+          ;;
+        Chicago95_Animated_Hourglass_Cursors*|Chicago95_Standard_Cursors*|Chicago95_Cursor_*)
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName -s Chicago95_Animated_Hourglass" || true
           ;;
       esac
 
@@ -129,12 +144,17 @@ if [ "$1" = "configure" ]; then
     fi
 
     xsettings_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
-    if [ -f "$xsettings_xml" ] && grep -q 'CursorThemeName.*Chicago95_' "$xsettings_xml"; then
-      if ! grep -q 'value="Chicago95_Emerald"' "$xsettings_xml"; then
-        sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>|g' "$xsettings_xml"
-        if [ -n "$uid" ] && [ -n "$gid" ]; then
-          chown "${uid}:${gid}" "$xsettings_xml" 2>/dev/null || true
-        fi
+    if [ -f "$xsettings_xml" ]; then
+      cursor_migrated=0
+      if grep -qE 'CursorThemeName.*value="(Chicago95_Animated_Hourglass_Cursors[^"]*|Chicago95_Standard_Cursors[^"]*|Chicago95_Cursor_[^"]*)"' "$xsettings_xml"; then
+        sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Animated_Hourglass"/>|g' "$xsettings_xml"
+        cursor_migrated=1
+      elif [ "$MIGRATE_EMERALD" -eq 1 ] && grep -q 'CursorThemeName.*value="Chicago95_Emerald"' "$xsettings_xml"; then
+        sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>|<property name="CursorThemeName" type="string" value="Chicago95_Animated_Hourglass"/>|g' "$xsettings_xml"
+        cursor_migrated=1
+      fi
+      if [ "$cursor_migrated" -eq 1 ] && [ -n "$uid" ] && [ -n "$gid" ]; then
+        chown "${uid}:${gid}" "$xsettings_xml" 2>/dev/null || true
       fi
     fi
 

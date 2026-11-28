@@ -49,7 +49,7 @@ def read_pretty_name() -> str:
                         return val
     except OSError:
         pass
-    return "KaguraLinux 1.1.3 (Osakitasann)"
+    return "KaguraLinux 1.1.4 (Osakitasann)"
 
 
 def launch(cmd: list[str]) -> None:
