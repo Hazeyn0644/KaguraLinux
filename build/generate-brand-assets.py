@@ -110,7 +110,7 @@ def make_grub_bg(w: int, h: int, badge: Image.Image, badge_size: int, top_logo: 
 
 
 def make_start_sidebar(w: int = 26, h: int = 240) -> Image.Image:
-    """Create a Windows 95-style vertical grey Start menu sidebar ('KaguraLinux 95')."""
+    """Create a Windows 95-style vertical grey Start menu sidebar ('KaguraLinux')."""
     img = Image.new("RGBA", (w, h), (128, 128, 128, 255))
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     try:
@@ -120,11 +120,10 @@ def make_start_sidebar(w: int = 26, h: int = 240) -> Image.Image:
 
     txt_canvas = Image.new("RGBA", (h, w), (0, 0, 0, 0))
     td = ImageDraw.Draw(txt_canvas)
-    x = 12
+    x = 14
     y = (w - 16) // 2 - 2
-    td.text((x, y), "KaguraLinux", font=font, fill=(212, 212, 212, 255))
-    bbox = td.textbbox((x, y), "KaguraLinux ", font=font)
-    td.text((bbox[2], y), "95", font=font, fill=(255, 255, 255, 255))
+    td.text((x + 1, y + 1), "KaguraLinux", font=font, fill=(64, 64, 64, 255))
+    td.text((x, y), "KaguraLinux", font=font, fill=(255, 255, 255, 255))
 
     rotated = txt_canvas.rotate(90, expand=True)
     img.alpha_composite(rotated)

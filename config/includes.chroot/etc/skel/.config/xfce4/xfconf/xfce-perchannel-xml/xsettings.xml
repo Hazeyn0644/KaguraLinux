@@ -5,6 +5,6 @@
     <property name="IconThemeName" type="string" value="Chicago95"/>
   </property>
   <property name="Gtk" type="empty">
-    <property name="CursorThemeName" type="string" value="Chicago95_Animated_Hourglass"/>
+    <property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>
   </property>
 </channel>

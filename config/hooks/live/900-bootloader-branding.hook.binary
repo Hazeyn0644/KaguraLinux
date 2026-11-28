@@ -17,5 +17,5 @@ if [ -f ../config/bootloaders-assets/splash.png ]; then
 fi
 
 if [ -f boot/grub/live-theme/theme.txt ]; then
-  sed -i 's/Live Boot Menu with GRUB/KaguraLinux 1.1.2 (Osakitasann)/g' boot/grub/live-theme/theme.txt
+  sed -i 's/Live Boot Menu with GRUB/KaguraLinux 1.1.3 (Osakitasann)/g' boot/grub/live-theme/theme.txt
 fi

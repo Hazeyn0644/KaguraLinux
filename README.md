@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="210" alt="KaguraLinux Logo">
 </p>
 
-<h1 align="center">KaguraLinux 1.1.2 (Osakitasann)</h1>
+<h1 align="center">KaguraLinux 1.1.3 (Osakitasann)</h1>
 
 <p align="center">
   <b>Debian 13 (Trixie) tabanlı • 90'lar Windows &amp; Y2K estetiği • Core 2 Duo'dan modern donanımlara</b><br>

@@ -41,7 +41,7 @@ def read_pretty_name() -> str:
                         return val
     except OSError:
         pass
-    return "KaguraLinux 1.1.2 (Osakitasann)"
+    return "KaguraLinux 1.1.3 (Osakitasann)"
 
 
 def list_upgradable() -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:

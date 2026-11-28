@@ -1,4 +1,5 @@
-/* KaguraLinux: prevent black CSD border on Chicago95 popup menus when compositing is enabled */
+/* KaguraLinux start-sidebar-v2 */
+/* Prevent black CSD border on Chicago95 popup menus when compositing is enabled */
 window.popup.csd decoration,
 .csd.popup decoration,
 menu,
@@ -8,18 +9,18 @@ menu,
   margin: 0;
 }
 
-/* KaguraLinux Win95 Start Menu vertical sidebar */
-#applicationmenu-button > menu {
-  padding-left: 26px;
-  background-color: #c0c0c0;
-  background-image: url("/usr/share/kaguralinux/start-sidebar.png");
-  background-repeat: no-repeat;
-  background-position: left bottom;
+/* Win95 Start Menu vertical KaguraLinux sidebar (WhiskerMenu) */
+#whiskermenu-window {
   box-shadow: inset 26px 0 #808080;
 }
 
-#applicationmenu-button menu menu {
-  padding-left: 2px;
-  background-image: none;
-  box-shadow: none;
+#whiskermenu-window > frame {
+  background-image: url("/usr/share/kaguralinux/start-sidebar.png");
+  background-repeat: no-repeat;
+  background-position: 0% 100%;
+}
+
+#whiskermenu-window > frame > stack,
+#whiskermenu-window > frame > box {
+  margin-left: 24px;
 }

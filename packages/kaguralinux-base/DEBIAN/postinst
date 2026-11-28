@@ -12,6 +12,19 @@ if [ "$1" = "configure" ]; then
     update-alternatives --install /usr/share/images/desktop-base/desktop-background desktop-background "$DEFAULT_WALLPAPER" 90 || true
   fi
 
+  # Remove broken Chicago95 cursor themes (keep working Chicago95_Emerald and Adwaita)
+  for broken_cursor in \
+    /usr/share/icons/Chicago95_Animated_Hourglass_Cursors \
+    /usr/share/icons/Chicago95_Animated_Hourglass_Cursors_HiDPI \
+    /usr/share/icons/Chicago95_Cursor_Black \
+    /usr/share/icons/Chicago95_Cursor_White \
+    /usr/share/icons/Chicago95_Standard_Cursors \
+    /usr/share/icons/Chicago95_Standard_Cursors_Black; do
+    if [ -d "$broken_cursor" ]; then
+      rm -rf "$broken_cursor"
+    fi
+  done
+
   if command -v plymouth-set-default-theme >/dev/null 2>&1; then
     has_initrd=0
     for f in /boot/initrd.img-*; do
@@ -33,8 +46,18 @@ if [ "$1" = "configure" ]; then
 
   START_ICON="/usr/share/icons/hicolor/24x24/apps/kaguralinux.png"
   SKEL_PANEL="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-  if [ -f "$SKEL_PANEL" ] && grep -q 'value="start-here"' "$SKEL_PANEL"; then
-    sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$SKEL_PANEL"
+  if [ -f "$SKEL_PANEL" ]; then
+    if grep -q 'value="start-here"' "$SKEL_PANEL"; then
+      sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$SKEL_PANEL"
+    fi
+    if grep -q 'name="plugin-1" type="string" value="applicationsmenu"' "$SKEL_PANEL"; then
+      sed -i 's|name="plugin-1" type="string" value="applicationsmenu"|name="plugin-1" type="string" value="whiskermenu"|g' "$SKEL_PANEL"
+    fi
+  fi
+
+  SKEL_XSETTINGS="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+  if [ -f "$SKEL_XSETTINGS" ] && grep -q 'CursorThemeName.*Chicago95_' "$SKEL_XSETTINGS"; then
+    sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>|g' "$SKEL_XSETTINGS"
   fi
 
   SKEL_DESKTOP="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
@@ -51,7 +74,7 @@ if [ "$1" = "configure" ]; then
   GTK3_CSS="/usr/share/kaguralinux/gtk3-kagura.css"
   if [ -f "$GTK3_CSS" ]; then
     mkdir -p /etc/skel/.config/gtk-3.0
-    if [ ! -f /etc/skel/.config/gtk-3.0/gtk.css ] || ! grep -q "start-sidebar.png" /etc/skel/.config/gtk-3.0/gtk.css 2>/dev/null; then
+    if [ ! -f /etc/skel/.config/gtk-3.0/gtk.css ] || ! grep -q "start-sidebar-v2" /etc/skel/.config/gtk-3.0/gtk.css 2>/dev/null; then
       cp -f "$GTK3_CSS" /etc/skel/.config/gtk-3.0/gtk.css
     fi
   fi
@@ -63,11 +86,34 @@ if [ "$1" = "configure" ]; then
     user="$(basename "$homedir")"
     uid="$(id -u "$user" 2>/dev/null || true)"
     gid="$(id -g "$user" 2>/dev/null || true)"
+    panel_restarted=0
 
     if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
-      current_icon="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon 2>/dev/null" || true)"
-      if [ "$current_icon" = "start-here" ]; then
-        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s '${START_ICON}'" || true
+      current_cursor="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName 2>/dev/null" || true)"
+      case "$current_cursor" in
+        Chicago95_Emerald|"") ;;
+        Chicago95_*)
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xsettings -p /Gtk/CursorThemeName -s Chicago95_Emerald" || true
+          ;;
+      esac
+
+      current_p1="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1 2>/dev/null" || true)"
+      if [ "$current_p1" = "applicationsmenu" ]; then
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1 -s whiskermenu" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-title -n -t string -s Start" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/show-button-title -n -t bool -s true" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/show-button-icon -n -t bool -s true" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s '${START_ICON}'" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/view-mode -n -t int -s 1" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/menu-width -n -t int -s 380" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/menu-height -n -t int -s 430" || true
+        su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/position-categories-alternate -n -t bool -s true" || true
+        panel_restarted=1
+      else
+        current_icon="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon 2>/dev/null" || true)"
+        if [ "$current_icon" = "start-here" ]; then
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s '${START_ICON}'" || true
+        fi
       fi
 
       style_props="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -l 2>/dev/null" | grep '/image-style$' || true)"
@@ -82,10 +128,28 @@ if [ "$1" = "configure" ]; then
       su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfwm4 -p /general/show_popup_shadow -n -t bool -s false" || true
     fi
 
+    xsettings_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+    if [ -f "$xsettings_xml" ] && grep -q 'CursorThemeName.*Chicago95_' "$xsettings_xml"; then
+      if ! grep -q 'value="Chicago95_Emerald"' "$xsettings_xml"; then
+        sed -i 's|<property name="CursorThemeName" type="string" value="Chicago95_[^"]*"/>|<property name="CursorThemeName" type="string" value="Chicago95_Emerald"/>|g' "$xsettings_xml"
+        if [ -n "$uid" ] && [ -n "$gid" ]; then
+          chown "${uid}:${gid}" "$xsettings_xml" 2>/dev/null || true
+        fi
+      fi
+    fi
+
     panel_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-    if [ -f "$panel_xml" ] && grep -q 'value="start-here"' "$panel_xml"; then
-      sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$panel_xml"
-      if [ -n "$uid" ] && [ -n "$gid" ]; then
+    if [ -f "$panel_xml" ]; then
+      panel_changed=0
+      if grep -q 'value="start-here"' "$panel_xml"; then
+        sed -i "s|value=\"start-here\"|value=\"${START_ICON}\"|g" "$panel_xml"
+        panel_changed=1
+      fi
+      if grep -q 'name="plugin-1" type="string" value="applicationsmenu"' "$panel_xml"; then
+        sed -i 's|name="plugin-1" type="string" value="applicationsmenu"|name="plugin-1" type="string" value="whiskermenu"|g' "$panel_xml"
+        panel_changed=1
+      fi
+      if [ "$panel_changed" -eq 1 ] && [ -n "$uid" ] && [ -n "$gid" ]; then
         chown "${uid}:${gid}" "$panel_xml" 2>/dev/null || true
       fi
     fi
@@ -112,7 +176,7 @@ if [ "$1" = "configure" ]; then
       if [ ! -f "$user_gtk" ]; then
         mkdir -p "${homedir}/.config/gtk-3.0"
         cp -f "$GTK3_CSS" "$user_gtk"
-      elif ! grep -q "start-sidebar.png" "$user_gtk" 2>/dev/null; then
+      elif ! grep -q "start-sidebar-v2" "$user_gtk" 2>/dev/null; then
         if grep -q "KaguraLinux" "$user_gtk" 2>/dev/null; then
           cp -f "$GTK3_CSS" "$user_gtk"
         else
@@ -141,6 +205,10 @@ if [ "$1" = "configure" ]; then
           fi
         fi
       done
+    fi
+
+    if [ "$panel_restarted" -eq 1 ] && [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ]; then
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfce4-panel -r >/dev/null 2>&1 &" || true
     fi
   done
 
