@@ -1,0 +1,9 @@
+/* KaguraLinux: prevent black CSD border on Chicago95 popup menus when compositing is enabled */
+window.popup.csd decoration,
+.csd.popup decoration,
+menu,
+.menu,
+.context-menu {
+  box-shadow: none;
+  margin: 0;
+}

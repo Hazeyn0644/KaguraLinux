@@ -48,6 +48,14 @@ if [ "$1" = "configure" ]; then
     cp -f "$AUDACIOUS_CFG" /etc/skel/.config/audacious/config
   fi
 
+  GTK3_CSS="/usr/share/kaguralinux/gtk3-kagura.css"
+  if [ -f "$GTK3_CSS" ]; then
+    mkdir -p /etc/skel/.config/gtk-3.0
+    if [ ! -f /etc/skel/.config/gtk-3.0/gtk.css ] || ! grep -q "KaguraLinux" /etc/skel/.config/gtk-3.0/gtk.css 2>/dev/null; then
+      cat "$GTK3_CSS" >> /etc/skel/.config/gtk-3.0/gtk.css
+    fi
+  fi
+
   FIREFOX_CSS="/usr/share/kaguralinux/firefox/userChrome.css"
 
   for homedir in /home/*; do
@@ -71,6 +79,7 @@ if [ "$1" = "configure" ]; then
           su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-desktop -p '${prop}' -s 5" || true
         fi
       done
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfwm4 -p /general/show_popup_shadow -n -t bool -s false" || true
     fi
 
     panel_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
@@ -98,10 +107,27 @@ if [ "$1" = "configure" ]; then
       fi
     fi
 
+    if [ -f "$GTK3_CSS" ]; then
+      user_gtk="${homedir}/.config/gtk-3.0/gtk.css"
+      if [ ! -f "$user_gtk" ] || ! grep -q "KaguraLinux" "$user_gtk" 2>/dev/null; then
+        mkdir -p "${homedir}/.config/gtk-3.0"
+        cat "$GTK3_CSS" >> "$user_gtk"
+        if [ -n "$uid" ] && [ -n "$gid" ]; then
+          chown -R "${uid}:${gid}" "${homedir}/.config/gtk-3.0" 2>/dev/null || true
+        fi
+      fi
+    fi
+
     if [ -f "$FIREFOX_CSS" ] && [ -d "${homedir}/.mozilla/firefox" ]; then
-      for prof in "${homedir}/.mozilla/firefox"/*.default*; do
+      for prof in "${homedir}/.mozilla/firefox"/*; do
         [ -d "$prof" ] || continue
-        if [ ! -f "${prof}/chrome/userChrome.css" ]; then
+        if [ ! -f "${prof}/prefs.js" ] && [ ! -f "${prof}/times.json" ]; then
+          case "$(basename "$prof")" in
+            *.default*) ;;
+            *) continue ;;
+          esac
+        fi
+        if [ ! -f "${prof}/chrome/userChrome.css" ] || grep -q "KaguraLinux" "${prof}/chrome/userChrome.css" 2>/dev/null; then
           mkdir -p "${prof}/chrome"
           cp -f "$FIREFOX_CSS" "${prof}/chrome/userChrome.css"
           if [ -n "$uid" ] && [ -n "$gid" ]; then

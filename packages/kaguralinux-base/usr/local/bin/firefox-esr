@@ -1,0 +1,34 @@
+#!/bin/sh
+set -e
+
+FF_BIN="/usr/lib/firefox-esr/firefox-esr"
+FF_DIR="${HOME}/.mozilla/firefox"
+
+has_profile=0
+if [ -d "$FF_DIR" ]; then
+  for prof in "$FF_DIR"/*; do
+    [ -d "$prof" ] || continue
+    if [ -f "$prof/prefs.js" ] || [ -f "$prof/times.json" ]; then
+      has_profile=1
+      break
+    fi
+    case "$(basename "$prof")" in
+      *.default*)
+        has_profile=1
+        break
+        ;;
+    esac
+  done
+fi
+
+if [ "$has_profile" -eq 0 ]; then
+  mkdir -p "${FF_DIR}/kagura.default-esr"
+  "$FF_BIN" --headless -CreateProfile "default-esr ${FF_DIR}/kagura.default-esr" >/dev/null 2>&1 || \
+    "$FF_BIN" -CreateProfile "default-esr ${FF_DIR}/kagura.default-esr" >/dev/null 2>&1 || true
+fi
+
+if [ -x /usr/lib/kaguralinux/apply-firefox-theme ]; then
+  /usr/lib/kaguralinux/apply-firefox-theme || true
+fi
+
+exec "$FF_BIN" "$@"

@@ -237,9 +237,9 @@ class KaguraControlPanel(Gtk.Window):
             f"<b>zram Swap:</b> {zram}\n"
             f"<b>earlyoom:</b> {earlyoom}\n\n"
             + (
-                "Düşük RAM (<450 MB) ve Core 2 Duo akıcılığı için pencere birleştirici varsayılan olarak kapalıdır."
+                "Düşük RAM (&lt;450 MB) ve Core 2 Duo akıcılığı için pencere birleştirici varsayılan olarak kapalıdır."
                 if self.tr
-                else "Window compositing is disabled by default for <450 MB idle RAM and Core 2 Duo speed."
+                else "Window compositing is disabled by default for &lt;450 MB idle RAM and Core 2 Duo speed."
             )
         )
         box.pack_start(info, False, False, 0)
@@ -251,12 +251,21 @@ class KaguraControlPanel(Gtk.Window):
             else "Enable Xfce Window Compositing (Shadows / Transparency)"
         )
         comp_cb.set_active(comp_val.lower() == "true")
-        comp_cb.connect(
-            "toggled",
-            lambda b: launch(["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-s", "true" if b.get_active() else "false"]),
-        )
+        comp_cb.connect("toggled", self._on_compositing_toggled)
         box.pack_start(comp_cb, False, False, 4)
         return box
+
+    def _on_compositing_toggled(self, btn: Gtk.CheckButton) -> None:
+        val = "true" if btn.get_active() else "false"
+        subprocess.run(
+            ["xfconf-query", "-c", "xfwm4", "-p", "/general/show_popup_shadow", "-n", "-t", "bool", "-s", "false"],
+            check=False,
+        )
+        subprocess.run(
+            ["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-n", "-t", "bool", "-s", val],
+            check=False,
+        )
+        launch(["xfce4-panel", "-r"])
 
     def _tab_tools(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)

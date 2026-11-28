@@ -7,10 +7,20 @@ SRC_CSS="/usr/share/kaguralinux/firefox/userChrome.css"
 FF_DIR="${HOME}/.mozilla/firefox"
 [ -d "$FF_DIR" ] || exit 0
 
-for prof in "$FF_DIR"/*.default*; do
+for prof in "$FF_DIR"/*; do
   [ -d "$prof" ] || continue
+  case "$(basename "$prof")" in
+    *.default*|*)
+      if [ ! -f "$prof/prefs.js" ] && [ ! -f "$prof/times.json" ]; then
+        case "$(basename "$prof")" in
+          *.default*) ;;
+          *) continue ;;
+        esac
+      fi
+      ;;
+  esac
   mkdir -p "$prof/chrome"
-  if [ ! -f "$prof/chrome/userChrome.css" ]; then
+  if [ ! -f "$prof/chrome/userChrome.css" ] || grep -q "KaguraLinux" "$prof/chrome/userChrome.css" 2>/dev/null; then
     cp -f "$SRC_CSS" "$prof/chrome/userChrome.css"
   fi
 done

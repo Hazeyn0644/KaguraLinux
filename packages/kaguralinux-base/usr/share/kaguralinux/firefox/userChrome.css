@@ -6,6 +6,7 @@
   --lwt-text-color: #000000 !important;
   --tab-border-radius: 0px !important;
   --toolbarbutton-border-radius: 0px !important;
+  --arrowpanel-border-radius: 0px !important;
 }
 
 #navigator-toolbox,
@@ -14,19 +15,26 @@
 #PersonalToolbar {
   background-color: #c0c0c0 !important;
   color: #000000 !important;
+  border-color: #808080 !important;
+}
+
+#TabsToolbar {
+  border-bottom: 1px solid #808080 !important;
+  padding-top: 2px !important;
 }
 
 #nav-bar {
   border-top: 2px solid #ffffff !important;
   border-bottom: 2px solid #808080 !important;
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
+  padding: 2px 4px !important;
 }
 
 .tabbrowser-tab .tab-background {
   border-radius: 0px !important;
+  background-color: #c0c0c0 !important;
   border: 1px solid #808080 !important;
-  box-shadow: inset 1px 1px 0 #ffffff !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px 0 0 #404040 !important;
+  margin-block: 1px !important;
 }
 
 .tabbrowser-tab[selected="true"] .tab-background {
@@ -35,14 +43,28 @@
   box-shadow: none !important;
 }
 
-.tabbrowser-tab[selected="true"] .tab-label {
+.tabbrowser-tab[selected="true"] .tab-label,
+.tabbrowser-tab[selected="true"] .tab-close-button {
   color: #ffffff !important;
   font-weight: bold !important;
+}
+
+toolbarbutton {
+  border-radius: 0px !important;
+}
+
+toolbarbutton:hover:not([disabled="true"]) {
+  background-color: #d4d0c8 !important;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080 !important;
 }
 
 #urlbar-background {
   border-radius: 0px !important;
   border: 2px inset #808080 !important;
   background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+#urlbar-input {
   color: #000000 !important;
 }
