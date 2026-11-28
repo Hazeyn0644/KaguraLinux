@@ -5,7 +5,7 @@ from collections import deque
 import math
 from pathlib import Path
 import shutil
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path("/repo")
 SRC_PNG = ROOT / "assets" / "logo-master.png"
@@ -109,6 +109,28 @@ def make_grub_bg(w: int, h: int, badge: Image.Image, badge_size: int, top_logo: 
     return img
 
 
+def make_start_sidebar(w: int = 26, h: int = 240) -> Image.Image:
+    """Create a Windows 95-style vertical grey Start menu sidebar ('KaguraLinux 95')."""
+    img = Image.new("RGBA", (w, h), (128, 128, 128, 255))
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    try:
+        font = ImageFont.truetype(font_path, 16)
+    except OSError:
+        font = ImageFont.load_default()
+
+    txt_canvas = Image.new("RGBA", (h, w), (0, 0, 0, 0))
+    td = ImageDraw.Draw(txt_canvas)
+    x = 12
+    y = (w - 16) // 2 - 2
+    td.text((x, y), "KaguraLinux", font=font, fill=(212, 212, 212, 255))
+    bbox = td.textbbox((x, y), "KaguraLinux ", font=font)
+    td.text((bbox[2], y), "95", font=font, fill=(255, 255, 255, 255))
+
+    rotated = txt_canvas.rotate(90, expand=True)
+    img.alpha_composite(rotated)
+    return img
+
+
 def make_bootbar(w: int = 512, h: int = 20) -> Image.Image:
     """Create a seamless horizontal Windows 95/98 animated boot bar."""
     img = Image.new("RGB", (w, h))
@@ -198,6 +220,7 @@ def main() -> None:
     save_png(badge_24, "packages/kaguralinux-base/usr/share/icons/hicolor/24x24/apps/kaguralinux.png")
     save_png(badge_200, "packages/kaguralinux-base/usr/share/plymouth/themes/kaguralinux/logo.png")
     save_png(make_grub_bg(1280, 800, badge_cropped, 96), "packages/kaguralinux-base/usr/share/kaguralinux/grub-background.png")
+    save_png(make_start_sidebar(26, 240), "packages/kaguralinux-base/usr/share/kaguralinux/start-sidebar.png")
     install_wallpapers()
 
     # 2. Live GRUB splash (640x480, logo placed in top half above boot menu)

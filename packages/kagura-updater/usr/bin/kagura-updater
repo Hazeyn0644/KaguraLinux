@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """KaguraLinux Update Manager (Windows 2000-style APT Updater)."""
 
+from datetime import datetime
 import html
 import os
 import re
@@ -12,6 +13,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, GLib, Gtk
 
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+RELEASES_URL = "https://github.com/Hazeyn0644/KaguraLinux/releases"
 UPGRADABLE_RE = re.compile(r"^([^\s/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]")
 
 
@@ -39,7 +41,7 @@ def read_pretty_name() -> str:
                         return val
     except OSError:
         pass
-    return "KaguraLinux 1.1.1 (Osakitasann)"
+    return "KaguraLinux 1.1.2 (Osakitasann)"
 
 
 def list_upgradable() -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
@@ -69,6 +71,23 @@ def list_upgradable() -> tuple[list[tuple[str, str, str]], list[tuple[str, str, 
     return kagura_pkgs, system_pkgs
 
 
+def estimate_download_size() -> str:
+    """Estimate download size via `apt-get -s full-upgrade` without requiring root."""
+    try:
+        out = subprocess.check_output(
+            ["apt-get", "-s", "full-upgrade"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+        )
+        m = re.search(r"Need to get\s+([0-9.,]+\s*\S+)", out)
+        if m:
+            return m.group(1).rstrip(".")
+    except Exception:
+        pass
+    return ""
+
+
 def make_pkg_treeview(store: Gtk.ListStore, tr: bool) -> Gtk.ScrolledWindow:
     view = Gtk.TreeView(model=store)
     titles = (
@@ -95,7 +114,7 @@ class KaguraUpdater(Gtk.Window):
         super().__init__(
             title="KaguraLinux Güncelleme Yöneticisi" if self.tr else "KaguraLinux Update Manager"
         )
-        self.set_default_size(560, 440)
+        self.set_default_size(600, 470)
         self.set_border_width(10)
         self.set_position(Gtk.WindowPosition.CENTER)
         if os.path.exists(BADGE_PATH):
@@ -127,6 +146,12 @@ class KaguraUpdater(Gtk.Window):
         )
         title_lbl.set_markup(f"<big><b>{pretty}</b></big>\n{sub}")
         header.pack_start(title_lbl, True, True, 0)
+
+        notes_btn = Gtk.Button(label="Sürüm Notları" if self.tr else "Release Notes")
+        notes_btn.set_valign(Gtk.Align.CENTER)
+        notes_btn.connect("clicked", lambda *_: subprocess.Popen(["xdg-open", RELEASES_URL], start_new_session=True))
+        header.pack_end(notes_btn, False, False, 0)
+
         root.pack_start(header, False, False, 0)
         root.pack_start(Gtk.Separator(), False, False, 0)
 
@@ -170,6 +195,11 @@ class KaguraUpdater(Gtk.Window):
         )
         self.install_btn.connect("clicked", self._on_install_clicked)
 
+        self.cleanup_btn = Gtk.Button(
+            label="Sistem Temizliği" if self.tr else "Cleanup"
+        )
+        self.cleanup_btn.connect("clicked", self._on_cleanup_clicked)
+
         self.reboot_btn = Gtk.Button(
             label="Şimdi Yeniden Başlat" if self.tr else "Reboot Now"
         )
@@ -181,9 +211,20 @@ class KaguraUpdater(Gtk.Window):
 
         btn_row.pack_start(self.check_btn, False, False, 0)
         btn_row.pack_start(self.install_btn, False, False, 0)
+        btn_row.pack_start(self.cleanup_btn, False, False, 0)
         btn_row.pack_start(self.reboot_btn, False, False, 0)
         btn_row.pack_end(close_btn, False, False, 0)
-        root.pack_end(btn_row, False, False, 0)
+        root.pack_start(btn_row, False, False, 0)
+
+        status_frame = Gtk.Frame()
+        status_frame.set_shadow_type(Gtk.ShadowType.IN)
+        self.bottom_lbl = Gtk.Label()
+        self.bottom_lbl.set_xalign(0.0)
+        self.bottom_lbl.set_margin_start(6)
+        self.bottom_lbl.set_margin_top(2)
+        self.bottom_lbl.set_margin_bottom(2)
+        status_frame.add(self.bottom_lbl)
+        root.pack_end(status_frame, False, False, 0)
 
         self._refresh_lists()
 
@@ -198,12 +239,14 @@ class KaguraUpdater(Gtk.Window):
 
         k_cnt, s_cnt = len(kagura_pkgs), len(system_pkgs)
         total = k_cnt + s_cnt
-        self.kagura_tab_lbl.set_text(
-            f"KaguraLinux ({k_cnt})" if self.tr else f"KaguraLinux ({k_cnt})"
-        )
+        self.kagura_tab_lbl.set_text(f"KaguraLinux ({k_cnt})")
         self.system_tab_lbl.set_text(
             f"Sistem Paketleri ({s_cnt})" if self.tr else f"System Updates ({s_cnt})"
         )
+
+        now_str = datetime.now().strftime("%H:%M")
+        size_est = estimate_download_size() if total > 0 else ""
+        size_note = (f" — {size_est}" if size_est else "")
 
         if total == 0:
             self.status_lbl.set_text(
@@ -214,15 +257,22 @@ class KaguraUpdater(Gtk.Window):
             self.install_btn.set_sensitive(False)
         else:
             self.status_lbl.set_text(
-                f"{total} güncelleme hazır ({k_cnt} KaguraLinux, {s_cnt} sistem)."
+                f"{total} güncelleme hazır ({k_cnt} KaguraLinux, {s_cnt} sistem{size_note})."
                 if self.tr
-                else f"{total} updates available ({k_cnt} KaguraLinux, {s_cnt} system)."
+                else f"{total} updates available ({k_cnt} KaguraLinux, {s_cnt} system{size_note})."
             )
             self.install_btn.set_sensitive(not self.busy)
+
+        self.bottom_lbl.set_text(
+            f"Son denetim: {now_str}  |  Bekleyen güncelleme: {total}{size_note}"
+            if self.tr
+            else f"Last check: {now_str}  |  Pending updates: {total}{size_note}"
+        )
 
     def _set_busy(self, state: bool) -> None:
         self.busy = state
         self.check_btn.set_sensitive(not state)
+        self.cleanup_btn.set_sensitive(not state)
         self.install_btn.set_sensitive(not state and (len(self.kagura_store) + len(self.system_store) > 0))
         if state:
             self.progress.show()
@@ -314,6 +364,30 @@ class KaguraUpdater(Gtk.Window):
                 "Güncelleme başarısız oldu veya iptal edildi. Çıktıyı inceleyin."
                 if self.tr
                 else "Update failed or was cancelled. Check terminal output."
+            )
+
+    def _on_cleanup_clicked(self, *_) -> None:
+        self.expander.set_expanded(True)
+        msg = "Gereksiz paketler ve APT önbelleği temizleniyor..." if self.tr else "Cleaning unused packages and APT cache..."
+        cmd = [
+            "pkexec",
+            "sh",
+            "-c",
+            "DEBIAN_FRONTEND=noninteractive apt-get autoremove -y && apt-get autoclean",
+        ]
+        self._run_pkexec_task(cmd, msg, self._finish_cleanup)
+
+    def _finish_cleanup(self, rc: int) -> None:
+        self._set_busy(False)
+        if rc == 0:
+            self.status_lbl.set_text(
+                "Sistem temizliği tamamlandı." if self.tr else "System cleanup completed."
+            )
+        else:
+            self.status_lbl.set_text(
+                "Sistem temizliği iptal edildi veya başarısız oldu."
+                if self.tr
+                else "System cleanup was cancelled or failed."
             )
 
 

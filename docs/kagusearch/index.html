@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr" data-lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KaguSearch — KaguraLinux Web 1.0 Portal</title>
+    <link rel="icon" type="image/png" href="../assets/badge.png">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            color: #000000;
+            font-family: Arial, Tahoma, sans-serif;
+        }
+        html[data-lang="tr"] [data-en] { display: none !important; }
+        html[data-lang="en"] [data-tr] { display: none !important; }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 16px;
+            border-bottom: 1px solid #d4d0c8;
+            background: #f4f4f0;
+            font-size: 12px;
+        }
+        .topbar a { color: #0000cc; text-decoration: underline; margin-right: 12px; }
+        .lang-group button {
+            border: 1px solid #808080;
+            background: #d4d0c8;
+            box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .lang-group button.active {
+            background: #000080;
+            color: #ffffff;
+            box-shadow: inset 1px 1px 0 #000040;
+        }
+        .main-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 16px 48px;
+        }
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .badge-img {
+            width: 56px;
+            height: 56px;
+            image-rendering: pixelated;
+        }
+        .wordmark {
+            font-family: "Times New Roman", Georgia, serif;
+            font-size: 56px;
+            font-weight: bold;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            text-shadow: 1px 1px 0 #d0d0d0;
+        }
+        .c-blue { color: #1648a0; }
+        .c-red { color: #c41e1e; }
+        .c-gold { color: #d18c00; }
+        .c-teal { color: #007d7d; }
+        .beta-tag {
+            font-family: "Courier New", monospace;
+            font-size: 11px;
+            color: #555;
+            vertical-align: super;
+            margin-left: 2px;
+        }
+        .search-form {
+            width: 100%;
+            max-width: 560px;
+            text-align: center;
+        }
+        .search-input {
+            width: 100%;
+            padding: 7px 10px;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+            background: #ffffff;
+            color: #000000;
+            border: 2px solid #808080;
+            box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #dfdfdf;
+            outline: none;
+        }
+        .search-input:focus { border-color: #000080; }
+        .btn-row {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .win-btn {
+            padding: 6px 16px;
+            font-size: 13px;
+            font-family: Tahoma, Arial, sans-serif;
+            background: #d4d0c8;
+            color: #000000;
+            border: 1px solid #404040;
+            box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080;
+            cursor: pointer;
+        }
+        .win-btn:active {
+            box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #ffffff;
+            padding: 7px 15px 5px 17px;
+        }
+        .engines {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 16px;
+            font-size: 12px;
+            color: #222;
+        }
+        .engines label { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+        .quick-links {
+            margin-top: 26px;
+            padding-top: 14px;
+            border-top: 1px solid #e0e0dc;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.9;
+        }
+        .quick-links a { color: #0000cc; text-decoration: underline; margin: 0 7px; }
+        .footer {
+            padding: 10px 16px;
+            border-top: 1px solid #d4d0c8;
+            background: #f4f4f0;
+            font-size: 11px;
+            color: #444;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        @media (max-width: 520px) { .wordmark { font-size: 40px; } }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <nav>
+            <a href="../"><span data-tr>KaguraLinux Web</span><span data-en>KaguraLinux Home</span></a>
+            <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions"><span data-tr>Forum</span><span data-en>Forum</span></a>
+            <a href="https://www.reddit.com/r/KaguraLinux/">Reddit</a>
+            <a href="https://www.instagram.com/kaguralinux/">Instagram</a>
+        </nav>
+        <div class="lang-group">
+            <button type="button" id="b-tr" class="active" onclick="setLang('tr')">TR</button>
+            <button type="button" id="b-en" onclick="setLang('en')">EN</button>
+        </div>
+    </header>
+
+    <main class="main-wrap">
+        <div class="logo-row">
+            <img class="badge-img" src="../assets/badge.png" alt="KaguraLinux">
+            <div class="wordmark" aria-label="KaguSearch">
+                <span class="c-blue">K</span><span class="c-red">a</span><span class="c-gold">g</span><span class="c-blue">u</span><span class="c-teal">S</span><span class="c-red">e</span><span class="c-blue">a</span><span class="c-gold">r</span><span class="c-teal">c</span><span class="c-red">h</span><span class="beta-tag">1999</span>
+            </div>
+        </div>
+
+        <form class="search-form" onsubmit="return doSearch(false);">
+            <input id="q" class="search-input" type="text" autocomplete="off" autofocus
+                   aria-label="KaguSearch" placeholder="Web'de veya paketlerde ara... / Search the Web...">
+            <div class="btn-row">
+                <button type="submit" class="win-btn">
+                    <span data-tr>KaguSearch'te Ara</span><span data-en>KaguSearch Search</span>
+                </button>
+                <button type="button" class="win-btn" onclick="doSearch(true)">
+                    <span data-tr>Kendimi Şanslı Hissediyorum</span><span data-en>I'm Feeling Lucky</span>
+                </button>
+            </div>
+            <div class="engines" role="radiogroup" aria-label="Search Engine">
+                <label><input type="radio" name="eng" value="google" checked> Google</label>
+                <label><input type="radio" name="eng" value="ddg"> DuckDuckGo</label>
+                <label><input type="radio" name="eng" value="wiki"> Wikipedia</label>
+                <label><input type="radio" name="eng" value="yt"> YouTube</label>
+                <label><input type="radio" name="eng" value="gh"> GitHub</label>
+                <label><input type="radio" name="eng" value="deb"> Debian Packages</label>
+            </div>
+        </form>
+
+        <div class="quick-links">
+            <a href="../"><span data-tr>Resmi Web Sitesi</span><span data-en>Official Website</span></a> ·
+            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases"><span data-tr>Sürüm Notları &amp; ISO</span><span data-en>Releases &amp; ISO</span></a> ·
+            <a href="https://hazeyn0644.github.io/kaguralinux-apt/">APT Archive</a> ·
+            <a href="https://github.com/Hazeyn0644/KaguraLinux">GitHub</a> ·
+            <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new/choose"><span data-tr>Hata / Öneri Bildir</span><span data-en>Report Issue</span></a>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <span>KaguSearch — KaguraLinux (Osakitasann) Web 1.0 Start Portal</span>
+        <span>Created by Hamza Baybars Boyraz (Hazeyn0644)</span>
+    </footer>
+
+    <script>
+        var ENGINES = {
+            google: function (q, lucky) {
+                return 'https://www.google.com/search?q=' + encodeURIComponent(q) + (lucky ? '&btnI=1' : '');
+            },
+            ddg: function (q, lucky) {
+                return 'https://duckduckgo.com/?q=' + encodeURIComponent((lucky ? '! ' : '') + q);
+            },
+            wiki: function (q) {
+                var lang = document.documentElement.getAttribute('data-lang') === 'tr' ? 'tr' : 'en';
+                return 'https://' + lang + '.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(q);
+            },
+            yt: function (q) {
+                return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+            },
+            gh: function (q) {
+                return 'https://github.com/search?q=' + encodeURIComponent(q);
+            },
+            deb: function (q) {
+                return 'https://packages.debian.org/search?suite=trixie&keywords=' + encodeURIComponent(q);
+            }
+        };
+
+        function setLang(l) {
+            var c = (l === 'en') ? 'en' : 'tr';
+            document.documentElement.setAttribute('data-lang', c);
+            document.documentElement.setAttribute('lang', c);
+            document.getElementById('b-tr').classList.toggle('active', c === 'tr');
+            document.getElementById('b-en').classList.toggle('active', c === 'en');
+            var inp = document.getElementById('q');
+            inp.placeholder = (c === 'tr') ? "KaguSearch ile Web'de ara..." : "Search the Web with KaguSearch...";
+            try { localStorage.setItem('kagusearch_lang', c); } catch (e) {}
+        }
+
+        function doSearch(lucky) {
+            var q = document.getElementById('q').value.trim();
+            if (!q) {
+                if (lucky) {
+                    window.location.href = '../';
+                }
+                return false;
+            }
+            var selected = document.querySelector('input[name="eng"]:checked');
+            var key = selected ? selected.value : 'google';
+            try { localStorage.setItem('kagusearch_engine', key); } catch (e) {}
+            var fn = ENGINES[key] || ENGINES.google;
+            window.location.href = fn(q, lucky);
+            return false;
+        }
+
+        (function () {
+            var savedLang = null;
+            var savedEng = null;
+            try {
+                savedLang = localStorage.getItem('kagusearch_lang');
+                savedEng = localStorage.getItem('kagusearch_engine');
+            } catch (e) {}
+            if (!savedLang) {
+                savedLang = (navigator.language || '').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en';
+            }
+            setLang(savedLang);
+            if (savedEng && ENGINES[savedEng]) {
+                var r = document.querySelector('input[name="eng"][value="' + savedEng + '"]');
+                if (r) r.checked = true;
+            }
+        })();
+    </script>
+</body>
+</html>

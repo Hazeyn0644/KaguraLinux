@@ -7,3 +7,19 @@ menu,
   box-shadow: none;
   margin: 0;
 }
+
+/* KaguraLinux Win95 Start Menu vertical sidebar */
+#applicationmenu-button > menu {
+  padding-left: 26px;
+  background-color: #c0c0c0;
+  background-image: url("/usr/share/kaguralinux/start-sidebar.png");
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  box-shadow: inset 26px 0 #808080;
+}
+
+#applicationmenu-button menu menu {
+  padding-left: 2px;
+  background-image: none;
+  box-shadow: none;
+}
