@@ -77,7 +77,7 @@
                             engineered to run fast from Core 2 Duo PCs to modern hardware.
                         </p>
                         <div class="hero-actions">
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" class="aqua-button cta-primary">
+                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
                                 <span data-tr>ISO İndir (v1.1.1 Osakitasann) ▸</span>
                                 <span data-en>Download ISO (v1.1.1 Osakitasann) ▸</span>
                             </a>
@@ -100,6 +100,30 @@
                     <span>Xfce + Chicago95 / zram + earlyoom / Hybrid BIOS &amp; UEFI</span>
                     <span>懐かしい画面、新しい自由。</span>
                 </div>
+            </section>
+
+            <section class="stats-strip" aria-label="Site İstatistikleri">
+                <div class="stat-tile">
+                    <div class="stat-meta">
+                        <p class="stat-title"><span data-tr>Toplam Ziyaretçi</span><span data-en>Total Visitors</span></p>
+                        <p class="stat-sub mono"><span data-tr>Web 1.0 Sayaç</span><span data-en>Web 1.0 Hit Counter</span></p>
+                    </div>
+                    <span id="stat-visits" class="led-counter">------</span>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-meta">
+                        <p class="stat-title"><span data-tr>ISO İndirme</span><span data-en>ISO Downloads</span></p>
+                        <p class="stat-sub mono"><span data-tr>Tüm Sürümler (GitHub)</span><span data-en>All Releases (GitHub)</span></p>
+                    </div>
+                    <span id="stat-downloads" class="led-counter">------</span>
+                </div>
+                <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener" class="stat-tile">
+                    <div class="stat-meta">
+                        <p class="stat-title"><span data-tr>GitHub Yıldız</span><span data-en>GitHub Stars</span></p>
+                        <p class="stat-sub mono">Hazeyn0644/KaguraLinux</p>
+                    </div>
+                    <span id="stat-stars" class="led-counter">------</span>
+                </a>
             </section>
 
             <section id="ozellikler" class="section">
@@ -199,7 +223,7 @@
                             <li><b><span data-tr>Canlı Oturum Girişi:</span><span data-en>Live Session Login:</span></b> <span data-tr>Kullanıcı</span><span data-en>User</span> <code>kagura</code> · <span data-tr>Şifre</span><span data-en>Password</span> <code>live</code></li>
                         </ul>
                         <div class="hero-actions" style="margin-top:14px;">
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" class="aqua-button cta-primary">
+                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
                                 <span data-tr>Doğrudan İndir (.iso) ▸</span>
                                 <span data-en>Direct Download (.iso) ▸</span>
                             </a>
@@ -423,6 +447,100 @@
             }
             tick();
             setInterval(tick, 15000);
+
+            function formatLed(n) {
+                var num = Math.max(0, Math.floor(Number(n) || 0));
+                return String(num).padStart(6, '0');
+            }
+            function renderStat(id, value) {
+                var el = document.getElementById(id);
+                if (el && value !== null && value !== undefined && !isNaN(Number(value))) {
+                    el.textContent = formatLed(value);
+                }
+            }
+
+            try {
+                renderStat('stat-visits', localStorage.getItem('kagura_stat_visits'));
+                renderStat('stat-downloads', localStorage.getItem('kagura_stat_downloads'));
+                renderStat('stat-stars', localStorage.getItem('kagura_stat_stars'));
+            } catch (e) {}
+
+            var ABACUS_BASE = 'https://abacus.jasoncameron.dev';
+            var NS = 'hazeyn0644-kaguralinux';
+            var visitCounted = false;
+            try { visitCounted = sessionStorage.getItem('kagura_visit_counted_v1') === '1'; } catch (e) {}
+            var visitEndpoint = ABACUS_BASE + (visitCounted ? '/get/' : '/hit/') + NS + '/visits';
+            fetch(visitEndpoint)
+                .then(function (r) {
+                    if (r.status === 404 && visitCounted) {
+                        return fetch(ABACUS_BASE + '/hit/' + NS + '/visits');
+                    }
+                    return r;
+                })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data && typeof data.value === 'number' && data.value >= 0) {
+                        renderStat('stat-visits', data.value);
+                        try {
+                            sessionStorage.setItem('kagura_visit_counted_v1', '1');
+                            localStorage.setItem('kagura_stat_visits', String(data.value));
+                        } catch (e) {}
+                    }
+                })
+                .catch(function () {});
+
+            var currentDownloads = 0;
+            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux/releases?per_page=100')
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (releases) {
+                    if (!Array.isArray(releases)) throw new Error('bad releases');
+                    var total = 0;
+                    releases.forEach(function (rel) {
+                        (rel.assets || []).forEach(function (asset) {
+                            if (asset.name && asset.name.slice(-4) === '.iso') {
+                                total += (asset.download_count || 0);
+                            }
+                        });
+                    });
+                    currentDownloads = total;
+                    renderStat('stat-downloads', total);
+                    try { localStorage.setItem('kagura_stat_downloads', String(total)); } catch (e) {}
+                })
+                .catch(function () {
+                    fetch(ABACUS_BASE + '/get/' + NS + '/iso-clicks')
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (d) {
+                            if (d && typeof d.value === 'number' && d.value >= 0) {
+                                currentDownloads = d.value;
+                                renderStat('stat-downloads', d.value);
+                            }
+                        })
+                        .catch(function () {});
+                });
+
+            var isoLinks = document.querySelectorAll('a[data-iso-download]');
+            isoLinks.forEach(function (link) {
+                link.addEventListener('click', function () {
+                    try {
+                        fetch(ABACUS_BASE + '/hit/' + NS + '/iso-clicks', { keepalive: true }).catch(function () {});
+                    } catch (e) {}
+                    if (currentDownloads > 0) {
+                        currentDownloads += 1;
+                        renderStat('stat-downloads', currentDownloads);
+                        try { localStorage.setItem('kagura_stat_downloads', String(currentDownloads)); } catch (e) {}
+                    }
+                });
+            });
+
+            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux')
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (repo) {
+                    if (repo && typeof repo.stargazers_count === 'number') {
+                        renderStat('stat-stars', repo.stargazers_count);
+                        try { localStorage.setItem('kagura_stat_stars', String(repo.stargazers_count)); } catch (e) {}
+                    }
+                })
+                .catch(function () {});
 
             fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux/discussions?per_page=5')
                 .then(function (r) { return r.ok ? r.json() : []; })
