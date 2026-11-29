@@ -1,0 +1,254 @@
+[
+  {
+    "id": "firefox-esr",
+    "package": "firefox-esr",
+    "category": "internet",
+    "name": "Firefox ESR",
+    "desc_tr": "KaguSearch Web 1.0 portalı ile klasik web tarayıcısı.",
+    "desc_en": "Classic web browser pre-themed for KaguraLinux and KaguSearch.",
+    "icon": "web-browser"
+  },
+  {
+    "id": "thunderbird",
+    "package": "thunderbird",
+    "category": "internet",
+    "name": "Thunderbird",
+    "desc_tr": "E-posta, takvim ve RSS haber okuyucu istemcisi.",
+    "desc_en": "Full-featured desktop email, calendar, and RSS news client.",
+    "icon": "mail-client"
+  },
+  {
+    "id": "filezilla",
+    "package": "filezilla",
+    "category": "internet",
+    "name": "FileZilla",
+    "desc_tr": "Klasik çift panelli hızlı FTP, FTPS ve SFTP istemcisi.",
+    "desc_en": "Classic dual-pane FTP, FTPS, and SFTP file transfer client.",
+    "icon": "folder-remote"
+  },
+  {
+    "id": "transmission-gtk",
+    "package": "transmission-gtk",
+    "category": "internet",
+    "name": "Transmission",
+    "desc_tr": "Çok düşük bellek tüketen hafif BitTorrent istemcisi.",
+    "desc_en": "Fast, lightweight GTK BitTorrent client with low RAM usage.",
+    "icon": "network-transmit-receive"
+  },
+  {
+    "id": "pidgin",
+    "package": "pidgin",
+    "category": "internet",
+    "name": "Pidgin",
+    "desc_tr": "90'lar/2000'ler ruhunda çok protokollü anlık mesajlaşma.",
+    "desc_en": "Classic multi-protocol instant messenger with Win95 feel.",
+    "icon": "internet-chat"
+  },
+  {
+    "id": "hexchat",
+    "package": "hexchat",
+    "category": "internet",
+    "name": "HexChat IRC",
+    "desc_tr": "Retro IRC sohbet kanalları için hafif GTK istemcisi.",
+    "desc_en": "Lightweight GTK IRC client for retro community channels.",
+    "icon": "internet-group-chat"
+  },
+  {
+    "id": "remmina",
+    "package": "remmina",
+    "category": "internet",
+    "name": "Remmina",
+    "desc_tr": "RDP, VNC ve SSH için uzak masaüstü bağlantı yöneticisi.",
+    "desc_en": "Remote desktop client supporting RDP, VNC, and SSH.",
+    "icon": "preferences-desktop-remote-desktop"
+  },
+  {
+    "id": "libreoffice",
+    "package": "libreoffice",
+    "category": "office",
+    "name": "LibreOffice",
+    "desc_tr": "Tam kapsamlı kelime işlemci, hesap tablosu ve sunum paketi.",
+    "desc_en": "Complete office suite (Writer, Calc, Impress).",
+    "icon": "applications-office"
+  },
+  {
+    "id": "abiword",
+    "package": "abiword",
+    "category": "office",
+    "name": "AbiWord",
+    "desc_tr": "Core 2 Duo ve 2 GB RAM için ultra hafif kelime işlemci.",
+    "desc_en": "Ultra-lightweight word processor ideal for legacy PCs.",
+    "icon": "x-office-document"
+  },
+  {
+    "id": "gnumeric",
+    "package": "gnumeric",
+    "category": "office",
+    "name": "Gnumeric",
+    "desc_tr": "Hızlı ve hafif klasik hesap tablosu (Excel uyumlu).",
+    "desc_en": "Fast, lightweight spreadsheet editor compatible with Excel files.",
+    "icon": "x-office-spreadsheet"
+  },
+  {
+    "id": "keepassxc",
+    "package": "keepassxc",
+    "category": "office",
+    "name": "KeePassXC",
+    "desc_tr": "Çevrimdışı, şifreli yerel parola kasası yöneticisi.",
+    "desc_en": "Secure offline local password safe and manager.",
+    "icon": "dialog-password"
+  },
+  {
+    "id": "xournalpp",
+    "package": "xournalpp",
+    "category": "office",
+    "name": "Xournal++",
+    "desc_tr": "PDF üzerine not alma ve el yazısı eskiz defteri.",
+    "desc_en": "PDF annotation and lightweight note-taking tool.",
+    "icon": "accessories-text-editor"
+  },
+  {
+    "id": "vlc",
+    "package": "vlc",
+    "category": "media",
+    "name": "VLC Media Player",
+    "desc_tr": "Neredeyse her video ve ses biçimini açan medya oynatıcı.",
+    "desc_en": "Versatile multimedia player supporting nearly all codecs.",
+    "icon": "vlc"
+  },
+  {
+    "id": "gimp",
+    "package": "gimp",
+    "category": "media",
+    "name": "GIMP",
+    "desc_tr": "Katmanlı profesyonel görsel düzenleme ve fotoğraf stüdyosu.",
+    "desc_en": "Full-featured raster graphics and photo manipulation suite.",
+    "icon": "gimp"
+  },
+  {
+    "id": "audacity",
+    "package": "audacity",
+    "category": "media",
+    "name": "Audacity",
+    "desc_tr": "Çok kanallı ses kayıt, kesme ve efekt düzenleyicisi.",
+    "desc_en": "Classic multi-track audio recorder and waveform editor.",
+    "icon": "audacity"
+  },
+  {
+    "id": "inkscape",
+    "package": "inkscape",
+    "category": "media",
+    "name": "Inkscape",
+    "desc_tr": "SVG ve vektör çizim, logo ve simge tasarım aracı.",
+    "desc_en": "Vector graphics editor for SVG illustrations and icons.",
+    "icon": "inkscape"
+  },
+  {
+    "id": "flameshot",
+    "package": "flameshot",
+    "category": "media",
+    "name": "Flameshot",
+    "desc_tr": "Ok ve metin eklemeli pratik ekran görüntüsü yakalayıcı.",
+    "desc_en": "Powerful screenshot utility with inline annotations.",
+    "icon": "applets-screenshooter"
+  },
+  {
+    "id": "wine",
+    "package": "wine",
+    "category": "games",
+    "name": "Wine (Windows Uyumluluk)",
+    "desc_tr": "Klasik Windows programlarını ve 90'lar oyunlarını çalıştırır.",
+    "desc_en": "Compatibility layer to run classic Windows apps and 90s games.",
+    "icon": "wine"
+  },
+  {
+    "id": "dosbox",
+    "package": "dosbox",
+    "category": "games",
+    "name": "DOSBox",
+    "desc_tr": "MS-DOS oyunları ve retro yazılımlar için klasik öykünücü.",
+    "desc_en": "Classic MS-DOS emulator for vintage 80s/90s PC games.",
+    "icon": "dosbox"
+  },
+  {
+    "id": "scummvm",
+    "package": "scummvm",
+    "category": "games",
+    "name": "ScummVM",
+    "desc_tr": "90'ların klasik macera (point-and-click) oyun motoru.",
+    "desc_en": "Virtual machine for classic 90s point-and-click adventures.",
+    "icon": "applications-games"
+  },
+  {
+    "id": "supertux",
+    "package": "supertux",
+    "category": "games",
+    "name": "SuperTux",
+    "desc_tr": "Klasik 2D yana kaydırmalı retro platform oyunu.",
+    "desc_en": "Classic 2D side-scrolling retro platform game.",
+    "icon": "supertux"
+  },
+  {
+    "id": "openttd",
+    "package": "openttd",
+    "category": "games",
+    "name": "OpenTTD",
+    "desc_tr": "Transport Tycoon Deluxe tabanlı efsanevi strateji simülasyonu.",
+    "desc_en": "Open-source Transport Tycoon Deluxe strategy simulation.",
+    "icon": "openttd"
+  },
+  {
+    "id": "geany",
+    "package": "geany",
+    "category": "dev",
+    "name": "Geany IDE",
+    "desc_tr": "Saniyeler içinde açılan hafif C/Python/Web geliştirme ortamı.",
+    "desc_en": "Fast, lightweight IDE with syntax highlighting and build tools.",
+    "icon": "geany"
+  },
+  {
+    "id": "git",
+    "package": "git",
+    "category": "dev",
+    "name": "Git",
+    "desc_tr": "Dağıtık sürüm kontrol ve kaynak kod yönetim aracı.",
+    "desc_en": "Fast distributed version control system.",
+    "icon": "applications-development"
+  },
+  {
+    "id": "build-essential",
+    "package": "build-essential",
+    "category": "dev",
+    "name": "C/C++ Derleyici Araçları",
+    "desc_tr": "GCC, G++ ve Make ile temel derleme araç zinciri.",
+    "desc_en": "GCC, G++, make, and essential Debian build tools.",
+    "icon": "applications-development"
+  },
+  {
+    "id": "meld",
+    "package": "meld",
+    "category": "dev",
+    "name": "Meld Diff Viewer",
+    "desc_tr": "Dosya ve klasör farklarını görsel olarak karşılaştırır.",
+    "desc_en": "Visual diff and merge tool for files and directories.",
+    "icon": "meld"
+  },
+  {
+    "id": "gparted",
+    "package": "gparted",
+    "category": "system",
+    "name": "GParted",
+    "desc_tr": "Grafik disk bölümleme, biçimlendirme ve USB düzenleyici.",
+    "desc_en": "Graphical disk partition and filesystem editor.",
+    "icon": "gparted"
+  },
+  {
+    "id": "btop",
+    "package": "btop",
+    "category": "system",
+    "name": "btop++ Sistem İzleyici",
+    "desc_tr": "CPU, RAM, disk ve ağ kullanımını gösteren terminal monitörü.",
+    "desc_en": "Interactive terminal resource monitor for CPU, RAM, and disk.",
+    "icon": "utilities-system-monitor"
+  }
+]

@@ -1,9 +1,9 @@
 Package: kaguralinux-base
-Version: 1.1.4
+Version: 1.2.0
 Section: admin
 Priority: required
 Architecture: all
-Depends: kaguralinux-keyring, plymouth, plymouth-themes, kagura-updater, kagura-control, kagura-sounds, xfce4-whiskermenu-plugin
+Depends: kaguralinux-keyring, plymouth, plymouth-themes, kagura-updater, kagura-control, kagura-sounds, kagura-store, kagura-classic-apps, xfce4-whiskermenu-plugin
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
 Description: KaguraLinux base identity, release metadata, and APT branding hooks
  Installs KaguraLinux OS identity templates, GRUB distributor settings,

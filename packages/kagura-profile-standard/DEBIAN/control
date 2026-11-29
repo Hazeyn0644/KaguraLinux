@@ -1,0 +1,10 @@
+Package: kagura-profile-standard
+Version: 1.2.0
+Section: metapackages
+Priority: optional
+Architecture: all
+Depends: kagura-profile-lite, kagura-sounds, kagura-store, kagura-classic-apps, xfce4-goodies, pipewire-audio, pavucontrol, audacious, audacious-plugins, atril, mpv, galculator, ristretto, xarchiver, thunar-archive-plugin, gvfs, gvfs-backends, htop, fastfetch
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: KaguraLinux Standard desktop profile metapackage
+ Recommended KaguraLinux desktop with full retro sound chimes, Winamp-skinned
+ Audacious, curated Kagura Store, KaguraMines/KaguraPaint, and daily utilities.

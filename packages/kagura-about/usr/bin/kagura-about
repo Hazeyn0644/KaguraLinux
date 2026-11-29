@@ -161,7 +161,7 @@ class KaguraSystemProperties(Gtk.Window):
 
         sys_text = (
             f"<b>{'Sistem:' if tr else 'System:'}</b>\n"
-            f"  {html.escape(os_rel.get('PRETTY_NAME', 'KaguraLinux 1.1.4 (Osakitasann)'))}\n"
+            f"  {html.escape(os_rel.get('PRETTY_NAME', 'KaguraLinux 1.2.0 (Osakitasann)'))}\n"
             f"  Kernel {platform.release()}\n"
             f"  {platform.machine()} (i386 multiarch)"
         )
@@ -233,7 +233,7 @@ class KaguraSystemProperties(Gtk.Window):
 
     def _build_about_tab(self, tr: bool) -> Gtk.Widget:
         os_rel = read_os_release()
-        pretty_name = html.escape(os_rel.get("PRETTY_NAME", "KaguraLinux 1.1.4 (Osakitasann)"))
+        pretty_name = html.escape(os_rel.get("PRETTY_NAME", "KaguraLinux 1.2.0 (Osakitasann)"))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_border_width(14)
 

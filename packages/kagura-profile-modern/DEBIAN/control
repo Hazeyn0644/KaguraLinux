@@ -1,0 +1,10 @@
+Package: kagura-profile-modern
+Version: 1.2.0
+Section: metapackages
+Priority: optional
+Architecture: all
+Depends: kagura-profile-standard, libreoffice, vlc, gimp, flatpak
+Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
+Description: KaguraLinux Modern desktop profile metapackage
+ Full-featured workstation profile with smooth Xfce compositing, LibreOffice,
+ VLC, GIMP, and Flathub support for systems with 4+ GB RAM.

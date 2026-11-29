@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Kagura Software Center — 90s Explorer-style curated APT + Flatpak storefront."""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import subprocess
+import threading
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+CATALOG_PATH = "/usr/share/kagura-store/catalog.json"
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+
+STORE_CSS = b"""
+#kagura-store-cats, #kagura-store-tree {
+    background-color: #ffffff;
+    color: #000000;
+}
+#kagura-store-status {
+    border: 1px solid #808080;
+    padding: 4px 8px;
+}
+"""
+
+CATEGORIES = (
+    ("all", "Tümü", "All Apps"),
+    ("internet", "İnternet & İletişim", "Internet"),
+    ("office", "Ofis & Belgeler", "Office"),
+    ("media", "Medya & Grafik", "Media & Graphics"),
+    ("games", "Retro Oyun & Wine", "Retro Games & Wine"),
+    ("dev", "Geliştirici Araçları", "Developer Tools"),
+    ("system", "Sistem & Araçlar", "System & Utilities"),
+)
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def get_installed_packages() -> set[str]:
+    installed: set[str] = set()
+    try:
+        out = subprocess.check_output(
+            ["dpkg-query", "-W", "-f=${Package}\t${db:Status-Abbrev}\n"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            parts = line.split("\t", 1)
+            if len(parts) == 2 and parts[1].startswith("ii"):
+                installed.add(parts[0].split(":", 1)[0])
+    except Exception:
+        pass
+    return installed
+
+
+def flathub_configured() -> bool:
+    try:
+        out = subprocess.check_output(
+            ["flatpak", "remotes", "--columns=name"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return "flathub" in out.split()
+    except Exception:
+        return False
+
+
+class KaguraStore(Gtk.Window):
+    """Windows 95/98 Explorer-style curated APT & Flatpak store."""
+
+    def __init__(self) -> None:
+        self.tr = is_turkish()
+        super().__init__(
+            title="Kagura Uygulama Merkezi" if self.tr else "Kagura Software Center"
+        )
+        self.set_default_size(760, 520)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(STORE_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.busy = False
+        self.pulse_id = 0
+        self.current_cat = "all"
+        self.catalog = self._load_catalog()
+        self.installed = get_installed_packages()
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        root.set_border_width(8)
+        self.add(root)
+
+        root.pack_start(self._build_toolbar(), False, False, 0)
+        root.pack_start(self._build_split_pane(), True, True, 0)
+
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_no_show_all(True)
+        root.pack_start(self.progress, False, False, 0)
+
+        self.expander = Gtk.Expander(
+            label="Kurulum / APT Çıktısı" if self.tr else "Installation / APT Output"
+        )
+        self.log_buf = Gtk.TextBuffer()
+        self.log_view = Gtk.TextView(buffer=self.log_buf)
+        self.log_view.set_editable(False)
+        self.log_view.set_monospace(True)
+        log_scroll = Gtk.ScrolledWindow()
+        log_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        log_scroll.set_min_content_height(110)
+        log_scroll.add(self.log_view)
+        self.expander.add(log_scroll)
+        root.pack_start(self.expander, False, False, 0)
+
+        root.pack_start(self._build_action_bar(), False, False, 0)
+
+        status_frame = Gtk.Frame()
+        status_frame.set_name("kagura-store-status")
+        status_frame.set_shadow_type(Gtk.ShadowType.IN)
+        self.status_lbl = Gtk.Label()
+        self.status_lbl.set_xalign(0.0)
+        status_frame.add(self.status_lbl)
+        root.pack_end(status_frame, False, False, 0)
+
+        self._populate_apps()
+
+    def _load_catalog(self) -> list[dict]:
+        try:
+            with open(CATALOG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list):
+                    return data
+        except Exception:
+            pass
+        return []
+
+    def _build_toolbar(self) -> Gtk.Widget:
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text(
+            "Uygulama veya paket ara..." if self.tr else "Search apps or packages..."
+        )
+        self.search_entry.connect("search-changed", lambda *_: self._populate_apps())
+        bar.pack_start(self.search_entry, True, True, 0)
+
+        self.refresh_btn = Gtk.Button(label="Yenile" if self.tr else "Refresh")
+        self.refresh_btn.connect("clicked", lambda *_: self._refresh_state())
+        bar.pack_start(self.refresh_btn, False, False, 0)
+
+        self.flatpak_btn = Gtk.Button(
+            label="Flatpak + Flathub Kur" if self.tr else "Enable Flatpak + Flathub"
+        )
+        self.flatpak_btn.connect("clicked", self._on_setup_flatpak)
+        bar.pack_start(self.flatpak_btn, False, False, 0)
+
+        syn_btn = Gtk.Button(label="Synaptic")
+        syn_btn.connect("clicked", lambda *_: subprocess.Popen(["pkexec", "synaptic"], start_new_session=True))
+        bar.pack_start(syn_btn, False, False, 0)
+        return bar
+
+    def _build_split_pane(self) -> Gtk.Widget:
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        paned.set_position(190)
+
+        cat_scroll = Gtk.ScrolledWindow()
+        cat_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        cat_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+
+        self.cat_list = Gtk.ListBox()
+        self.cat_list.set_name("kagura-store-cats")
+        self.cat_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        for cid, tr_lbl, en_lbl in CATEGORIES:
+            row = Gtk.ListBoxRow()
+            row.cat_id = cid  # type: ignore[attr-defined]
+            lbl = Gtk.Label(label=tr_lbl if self.tr else en_lbl)
+            lbl.set_xalign(0.0)
+            lbl.set_margin_start(8)
+            lbl.set_margin_end(8)
+            lbl.set_margin_top(6)
+            lbl.set_margin_bottom(6)
+            row.add(lbl)
+            self.cat_list.add(row)
+        self.cat_list.connect("row-selected", self._on_category_selected)
+        first_row = self.cat_list.get_row_at_index(0)
+        if first_row:
+            self.cat_list.select_row(first_row)
+        cat_scroll.add(self.cat_list)
+        paned.pack1(cat_scroll, False, False)
+
+        app_scroll = Gtk.ScrolledWindow()
+        app_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        app_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+
+        # status, name, description, package
+        self.app_store = Gtk.ListStore(str, str, str, str)
+        self.tree = Gtk.TreeView(model=self.app_store)
+        self.tree.set_name("kagura-store-tree")
+        self.tree.set_rules_hint(True)
+
+        cols = (
+            ("Durum" if self.tr else "Status", 0, 95),
+            ("Uygulama" if self.tr else "Application", 1, 165),
+            ("Açıklama" if self.tr else "Description", 2, 265),
+            ("Paket" if self.tr else "Package", 3, 120),
+        )
+        for title, idx, min_w in cols:
+            renderer = Gtk.CellRendererText()
+            col = Gtk.TreeViewColumn(title, renderer, text=idx)
+            col.set_resizable(True)
+            col.set_min_width(min_w)
+            self.tree.append_column(col)
+
+        sel = self.tree.get_selection()
+        sel.connect("changed", lambda *_: self._sync_action_buttons())
+        app_scroll.add(self.tree)
+        paned.pack2(app_scroll, True, False)
+        return paned
+
+    def _build_action_bar(self) -> Gtk.Widget:
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+
+        self.install_btn = Gtk.Button(label="Kur" if self.tr else "Install")
+        self.install_btn.set_size_request(110, 32)
+        self.install_btn.connect("clicked", self._on_install_clicked)
+        bar.pack_start(self.install_btn, False, False, 0)
+
+        self.remove_btn = Gtk.Button(label="Kaldır" if self.tr else "Remove")
+        self.remove_btn.set_size_request(110, 32)
+        self.remove_btn.connect("clicked", self._on_remove_clicked)
+        bar.pack_start(self.remove_btn, False, False, 0)
+
+        close_btn = Gtk.Button(label="Kapat" if self.tr else "Close")
+        close_btn.set_size_request(90, 32)
+        close_btn.connect("clicked", lambda *_: Gtk.main_quit())
+        bar.pack_end(close_btn, False, False, 0)
+        return bar
+
+    def _on_category_selected(self, _lb, row: Gtk.ListBoxRow | None) -> None:
+        if row is not None:
+            self.current_cat = getattr(row, "cat_id", "all")
+            self._populate_apps()
+
+    def _populate_apps(self) -> None:
+        query = self.search_entry.get_text().strip().lower()
+        self.app_store.clear()
+        shown = 0
+        installed_shown = 0
+        for item in self.catalog:
+            cat = item.get("category", "")
+            if self.current_cat != "all" and cat != self.current_cat:
+                continue
+            pkg = item.get("package", "")
+            name = item.get("name", pkg)
+            desc = item.get("desc_tr" if self.tr else "desc_en", "")
+            if query and query not in name.lower() and query not in pkg.lower() and query not in desc.lower():
+                continue
+            is_inst = pkg in self.installed
+            if is_inst:
+                installed_shown += 1
+            status_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
+            self.app_store.append([status_txt, name, desc, pkg])
+            shown += 1
+
+        fh = flathub_configured()
+        self.flatpak_btn.set_sensitive((not self.busy) and (not fh))
+        fh_note = ("Flathub hazır" if self.tr else "Flathub ready") if fh else ("Flathub kapalı" if self.tr else "Flathub off")
+        self.status_lbl.set_text(
+            f"Listelenen: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}"
+            if self.tr
+            else f"Showing: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}"
+        )
+        self._sync_action_buttons()
+
+    def _selected_pkg(self) -> tuple[str, str] | None:
+        model, it = self.tree.get_selection().get_selected()
+        if not it:
+            return None
+        return model[it][1], model[it][3]
+
+    def _sync_action_buttons(self) -> None:
+        sel = self._selected_pkg()
+        if self.busy or not sel:
+            self.install_btn.set_sensitive(False)
+            self.remove_btn.set_sensitive(False)
+            return
+        _name, pkg = sel
+        is_inst = pkg in self.installed
+        self.install_btn.set_sensitive(not is_inst)
+        self.remove_btn.set_sensitive(is_inst)
+
+    def _set_busy(self, state: bool) -> None:
+        self.busy = state
+        self.refresh_btn.set_sensitive(not state)
+        self.flatpak_btn.set_sensitive((not state) and (not flathub_configured()))
+        self._sync_action_buttons()
+        if state:
+            self.progress.show()
+            if not self.pulse_id:
+                self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
+        else:
+            if self.pulse_id:
+                GLib.source_remove(self.pulse_id)
+                self.pulse_id = 0
+            self.progress.hide()
+
+    def _pulse_progress(self) -> bool:
+        if not self.busy:
+            return False
+        self.progress.pulse()
+        return True
+
+    def _append_log(self, text: str) -> None:
+        end_iter = self.log_buf.get_end_iter()
+        self.log_buf.insert(end_iter, text)
+        mark = self.log_buf.create_mark(None, self.log_buf.get_end_iter(), False)
+        self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
+
+    def _run_pkexec(self, shell_cmd: str, status_msg: str) -> None:
+        if self.busy:
+            return
+        self.expander.set_expanded(True)
+        self.log_buf.set_text("")
+        self.status_lbl.set_text(status_msg)
+        self._set_busy(True)
+
+        def worker() -> None:
+            rc = 1
+            try:
+                proc = subprocess.Popen(
+                    ["pkexec", "sh", "-c", shell_cmd],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    GLib.idle_add(self._append_log, line)
+                rc = proc.wait()
+            except Exception as exc:
+                GLib.idle_add(self._append_log, f"\nError: {html.escape(str(exc))}\n")
+            GLib.idle_add(self._finish_task, rc)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_task(self, rc: int) -> None:
+        self._set_busy(False)
+        self._refresh_state()
+        if rc != 0:
+            self.status_lbl.set_text(
+                "İşlem iptal edildi veya hata oluştu (çıktıyı inceleyin)."
+                if self.tr
+                else "Operation cancelled or failed (check output log)."
+            )
+
+    def _refresh_state(self) -> None:
+        self.installed = get_installed_packages()
+        self._populate_apps()
+
+    def _on_install_clicked(self, *_) -> None:
+        sel = self._selected_pkg()
+        if not sel:
+            return
+        name, pkg = sel
+        cmd = (
+            "DEBIAN_FRONTEND=noninteractive apt-get update && "
+            f"DEBIAN_FRONTEND=noninteractive apt-get install -y {pkg}"
+        )
+        msg = f"Kuruluyor: {name} ({pkg})..." if self.tr else f"Installing: {name} ({pkg})..."
+        self._run_pkexec(cmd, msg)
+
+    def _on_remove_clicked(self, *_) -> None:
+        sel = self._selected_pkg()
+        if not sel:
+            return
+        name, pkg = sel
+        cmd = f"DEBIAN_FRONTEND=noninteractive apt-get remove -y {pkg}"
+        msg = f"Kaldırılıyor: {name} ({pkg})..." if self.tr else f"Removing: {name} ({pkg})..."
+        self._run_pkexec(cmd, msg)
+
+    def _on_setup_flatpak(self, *_) -> None:
+        cmd = (
+            "DEBIAN_FRONTEND=noninteractive apt-get update && "
+            "DEBIAN_FRONTEND=noninteractive apt-get install -y flatpak && "
+            "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+        )
+        msg = "Flatpak ve Flathub kuruluyor..." if self.tr else "Installing Flatpak and enabling Flathub..."
+        self._run_pkexec(cmd, msg)
+
+
+def main() -> None:
+    win = KaguraStore()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

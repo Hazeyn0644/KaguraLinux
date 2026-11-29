@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguraMines
+Name[tr]=Kagura Mayın Tarlası
+GenericName=Minesweeper Game
+GenericName[tr]=Mayın Tarlası Oyunu
+Comment=Classic Windows 95-style Minesweeper for KaguraLinux
+Comment[tr]=KaguraLinux için klasik Windows 95 tarzı Mayın Tarlası
+Exec=/usr/bin/kagura-mines
+Icon=gnome-mines
+Terminal=false
+Categories=Game;LogicGame;
+StartupNotify=true

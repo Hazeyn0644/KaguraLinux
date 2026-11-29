@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KaguraLinux Opt-In Active Counter
+Comment=Sends a single anonymous active-system ping only if explicitly opted in
+Exec=/usr/bin/kagura-active-ping
+OnlyShowIn=XFCE;
+Terminal=false
+NoDisplay=true

@@ -57,6 +57,13 @@ docker run --rm --platform linux/amd64 \
     done
   '
 
-cp -f "${DEB_OUT_DIR}"/*.deb "${CHROOT_PKG_DIR}/"
+for deb in "${DEB_OUT_DIR}"/*.deb; do
+  case "$(basename "${deb}")" in
+    kagura-profile-*.deb)
+      continue
+      ;;
+  esac
+  cp -f "${deb}" "${CHROOT_PKG_DIR}/"
+done
 echo "==> Built packages:"
 ls -lh "${DEB_OUT_DIR}"/*.deb

@@ -79,7 +79,7 @@ if [ "$1" = "configure" ]; then
   GTK3_CSS="/usr/share/kaguralinux/gtk3-kagura.css"
   if [ -f "$GTK3_CSS" ]; then
     mkdir -p /etc/skel/.config/gtk-3.0
-    if [ ! -f /etc/skel/.config/gtk-3.0/gtk.css ] || ! grep -q "start-sidebar-v2" /etc/skel/.config/gtk-3.0/gtk.css 2>/dev/null; then
+    if [ ! -f /etc/skel/.config/gtk-3.0/gtk.css ] || ! grep -q "start-sidebar-v3" /etc/skel/.config/gtk-3.0/gtk.css 2>/dev/null; then
       cp -f "$GTK3_CSS" /etc/skel/.config/gtk-3.0/gtk.css
     fi
   fi
@@ -196,12 +196,13 @@ if [ "$1" = "configure" ]; then
       if [ ! -f "$user_gtk" ]; then
         mkdir -p "${homedir}/.config/gtk-3.0"
         cp -f "$GTK3_CSS" "$user_gtk"
-      elif ! grep -q "start-sidebar-v2" "$user_gtk" 2>/dev/null; then
+      elif ! grep -q "start-sidebar-v3" "$user_gtk" 2>/dev/null; then
         if grep -q "KaguraLinux" "$user_gtk" 2>/dev/null; then
           cp -f "$GTK3_CSS" "$user_gtk"
         else
           cat "$GTK3_CSS" >> "$user_gtk"
         fi
+        panel_restarted=1
       fi
       if [ -n "$uid" ] && [ -n "$gid" ]; then
         chown -R "${uid}:${gid}" "${homedir}/.config/gtk-3.0" 2>/dev/null || true

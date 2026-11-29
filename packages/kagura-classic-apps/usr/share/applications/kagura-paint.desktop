@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguraPaint
+Name[tr]=Kagura Boyama
+GenericName=Raster Image Editor
+GenericName[tr]=Klasik Çizim Aracı
+Comment=Classic Windows 95-style Paint editor for KaguraLinux
+Comment[tr]=KaguraLinux için klasik Windows 95 tarzı çizim aracı
+Exec=/usr/bin/kagura-paint
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+StartupNotify=true

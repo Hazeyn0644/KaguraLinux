@@ -1,0 +1,35 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+  SKEL_XFWM="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+  if [ -f "$SKEL_XFWM" ]; then
+    sed -i 's|<property name="use_compositing" type="bool" value="false"/>|<property name="use_compositing" type="bool" value="true"/>|g' "$SKEL_XFWM"
+    sed -i 's|<property name="show_popup_shadow" type="bool" value="true"/>|<property name="show_popup_shadow" type="bool" value="false"/>|g' "$SKEL_XFWM"
+  fi
+
+  for homedir in /home/*; do
+    [ -d "$homedir" ] || continue
+    user="$(basename "$homedir")"
+    uid="$(id -u "$user" 2>/dev/null || true)"
+    gid="$(id -g "$user" 2>/dev/null || true)"
+
+    xfwm_xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+    if [ -f "$xfwm_xml" ]; then
+      sed -i 's|<property name="use_compositing" type="bool" value="false"/>|<property name="use_compositing" type="bool" value="true"/>|g' "$xfwm_xml"
+      sed -i 's|<property name="show_popup_shadow" type="bool" value="true"/>|<property name="show_popup_shadow" type="bool" value="false"/>|g' "$xfwm_xml"
+      if [ -n "$uid" ] && [ -n "$gid" ]; then
+        chown "${uid}:${gid}" "$xfwm_xml" 2>/dev/null || true
+      fi
+    fi
+
+    if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfwm4 -p /general/show_popup_shadow -n -t bool -s false" || true
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s true" || true
+    fi
+  done
+
+  if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+  fi
+fi

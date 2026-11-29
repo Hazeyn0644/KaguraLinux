@@ -230,12 +230,12 @@ class KaguraControlPanel(Gtk.Window):
                 else "Checks and installs KaguraLinux & Debian system updates.",
             ),
             (
-                "cmd:synaptic",
+                "cmd:store",
                 "Program Ekle/\nKaldır" if self.tr else "Add/Remove\nPrograms",
                 ("system-software-install", "synaptic"),
-                "Synaptic Paket Yöneticisi ile yeni yazılımlar kurar veya kaldırır."
+                "Kagura Uygulama Merkezi ile yeni yazılımlar kurar veya kaldırır."
                 if self.tr
-                else "Installs or removes Debian & KaguraLinux software packages.",
+                else "Installs or removes apps using the curated Kagura Software Center.",
             ),
             (
                 "cmd:appearance",
@@ -315,7 +315,7 @@ class KaguraControlPanel(Gtk.Window):
         cmds = {
             "cmd:about": ["/usr/bin/kagura-about"],
             "cmd:updater": ["/usr/bin/kagura-updater"],
-            "cmd:synaptic": ["pkexec", "synaptic"],
+            "cmd:store": ["/usr/bin/kagura-store"],
             "cmd:appearance": ["xfce4-appearance-settings"],
             "cmd:monitor": ["xfce4-display-settings"],
             "cmd:mouse": ["xfce4-mouse-settings"],
@@ -509,9 +509,35 @@ class KaguraControlPanel(Gtk.Window):
         comp_cb.connect("toggled", self._on_compositing_toggled)
         area.pack_start(comp_cb, False, False, 4)
 
+        optin_path = os.path.expanduser("~/.config/kaguralinux/telemetry_optin")
+        optin_active = False
+        try:
+            with open(optin_path, "r", encoding="utf-8") as f:
+                optin_active = f.read().strip() == "1"
+        except OSError:
+            pass
+        optin_cb = Gtk.CheckButton(
+            label="Anonim aktif kurulum sayacına katıl (isteğe bağlı, kişisel veri yok)"
+            if self.tr
+            else "Join anonymous active installation counter (optional, zero personal data)"
+        )
+        optin_cb.set_active(optin_active)
+        optin_cb.connect("toggled", self._on_telemetry_toggled)
+        area.pack_start(optin_cb, False, False, 2)
+
         dlg.show_all()
         dlg.run()
         dlg.destroy()
+
+    def _on_telemetry_toggled(self, btn: Gtk.CheckButton) -> None:
+        optin_path = os.path.expanduser("~/.config/kaguralinux/telemetry_optin")
+        os.makedirs(os.path.dirname(optin_path), exist_ok=True)
+        if btn.get_active():
+            with open(optin_path, "w", encoding="utf-8") as f:
+                f.write("1\n")
+            launch(["/usr/bin/kagura-active-ping"])
+        elif os.path.exists(optin_path):
+            os.remove(optin_path)
 
     def _on_compositing_toggled(self, btn: Gtk.CheckButton) -> None:
         val = "true" if btn.get_active() else "false"

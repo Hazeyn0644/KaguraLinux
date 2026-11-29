@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="210" alt="KaguraLinux Logo">
 </p>
 
-<h1 align="center">KaguraLinux 1.1.4 (Osakitasann)</h1>
+<h1 align="center">KaguraLinux 1.2.0 (Osakitasann)</h1>
 
 <p align="center">
   <b>Debian 13 (Trixie) tabanlı • 90'lar Windows &amp; Y2K estetiği • Core 2 Duo'dan modern donanımlara</b><br>
@@ -31,6 +31,9 @@
   - `kagura-updater`: Windows 2000-style graphical Update Manager + zero-overhead one-shot login update checker.
   - `kagura-control`: Windows 95/98-style Control Panel for wallpapers, retro sounds, keyboard layout, and `zram`/compositing performance toggles.
   - `kagura-sounds`: Royalty-free synthesized 90s startup, shutdown, and alert chimes.
+  - `kagura-store`: Curated 90s Explorer-style Software Center with one-click APT and Flatpak/Flathub support.
+  - `kagura-classic-apps`: Pure Python/GTK3 **KaguraMines** (Win95 Minesweeper) and **KaguraPaint**.
+  - `kagura-profile-{lite,standard,modern}`: Hardware-tailored profile metapackages for Core 2 Duo to modern PCs.
 - **Bilingual**: Full Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US) support.
 
 ---

@@ -1,0 +1,565 @@
+#!/usr/bin/env python3
+"""KaguraPaint — Authentic Windows 95-style Raster Paint Editor for KaguraLinux."""
+
+from __future__ import annotations
+
+from collections import deque
+import os
+import cairo
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, Gtk
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+CANVAS_W = 800
+CANVAS_H = 520
+
+WIN95_PALETTE = (
+    "#000000", "#808080", "#800000", "#808000", "#008000", "#008080", "#000080",
+    "#800080", "#808040", "#004040", "#0080ff", "#004080", "#4000ff", "#804000",
+    "#ffffff", "#c0c0c0", "#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff",
+    "#ff00ff", "#ffff80", "#00ff80", "#80ffff", "#8080ff", "#ff0080", "#ff8040",
+)
+
+PAINT_CSS = b"""
+#paint-status {
+    border: 1px solid #808080;
+    padding: 3px 8px;
+}
+#paint-canvas-bg {
+    background-color: #808080;
+}
+"""
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def hex_to_rgb(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+class KaguraPaint(Gtk.Window):
+    """Lightweight Windows 95 Paint clone built with GTK 3 and Cairo."""
+
+    def __init__(self) -> None:
+        self.tr = is_turkish()
+        self.current_file: str | None = None
+        super().__init__(
+            title="Adsız - KaguraPaint" if self.tr else "Untitled - KaguraPaint"
+        )
+        self.set_default_size(960, 660)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(PAINT_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.tool = "pencil"
+        self.brush_size = 3
+        self.fg_hex = "#000000"
+        self.bg_hex = "#ffffff"
+        self.undo_stack: list[bytes] = []
+        self.drawing = False
+        self.drag_button = 1
+        self.start_x = 0.0
+        self.start_y = 0.0
+        self.last_x = 0.0
+        self.last_y = 0.0
+        self.cur_x = 0.0
+        self.cur_y = 0.0
+
+        self.surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, CANVAS_W, CANVAS_H)
+        self._clear_surface("#ffffff", save_undo=False)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(root)
+        root.pack_start(self._build_menubar(), False, False, 0)
+
+        mid = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        mid.set_border_width(4)
+        mid.pack_start(self._build_toolbox(), False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_shadow_type(Gtk.ShadowType.IN)
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+
+        vp_box = Gtk.Box()
+        vp_box.set_name("paint-canvas-bg")
+        vp_box.set_border_width(8)
+
+        self.area = Gtk.DrawingArea()
+        self.area.set_size_request(CANVAS_W, CANVAS_H)
+        self.area.set_halign(Gtk.Align.START)
+        self.area.set_valign(Gtk.Align.START)
+        self.area.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
+            | Gdk.EventMask.POINTER_MOTION_MASK
+        )
+        self.area.connect("draw", self._on_draw)
+        self.area.connect("button-press-event", self._on_press)
+        self.area.connect("motion-notify-event", self._on_motion)
+        self.area.connect("button-release-event", self._on_release)
+        vp_box.pack_start(self.area, False, False, 0)
+        scroll.add(vp_box)
+        mid.pack_start(scroll, True, True, 0)
+        root.pack_start(mid, True, True, 0)
+
+        root.pack_start(self._build_palette_bar(), False, False, 2)
+
+        status_frame = Gtk.Frame()
+        status_frame.set_name("paint-status")
+        status_frame.set_shadow_type(Gtk.ShadowType.IN)
+        status_frame.set_margin_start(4)
+        status_frame.set_margin_end(4)
+        status_frame.set_margin_bottom(4)
+        self.status_lbl = Gtk.Label(label=f"0, 0 px  |  {CANVAS_W}×{CANVAS_H}")
+        self.status_lbl.set_xalign(0.0)
+        status_frame.add(self.status_lbl)
+        root.pack_end(status_frame, False, False, 0)
+
+        accel = Gtk.AccelGroup()
+        key, mod = Gtk.accelerator_parse("<Control>z")
+        accel.connect(key, mod, Gtk.AccelFlags.VISIBLE, lambda *_: self._undo())
+        self.add_accel_group(accel)
+
+    def _build_menubar(self) -> Gtk.MenuBar:
+        mb = Gtk.MenuBar()
+
+        file_item = Gtk.MenuItem(label="Dosya" if self.tr else "File")
+        fm = Gtk.Menu()
+        for label, cb in (
+            ("Yeni" if self.tr else "New", self._on_new),
+            ("Aç..." if self.tr else "Open...", self._on_open),
+            ("Kaydet" if self.tr else "Save", self._on_save),
+            ("Farklı Kaydet..." if self.tr else "Save As...", self._on_save_as),
+        ):
+            mi = Gtk.MenuItem(label=label)
+            mi.connect("activate", cb)
+            fm.append(mi)
+        fm.append(Gtk.SeparatorMenuItem())
+        q_mi = Gtk.MenuItem(label="Çıkış" if self.tr else "Exit")
+        q_mi.connect("activate", lambda *_: Gtk.main_quit())
+        fm.append(q_mi)
+        file_item.set_submenu(fm)
+
+        edit_item = Gtk.MenuItem(label="Düzen" if self.tr else "Edit")
+        em = Gtk.Menu()
+        u_mi = Gtk.MenuItem(label="Geri Al (Ctrl+Z)" if self.tr else "Undo (Ctrl+Z)")
+        u_mi.connect("activate", lambda *_: self._undo())
+        c_mi = Gtk.MenuItem(label="Tuvali Temizle" if self.tr else "Clear Image")
+        c_mi.connect("activate", lambda *_: self._clear_surface(self.bg_hex, save_undo=True))
+        em.append(u_mi)
+        em.append(c_mi)
+        edit_item.set_submenu(em)
+
+        help_item = Gtk.MenuItem(label="Yardım" if self.tr else "Help")
+        hm = Gtk.Menu()
+        a_mi = Gtk.MenuItem(label="Hakkında" if self.tr else "About")
+        a_mi.connect("activate", self._show_about)
+        hm.append(a_mi)
+        help_item.set_submenu(hm)
+
+        mb.append(file_item)
+        mb.append(edit_item)
+        mb.append(help_item)
+        return mb
+
+    def _build_toolbox(self) -> Gtk.Widget:
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.OUT)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(6)
+        frame.add(box)
+
+        grid = Gtk.Grid(column_spacing=2, row_spacing=2)
+        tools = (
+            ("pencil", "✏️", "Kalem" if self.tr else "Pencil"),
+            ("brush", "🖌️", "Fırça" if self.tr else "Brush"),
+            ("eraser", "🧽", "Silgi" if self.tr else "Eraser"),
+            ("fill", "🪣", "Doldur" if self.tr else "Fill"),
+            ("picker", "💉", "Renk Seç" if self.tr else "Color Picker"),
+            ("line", "╲", "Çizgi" if self.tr else "Line"),
+            ("rect", "▭", "Dikdörtgen" if self.tr else "Rectangle"),
+            ("ellipse", "◯", "Elips" if self.tr else "Ellipse"),
+        )
+        first_btn: Gtk.RadioButton | None = None
+        for idx, (tid, glyph, tip) in enumerate(tools):
+            btn = Gtk.RadioButton.new_with_label_from_widget(first_btn, glyph)
+            if first_btn is None:
+                first_btn = btn
+            btn.set_mode(False)
+            btn.set_size_request(34, 30)
+            btn.set_tooltip_text(tip)
+            btn.connect("toggled", self._on_tool_toggled, tid)
+            grid.attach(btn, idx % 2, idx // 2, 1, 1)
+        box.pack_start(grid, False, False, 0)
+
+        size_lbl = Gtk.Label(label="Boyut" if self.tr else "Size")
+        box.pack_start(size_lbl, False, False, 2)
+
+        first_sz: Gtk.RadioButton | None = None
+        for sz in (1, 3, 6, 10):
+            sb = Gtk.RadioButton.new_with_label_from_widget(first_sz, f"{sz}px")
+            if first_sz is None:
+                first_sz = sb
+            sb.set_mode(False)
+            if sz == self.brush_size:
+                sb.set_active(True)
+            sb.connect("toggled", self._on_size_toggled, sz)
+            box.pack_start(sb, False, False, 0)
+
+        return frame
+
+    def _build_palette_bar(self) -> Gtk.Widget:
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        bar.set_border_width(4)
+
+        self.active_area = Gtk.DrawingArea()
+        self.active_area.set_size_request(38, 38)
+        self.active_area.connect("draw", self._draw_active_swatches)
+        bar.pack_start(self.active_area, False, False, 0)
+
+        sw_grid = Gtk.Grid(column_spacing=1, row_spacing=1)
+        for idx, hex_color in enumerate(WIN95_PALETTE):
+            da = Gtk.DrawingArea()
+            da.set_size_request(18, 18)
+            da.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+            da.connect("draw", self._draw_swatch, hex_color)
+            da.connect("button-press-event", self._on_swatch_press, hex_color)
+            sw_grid.attach(da, idx % 14, idx // 14, 1, 1)
+        bar.pack_start(sw_grid, False, False, 0)
+        return bar
+
+    def _draw_swatch(self, _w, cr, hex_color: str) -> bool:
+        r, g, b = hex_to_rgb(hex_color)
+        cr.set_source_rgb(r, g, b)
+        cr.rectangle(1, 1, 16, 16)
+        cr.fill()
+        cr.set_source_rgb(0.3, 0.3, 0.3)
+        cr.rectangle(0.5, 0.5, 17, 17)
+        cr.set_line_width(1)
+        cr.stroke()
+        return True
+
+    def _draw_active_swatches(self, _w, cr) -> bool:
+        cr.set_source_rgb(0.85, 0.85, 0.85)
+        cr.paint()
+        br, bg, bb = hex_to_rgb(self.bg_hex)
+        cr.set_source_rgb(br, bg, bb)
+        cr.rectangle(14, 14, 20, 20)
+        cr.fill_preserve()
+        cr.set_source_rgb(0.2, 0.2, 0.2)
+        cr.set_line_width(1)
+        cr.stroke()
+
+        fr, fg, fb = hex_to_rgb(self.fg_hex)
+        cr.set_source_rgb(fr, fg, fb)
+        cr.rectangle(4, 4, 20, 20)
+        cr.fill_preserve()
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.stroke()
+        return True
+
+    def _on_swatch_press(self, _w, event: Gdk.EventButton, hex_color: str) -> bool:
+        if event.button == 3:
+            self.bg_hex = hex_color
+        else:
+            self.fg_hex = hex_color
+        self.active_area.queue_draw()
+        return True
+
+    def _on_tool_toggled(self, btn: Gtk.RadioButton, tid: str) -> None:
+        if btn.get_active():
+            self.tool = tid
+
+    def _on_size_toggled(self, btn: Gtk.RadioButton, sz: int) -> None:
+        if btn.get_active():
+            self.brush_size = sz
+
+    def _push_undo(self) -> None:
+        self.surface.flush()
+        self.undo_stack.append(bytes(self.surface.get_data()))
+        if len(self.undo_stack) > 20:
+            self.undo_stack.pop(0)
+
+    def _undo(self) -> None:
+        if not self.undo_stack:
+            return
+        snap = self.undo_stack.pop()
+        self.surface.flush()
+        buf = self.surface.get_data()
+        buf[: len(snap)] = snap
+        self.surface.mark_dirty()
+        self.area.queue_draw()
+
+    def _clear_surface(self, hex_color: str, save_undo: bool) -> None:
+        if save_undo:
+            self._push_undo()
+        cr = cairo.Context(self.surface)
+        r, g, b = hex_to_rgb(hex_color)
+        cr.set_source_rgb(r, g, b)
+        cr.paint()
+        if hasattr(self, "area"):
+            self.area.queue_draw()
+
+    def _active_hex(self, button: int) -> str:
+        if self.tool == "eraser":
+            return self.bg_hex
+        return self.bg_hex if button == 3 else self.fg_hex
+
+    def _stroke_line(
+        self, cr: cairo.Context, x0: float, y0: float, x1: float, y1: float, hex_color: str, width: int
+    ) -> None:
+        r, g, b = hex_to_rgb(hex_color)
+        cr.set_source_rgb(r, g, b)
+        cr.set_line_width(width)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.move_to(x0, y0)
+        cr.line_to(x1, y1)
+        cr.stroke()
+
+    def _flood_fill(self, x: int, y: int, hex_color: str) -> None:
+        if not (0 <= x < CANVAS_W and 0 <= y < CANVAS_H):
+            return
+        self.surface.flush()
+        data = self.surface.get_data()
+        stride = self.surface.get_stride()
+        off0 = y * stride + x * 4
+        tb, tg, tr = data[off0], data[off0 + 1], data[off0 + 2]
+        rf, gf, bf = hex_to_rgb(hex_color)
+        nr, ng, nb = round(rf * 255), round(gf * 255), round(bf * 255)
+        if (tb, tg, tr) == (nb, ng, nr):
+            return
+
+        self._push_undo()
+        data = self.surface.get_data()
+        visited = bytearray(CANVAS_W * CANVAS_H)
+        queue: deque[tuple[int, int]] = deque([(x, y)])
+        visited[y * CANVAS_W + x] = 1
+
+        while queue:
+            cx, cy = queue.popleft()
+            off = cy * stride + cx * 4
+            if data[off] != tb or data[off + 1] != tg or data[off + 2] != tr:
+                continue
+            data[off] = nb
+            data[off + 1] = ng
+            data[off + 2] = nr
+            data[off + 3] = 255
+
+            for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                if 0 <= nx < CANVAS_W and 0 <= ny < CANVAS_H:
+                    v_idx = ny * CANVAS_W + nx
+                    if not visited[v_idx]:
+                        noff = ny * stride + nx * 4
+                        if data[noff] == tb and data[noff + 1] == tg and data[noff + 2] == tr:
+                            visited[v_idx] = 1
+                            queue.append((nx, ny))
+
+        self.surface.mark_dirty()
+        self.area.queue_draw()
+
+    def _pick_color(self, x: int, y: int, button: int) -> None:
+        if not (0 <= x < CANVAS_W and 0 <= y < CANVAS_H):
+            return
+        self.surface.flush()
+        data = self.surface.get_data()
+        off = y * self.surface.get_stride() + x * 4
+        b, g, r = data[off], data[off + 1], data[off + 2]
+        picked = f"#{r:02x}{g:02x}{b:02x}"
+        if button == 3:
+            self.bg_hex = picked
+        else:
+            self.fg_hex = picked
+        self.active_area.queue_draw()
+
+    def _draw_shape(self, cr: cairo.Context, x0: float, y0: float, x1: float, y1: float, hex_color: str) -> None:
+        r, g, b = hex_to_rgb(hex_color)
+        cr.set_source_rgb(r, g, b)
+        cr.set_line_width(max(1, self.brush_size))
+        if self.tool == "line":
+            cr.move_to(x0, y0)
+            cr.line_to(x1, y1)
+            cr.stroke()
+        elif self.tool == "rect":
+            rx, ry = min(x0, x1), min(y0, y1)
+            rw, rh = abs(x1 - x0), abs(y1 - y0)
+            cr.rectangle(rx, ry, rw, rh)
+            cr.stroke()
+        elif self.tool == "ellipse":
+            cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+            rx, ry = max(1.0, abs(x1 - x0) / 2.0), max(1.0, abs(y1 - y0) / 2.0)
+            cr.save()
+            cr.translate(cx, cy)
+            cr.scale(rx, ry)
+            cr.arc(0.0, 0.0, 1.0, 0.0, 6.28318530718)
+            cr.restore()
+            cr.stroke()
+
+    def _on_press(self, _w, event: Gdk.EventButton) -> bool:
+        ix, iy = int(event.x), int(event.y)
+        if self.tool == "fill":
+            self._flood_fill(ix, iy, self._active_hex(event.button))
+            return True
+        if self.tool == "picker":
+            self._pick_color(ix, iy, event.button)
+            return True
+
+        self._push_undo()
+        self.drawing = True
+        self.drag_button = event.button
+        self.start_x = self.last_x = self.cur_x = event.x
+        self.start_y = self.last_y = self.cur_y = event.y
+
+        if self.tool in ("pencil", "brush", "eraser"):
+            w = 1 if self.tool == "pencil" else (self.brush_size * 2 if self.tool == "eraser" else self.brush_size)
+            cr = cairo.Context(self.surface)
+            self._stroke_line(cr, event.x, event.y, event.x + 0.1, event.y + 0.1, self._active_hex(event.button), w)
+            self.area.queue_draw()
+        return True
+
+    def _on_motion(self, _w, event: Gdk.EventMotion) -> bool:
+        self.status_lbl.set_text(f"{int(event.x)}, {int(event.y)} px  |  {CANVAS_W}×{CANVAS_H}")
+        if not self.drawing:
+            return True
+        self.cur_x, self.cur_y = event.x, event.y
+        if self.tool in ("pencil", "brush", "eraser"):
+            w = 1 if self.tool == "pencil" else (self.brush_size * 2 if self.tool == "eraser" else self.brush_size)
+            cr = cairo.Context(self.surface)
+            self._stroke_line(cr, self.last_x, self.last_y, event.x, event.y, self._active_hex(self.drag_button), w)
+            self.last_x, self.last_y = event.x, event.y
+        self.area.queue_draw()
+        return True
+
+    def _on_release(self, _w, event: Gdk.EventButton) -> bool:
+        if not self.drawing:
+            return True
+        self.drawing = False
+        if self.tool in ("line", "rect", "ellipse"):
+            cr = cairo.Context(self.surface)
+            self._draw_shape(cr, self.start_x, self.start_y, event.x, event.y, self._active_hex(self.drag_button))
+            self.area.queue_draw()
+        return True
+
+    def _on_draw(self, _w, cr: cairo.Context) -> bool:
+        cr.set_source_surface(self.surface, 0, 0)
+        cr.paint()
+        if self.drawing and self.tool in ("line", "rect", "ellipse"):
+            self._draw_shape(cr, self.start_x, self.start_y, self.cur_x, self.cur_y, self._active_hex(self.drag_button))
+        return True
+
+    def _on_new(self, *_) -> None:
+        self.current_file = None
+        self.set_title("Adsız - KaguraPaint" if self.tr else "Untitled - KaguraPaint")
+        self._clear_surface(self.bg_hex, save_undo=True)
+
+    def _on_open(self, *_) -> None:
+        dlg = Gtk.FileChooserDialog(
+            title="Resim Aç" if self.tr else "Open Image",
+            parent=self,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        dlg.add_buttons(
+            "İptal" if self.tr else "Cancel", Gtk.ResponseType.CANCEL,
+            "Aç" if self.tr else "Open", Gtk.ResponseType.OK,
+        )
+        if dlg.run() == Gtk.ResponseType.OK:
+            path = dlg.get_filename()
+            try:
+                loaded = cairo.ImageSurface.create_from_png(path)
+                self._push_undo()
+                self._clear_surface("#ffffff", save_undo=False)
+                cr = cairo.Context(self.surface)
+                cr.set_source_surface(loaded, 0, 0)
+                cr.paint()
+                self.current_file = path
+                self.set_title(f"{os.path.basename(path)} - KaguraPaint")
+                self.area.queue_draw()
+            except Exception as exc:
+                err = Gtk.MessageDialog(
+                    transient_for=self,
+                    flags=Gtk.DialogFlags.MODAL,
+                    message_type=Gtk.MessageType.ERROR,
+                    buttons=Gtk.ButtonsType.OK,
+                    text=f"PNG dosyası açılamadı: {exc}" if self.tr else f"Failed to open PNG: {exc}",
+                )
+                err.run()
+                err.destroy()
+        dlg.destroy()
+
+    def _on_save(self, *_) -> None:
+        if not self.current_file:
+            self._on_save_as()
+            return
+        self.surface.write_to_png(self.current_file)
+
+    def _on_save_as(self, *_) -> None:
+        dlg = Gtk.FileChooserDialog(
+            title="Resmi Kaydet (PNG)" if self.tr else "Save Image (PNG)",
+            parent=self,
+            action=Gtk.FileChooserAction.SAVE,
+        )
+        dlg.set_do_overwrite_confirmation(True)
+        dlg.set_current_name("resim.png" if self.tr else "image.png")
+        dlg.add_buttons(
+            "İptal" if self.tr else "Cancel", Gtk.ResponseType.CANCEL,
+            "Kaydet" if self.tr else "Save", Gtk.ResponseType.OK,
+        )
+        if dlg.run() == Gtk.ResponseType.OK:
+            path = dlg.get_filename()
+            if not path.lower().endswith(".png"):
+                path += ".png"
+            self.surface.write_to_png(path)
+            self.current_file = path
+            self.set_title(f"{os.path.basename(path)} - KaguraPaint")
+        dlg.destroy()
+
+    def _show_about(self, *_) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=Gtk.DialogFlags.MODAL,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text="KaguraPaint",
+        )
+        dlg.format_secondary_text(
+            "KaguraLinux için klasik Windows 95 tarzı hafif çizim aracı.\nGeliştirici: Hamza Baybars Boyraz (Hazeyn0644)"
+            if self.tr
+            else "Classic Windows 95-style Paint editor for KaguraLinux.\nCreated by Hamza Baybars Boyraz (Hazeyn0644)"
+        )
+        dlg.run()
+        dlg.destroy()
+
+
+def main() -> None:
+    win = KaguraPaint()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

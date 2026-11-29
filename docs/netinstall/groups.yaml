@@ -1,0 +1,114 @@
+# KaguraLinux NetInstall Live Component & Profile Catalog
+# Maintained by Hamza Baybars Boyraz (Hazeyn0644)
+
+- name: "Desktop Profiles (Select One)"
+  name[tr]: "Masaüstü Profilleri (Birini Seçin)"
+  description: "Choose the base KaguraLinux profile matched to your hardware."
+  description[tr]: "Donanımınıza en uygun KaguraLinux temel profilini seçin."
+  selected: false
+  expanded: true
+  subgroups:
+    - name: "Performance (Lite) — Core 2 Duo / 2 GB RAM"
+      name[tr]: "Performans (Lite) — Core 2 Duo / 2 GB RAM"
+      description: "Core Xfce + Chicago95, zram, earlyoom, Firefox ESR (KaguSearch), non-composited (~320-380 MB RAM)."
+      description[tr]: "Çekirdek Xfce + Chicago95, zram, earlyoom, Firefox ESR (KaguSearch), gölgesiz (~320-380 MB RAM)."
+      selected: false
+      packages:
+        - kagura-profile-lite
+
+    - name: "Standard (Recommended)"
+      name[tr]: "Standart (Önerilen)"
+      description: "Lite + 4 Clouds wallpapers, kagura-sounds, Winamp Audacious, kagura-store, KaguraMines/Paint, atril, mpv."
+      description[tr]: "Lite + 4 Bulut duvar kağıdı, kagura-sounds, Winamp Audacious, kagura-store, KaguraMines/Paint, atril, mpv."
+      selected: true
+      packages:
+        - kagura-profile-standard
+
+    - name: "Modern (4+ GB RAM / Smooth)"
+      name[tr]: "Modern (4+ GB RAM / Akıcı)"
+      description: "Standard + smooth Xfce compositing, LibreOffice, VLC, GIMP, and Flatpak + Flathub ready."
+      description[tr]: "Standart + akıcı Xfce pencere birleştirici, LibreOffice, VLC, GIMP ve Flatpak + Flathub hazır."
+      selected: false
+      packages:
+        - kagura-profile-modern
+
+- name: "Office & Productivity"
+  name[tr]: "Ofis & Verimlilik"
+  description: "Word processor and spreadsheet applications."
+  description[tr]: "Kelime işlemci ve hesap tablosu yazılımları."
+  selected: false
+  expanded: true
+  subgroups:
+    - name: "LibreOffice Suite (Full)"
+      name[tr]: "LibreOffice Paketi (Tam)"
+      description: "Complete modern office suite (Writer, Calc, Impress)."
+      description[tr]: "Tam kapsamlı modern ofis paketi (Writer, Calc, Impress)."
+      selected: false
+      packages:
+        - libreoffice
+    - name: "AbiWord + Gnumeric (Ultra-Lite for Core 2 Duo)"
+      name[tr]: "AbiWord + Gnumeric (Core 2 Duo için Ultra Hafif)"
+      description: "Minimal RAM word processor and spreadsheet for 2 GB PCs."
+      description[tr]: "2 GB RAM'li eski PC'ler için ultra hafif kelime işlemci ve tablo aracı."
+      selected: false
+      packages:
+        - abiword
+        - gnumeric
+
+- name: "Retro Gaming & Windows Compatibility (Wine / DOSBox)"
+  name[tr]: "Retro Oyun & Windows Uyumluluk (Wine / DOSBox)"
+  description: "Run classic 90s Windows programs and DOS games with pre-enabled i386 multiarch."
+  description[tr]: "Hazır i386 multiarch desteğiyle klasik 90'lar Windows programlarını ve DOS oyunlarını çalıştırın."
+  selected: false
+  packages:
+    - wine
+    - winetricks
+    - dosbox
+    - scummvm
+
+- name: "Media & Graphics Studio"
+  name[tr]: "Medya & Grafik Stüdyosu"
+  description: "VLC video player, GIMP photo editor, and Audacity audio workstation."
+  description[tr]: "VLC video oynatıcı, GIMP görsel düzenleyici ve Audacity ses stüdyosu."
+  selected: false
+  packages:
+    - vlc
+    - gimp
+    - audacity
+
+- name: "Developer Tools"
+  name[tr]: "Geliştirici Araçları"
+  description: "C/C++ compilers, Git, Python venv, and lightweight Geany IDE."
+  description[tr]: "C/C++ derleyicileri, Git, Python venv ve hafif Geany geliştirme ortamı."
+  selected: false
+  packages:
+    - build-essential
+    - git
+    - python3-venv
+    - geany
+
+- name: "Flatpak + Flathub Support"
+  name[tr]: "Flatpak + Flathub Desteği"
+  description: "Sandboxed desktop application ecosystem alongside APT."
+  description[tr]: "APT yanında korumalı (sandbox) masaüstü uygulama ekosistemi."
+  selected: false
+  packages:
+    - flatpak
+
+- name: "Printer & Scanner Support"
+  name[tr]: "Yazıcı & Tarayıcı Desteği"
+  description: "CUPS printing subsystem and SANE scanner utility (optional to save RAM on old PCs)."
+  description[tr]: "CUPS yazıcı ve SANE tarayıcı araçları (eski PC'lerde RAM tasarrufu için isteğe bağlı)."
+  selected: false
+  packages:
+    - cups
+    - system-config-printer
+    - simple-scan
+
+- name: "Classic Games & Mini Tools (KaguraMines + KaguraPaint)"
+  name[tr]: "Klasik Oyunlar & Mini Araçlar (KaguraMines + KaguraPaint)"
+  description: "Pure Python/GTK3 Windows 95-style Minesweeper and Paint editor."
+  description[tr]: "Saf Python/GTK3 ile yazılmış Windows 95 tarzı Mayın Tarlası ve Paint."
+  selected: false
+  packages:
+    - kagura-classic-apps

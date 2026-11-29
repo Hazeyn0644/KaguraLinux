@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kagura Software Center
+Name[tr]=Kagura Uygulama Merkezi
+GenericName=Software Center
+GenericName[tr]=Uygulama Merkezi
+Comment=Browse and install curated applications for KaguraLinux
+Comment[tr]=KaguraLinux için seçilmiş uygulamaları keşfedin ve kurun
+Exec=/usr/bin/kagura-store
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

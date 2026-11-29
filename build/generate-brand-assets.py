@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path("/repo")
+ROOT = Path("/repo") if Path("/repo").exists() else Path(__file__).resolve().parent.parent
 SRC_PNG = ROOT / "assets" / "logo-master.png"
 SRC_JPG = ROOT / "assets" / "logo-master.jpg"
 WALLPAPERS = (
@@ -109,19 +109,33 @@ def make_grub_bg(w: int, h: int, badge: Image.Image, badge_size: int, top_logo: 
     return img
 
 
-def make_start_sidebar(w: int = 26, h: int = 240) -> Image.Image:
+def make_start_sidebar(w: int = 30, h: int = 320) -> Image.Image:
     """Create a Windows 95-style vertical grey Start menu sidebar ('KaguraLinux')."""
     img = Image.new("RGBA", (w, h), (128, 128, 128, 255))
-    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    try:
-        font = ImageFont.truetype(font_path, 16)
-    except OSError:
-        font = ImageFont.load_default()
+    font_candidates = (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+    )
+    font = None
+    for font_path in font_candidates:
+        if Path(font_path).exists():
+            try:
+                idx = 1 if font_path.endswith(".ttc") else 0
+                font = ImageFont.truetype(font_path, 20, index=idx)
+                break
+            except OSError:
+                continue
+    if font is None:
+        font = ImageFont.load_default(size=20)
 
     txt_canvas = Image.new("RGBA", (h, w), (0, 0, 0, 0))
     td = ImageDraw.Draw(txt_canvas)
-    x = 14
-    y = (w - 16) // 2 - 2
+    bbox = td.textbbox((0, 0), "KaguraLinux", font=font)
+    text_h = bbox[3] - bbox[1]
+    x = 16
+    y = (w - text_h) // 2 - bbox[1]
     td.text((x + 1, y + 1), "KaguraLinux", font=font, fill=(64, 64, 64, 255))
     td.text((x, y), "KaguraLinux", font=font, fill=(255, 255, 255, 255))
 
@@ -219,7 +233,7 @@ def main() -> None:
     save_png(badge_24, "packages/kaguralinux-base/usr/share/icons/hicolor/24x24/apps/kaguralinux.png")
     save_png(badge_200, "packages/kaguralinux-base/usr/share/plymouth/themes/kaguralinux/logo.png")
     save_png(make_grub_bg(1280, 800, badge_cropped, 96), "packages/kaguralinux-base/usr/share/kaguralinux/grub-background.png")
-    save_png(make_start_sidebar(26, 240), "packages/kaguralinux-base/usr/share/kaguralinux/start-sidebar.png")
+    save_png(make_start_sidebar(30, 320), "packages/kaguralinux-base/usr/share/kaguralinux/start-sidebar.png")
     install_wallpapers()
 
     # 2. Live GRUB splash (640x480, logo placed in top half above boot menu)

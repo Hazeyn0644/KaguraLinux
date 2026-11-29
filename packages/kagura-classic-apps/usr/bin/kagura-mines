@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""KaguraMines — Authentic Windows 95-style Minesweeper for KaguraLinux."""
+
+from __future__ import annotations
+
+from collections import deque
+import os
+import random
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+
+LEVELS = {
+    "beginner": (9, 9, 10),
+    "intermediate": (16, 16, 40),
+    "expert": (30, 16, 99),
+}
+
+NUM_COLORS = {
+    1: "#0000ff",
+    2: "#008000",
+    3: "#ff0000",
+    4: "#000080",
+    5: "#800000",
+    6: "#008080",
+    7: "#000000",
+    8: "#808080",
+}
+
+MINES_CSS = b"""
+#mines-led {
+    background-color: #000000;
+    color: #ff2020;
+    font-family: "Courier New", monospace;
+    font-size: 20px;
+    font-weight: bold;
+    padding: 2px 6px;
+    border: 2px inset #808080;
+}
+#mines-board {
+    background-color: #c0c0c0;
+}
+button.mine-cell {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin: 0;
+    font-family: sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 0;
+}
+button.mine-revealed {
+    background: #c0c0c0;
+    border: 1px solid #9a9a9a;
+    box-shadow: none;
+}
+button.mine-hit {
+    background: #ff2b2b;
+    border: 1px solid #800000;
+    box-shadow: none;
+}
+"""
+
+
+def is_turkish() -> bool:
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+class KaguraMines(Gtk.Window):
+    """Windows 95-style Minesweeper window."""
+
+    def __init__(self) -> None:
+        self.tr = is_turkish()
+        super().__init__(
+            title="Kagura Mayın Tarlası" if self.tr else "KaguraMines"
+        )
+        self.set_resizable(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(MINES_CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.cols, self.rows, self.total_mines = LEVELS["beginner"]
+        self.mines: set[tuple[int, int]] = set()
+        self.revealed: set[tuple[int, int]] = set()
+        self.flagged: set[tuple[int, int]] = set()
+        self.buttons: list[list[Gtk.Button]] = []
+        self.labels: list[list[Gtk.Label]] = []
+        self.started = False
+        self.game_over = False
+        self.elapsed = 0
+        self.timer_id = 0
+
+        self.root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(self.root)
+        self.root.pack_start(self._build_menubar(), False, False, 0)
+
+        outer = Gtk.Frame()
+        outer.set_shadow_type(Gtk.ShadowType.OUT)
+        outer.set_border_width(4)
+        self.outer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.outer_box.set_border_width(6)
+        outer.add(self.outer_box)
+        self.root.pack_start(outer, True, True, 0)
+
+        top_frame = Gtk.Frame()
+        top_frame.set_shadow_type(Gtk.ShadowType.IN)
+        top_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        top_bar.set_border_width(5)
+        top_frame.add(top_bar)
+
+        self.mine_lbl = Gtk.Label(label="010")
+        self.mine_lbl.set_name("mines-led")
+        top_bar.pack_start(self.mine_lbl, False, False, 0)
+
+        self.face_btn = Gtk.Button(label="🙂")
+        self.face_btn.set_size_request(34, 34)
+        self.face_btn.connect("clicked", lambda *_: self.new_game())
+        top_bar.pack_start(self.face_btn, True, False, 0)
+
+        self.time_lbl = Gtk.Label(label="000")
+        self.time_lbl.set_name("mines-led")
+        top_bar.pack_end(self.time_lbl, False, False, 0)
+        self.outer_box.pack_start(top_frame, False, False, 0)
+
+        self.board_frame = Gtk.Frame()
+        self.board_frame.set_shadow_type(Gtk.ShadowType.IN)
+        self.grid_holder = Gtk.Box()
+        self.board_frame.add(self.grid_holder)
+        self.outer_box.pack_start(self.board_frame, True, True, 0)
+
+        self.new_game()
+
+    def _build_menubar(self) -> Gtk.MenuBar:
+        mb = Gtk.MenuBar()
+
+        game_item = Gtk.MenuItem(label="Oyun" if self.tr else "Game")
+        game_menu = Gtk.Menu()
+
+        new_mi = Gtk.MenuItem(label="Yeni Oyun" if self.tr else "New Game")
+        new_mi.connect("activate", lambda *_: self.new_game())
+        game_menu.append(new_mi)
+        game_menu.append(Gtk.SeparatorMenuItem())
+
+        for key, tr_lbl, en_lbl in (
+            ("beginner", "Başlangıç (9×9, 10 mayın)", "Beginner (9×9, 10 mines)"),
+            ("intermediate", "Orta (16×16, 40 mayın)", "Intermediate (16×16, 40 mines)"),
+            ("expert", "Uzman (30×16, 99 mayın)", "Expert (30×16, 99 mines)"),
+        ):
+            mi = Gtk.MenuItem(label=tr_lbl if self.tr else en_lbl)
+            mi.connect("activate", lambda *_, k=key: self.set_level(k))
+            game_menu.append(mi)
+
+        game_menu.append(Gtk.SeparatorMenuItem())
+        quit_mi = Gtk.MenuItem(label="Çıkış" if self.tr else "Exit")
+        quit_mi.connect("activate", lambda *_: Gtk.main_quit())
+        game_menu.append(quit_mi)
+        game_item.set_submenu(game_menu)
+
+        help_item = Gtk.MenuItem(label="Yardım" if self.tr else "Help")
+        help_menu = Gtk.Menu()
+        about_mi = Gtk.MenuItem(label="Hakkında" if self.tr else "About")
+        about_mi.connect("activate", self._show_about)
+        help_menu.append(about_mi)
+        help_item.set_submenu(help_menu)
+
+        mb.append(game_item)
+        mb.append(help_item)
+        return mb
+
+    def set_level(self, key: str) -> None:
+        self.cols, self.rows, self.total_mines = LEVELS[key]
+        self.new_game()
+
+    def _stop_timer(self) -> None:
+        if self.timer_id:
+            GLib.source_remove(self.timer_id)
+            self.timer_id = 0
+
+    def _tick(self) -> bool:
+        if self.game_over or not self.started:
+            self.timer_id = 0
+            return False
+        if self.elapsed < 999:
+            self.elapsed += 1
+            self.time_lbl.set_text(f"{self.elapsed:03d}")
+        return True
+
+    def _update_mine_counter(self) -> None:
+        rem = max(-99, min(999, self.total_mines - len(self.flagged)))
+        if rem < 0:
+            self.mine_lbl.set_text(f"-{abs(rem):02d}")
+        else:
+            self.mine_lbl.set_text(f"{rem:03d}")
+
+    def new_game(self) -> None:
+        self._stop_timer()
+        self.mines.clear()
+        self.revealed.clear()
+        self.flagged.clear()
+        self.started = False
+        self.game_over = False
+        self.elapsed = 0
+        self.face_btn.set_label("🙂")
+        self.time_lbl.set_text("000")
+        self._update_mine_counter()
+
+        for child in self.grid_holder.get_children():
+            self.grid_holder.remove(child)
+
+        grid = Gtk.Grid(column_spacing=0, row_spacing=0)
+        grid.set_name("mines-board")
+        self.buttons = []
+        self.labels = []
+
+        for y in range(self.rows):
+            btn_row: list[Gtk.Button] = []
+            lbl_row: list[Gtk.Label] = []
+            for x in range(self.cols):
+                btn = Gtk.Button()
+                btn.get_style_context().add_class("mine-cell")
+                btn.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+                lbl = Gtk.Label(label="")
+                btn.add(lbl)
+                btn.connect("button-press-event", self._on_cell_press, x, y)
+                grid.attach(btn, x, y, 1, 1)
+                btn_row.append(btn)
+                lbl_row.append(lbl)
+            self.buttons.append(btn_row)
+            self.labels.append(lbl_row)
+
+        self.grid_holder.add(grid)
+        self.grid_holder.show_all()
+        self.resize(1, 1)
+
+    def _neighbors(self, x: int, y: int) -> list[tuple[int, int]]:
+        out: list[tuple[int, int]] = []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < self.cols and 0 <= ny < self.rows:
+                    out.append((nx, ny))
+        return out
+
+    def _place_mines(self, safe_x: int, safe_y: int) -> None:
+        pool = [
+            (x, y)
+            for y in range(self.rows)
+            for x in range(self.cols)
+            if (x, y) != (safe_x, safe_y)
+        ]
+        self.mines = set(random.sample(pool, self.total_mines))
+        self.started = True
+        self.timer_id = GLib.timeout_add_seconds(1, self._tick)
+
+    def _adj_mines(self, x: int, y: int) -> int:
+        return sum(1 for n in self._neighbors(x, y) if n in self.mines)
+
+    def _on_cell_press(self, _widget, event: Gdk.EventButton, x: int, y: int) -> bool:
+        if self.game_over:
+            return True
+        if event.button == 3:
+            if (x, y) not in self.revealed:
+                if (x, y) in self.flagged:
+                    self.flagged.remove((x, y))
+                    self.labels[y][x].set_text("")
+                else:
+                    self.flagged.add((x, y))
+                    self.labels[y][x].set_markup("<span foreground='#cc0000'>🚩</span>")
+                self._update_mine_counter()
+            return True
+        if event.button == 2:
+            if (x, y) in self.revealed:
+                self._chord(x, y)
+            return True
+        if event.button == 1:
+            if (x, y) in self.revealed:
+                self._chord(x, y)
+            elif (x, y) not in self.flagged:
+                self._reveal(x, y)
+            return True
+        return False
+
+    def _chord(self, x: int, y: int) -> None:
+        need = self._adj_mines(x, y)
+        if need == 0:
+            return
+        neigh = self._neighbors(x, y)
+        if sum(1 for n in neigh if n in self.flagged) != need:
+            return
+        for nx, ny in neigh:
+            if (nx, ny) not in self.flagged and (nx, ny) not in self.revealed:
+                self._reveal(nx, ny)
+                if self.game_over:
+                    return
+
+    def _reveal(self, start_x: int, start_y: int) -> None:
+        if not self.started:
+            self._place_mines(start_x, start_y)
+
+        if (start_x, start_y) in self.mines:
+            self._lose(start_x, start_y)
+            return
+
+        queue: deque[tuple[int, int]] = deque([(start_x, start_y)])
+        while queue:
+            x, y = queue.popleft()
+            if (x, y) in self.revealed or (x, y) in self.flagged or (x, y) in self.mines:
+                continue
+            self.revealed.add((x, y))
+            btn = self.buttons[y][x]
+            btn.get_style_context().add_class("mine-revealed")
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            cnt = self._adj_mines(x, y)
+            if cnt > 0:
+                color = NUM_COLORS[cnt]
+                self.labels[y][x].set_markup(f"<span foreground='{color}'><b>{cnt}</b></span>")
+            else:
+                self.labels[y][x].set_text("")
+                for nx, ny in self._neighbors(x, y):
+                    if (nx, ny) not in self.revealed:
+                        queue.append((nx, ny))
+
+        if len(self.revealed) == self.cols * self.rows - self.total_mines:
+            self._win()
+
+    def _lose(self, hit_x: int, hit_y: int) -> None:
+        self.game_over = True
+        self._stop_timer()
+        self.face_btn.set_label("😵")
+        for mx, my in self.mines:
+            btn = self.buttons[my][mx]
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            if (mx, my) == (hit_x, hit_y):
+                btn.get_style_context().add_class("mine-hit")
+            else:
+                btn.get_style_context().add_class("mine-revealed")
+            if (mx, my) not in self.flagged:
+                self.labels[my][mx].set_text("💣")
+        for fx, fy in self.flagged:
+            if (fx, fy) not in self.mines:
+                self.labels[fy][fx].set_markup("<span foreground='#cc0000'>✖</span>")
+
+    def _win(self) -> None:
+        self.game_over = True
+        self._stop_timer()
+        self.face_btn.set_label("😎")
+        for mx, my in self.mines:
+            if (mx, my) not in self.flagged:
+                self.flagged.add((mx, my))
+                self.labels[my][mx].set_markup("<span foreground='#cc0000'>🚩</span>")
+        self._update_mine_counter()
+
+    def _show_about(self, *_) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=Gtk.DialogFlags.MODAL,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text="Kagura Mayın Tarlası" if self.tr else "KaguraMines",
+        )
+        dlg.format_secondary_text(
+            "KaguraLinux için klasik Windows 95 tarzı Mayın Tarlası.\nGeliştirici: Hamza Baybars Boyraz (Hazeyn0644)"
+            if self.tr
+            else "Classic Windows 95-style Minesweeper for KaguraLinux.\nCreated by Hamza Baybars Boyraz (Hazeyn0644)"
+        )
+        dlg.run()
+        dlg.destroy()
+
+
+def main() -> None:
+    win = KaguraMines()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()
