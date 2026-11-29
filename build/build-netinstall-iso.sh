@@ -60,6 +60,7 @@ docker run --rm --privileged --platform linux/amd64 \
     cp -f "${ISO_FILE}" /out/kaguralinux-netinstall-amd64.iso
     cd /out
     sha256sum kaguralinux-netinstall-amd64.iso > kaguralinux-netinstall-amd64.iso.sha256
+    chmod 0644 kaguralinux-netinstall-amd64.iso kaguralinux-netinstall-amd64.iso.sha256
     ls -lh kaguralinux-netinstall-amd64.iso kaguralinux-netinstall-amd64.iso.sha256
   '
 

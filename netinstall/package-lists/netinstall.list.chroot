@@ -21,10 +21,9 @@ iproute2
 iputils-ping
 ca-certificates
 curl
-firmware-linux
 firmware-iwlwifi
 firmware-realtek
-firmware-amd-graphics
+firmware-atheros
 
 # Stage 1 TUI Setup & Localization
 whiptail

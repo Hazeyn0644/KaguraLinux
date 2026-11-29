@@ -36,17 +36,14 @@ jobs:
             TAG="${{ inputs.tag }}"
           fi
           ISO_VER="out/kaguralinux-${TAG}-amd64.iso"
-          ISO_LATEST="out/kaguralinux-netinstall-amd64.iso"
-          cp -f "${ISO_LATEST}" "${ISO_VER}"
+          cp -f out/kaguralinux-netinstall-amd64.iso "${ISO_VER}"
           (
             cd out
             sha256sum "$(basename "${ISO_VER}")" > "$(basename "${ISO_VER}").sha256"
-            sha256sum "$(basename "${ISO_LATEST}")" > "$(basename "${ISO_LATEST}").sha256"
           )
           ls -lh out/*.iso
           echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
           echo "ISO_VER=${ISO_VER}" >> "$GITHUB_ENV"
-          echo "ISO_LATEST=${ISO_LATEST}" >> "$GITHUB_ENV"
 
       - name: Create or update GitHub Release
         env:
@@ -72,6 +69,4 @@ jobs:
           gh release upload "${RELEASE_TAG}" \
             "${ISO_VER}" \
             "${ISO_VER}.sha256" \
-            "${ISO_LATEST}" \
-            "${ISO_LATEST}.sha256" \
             --clobber

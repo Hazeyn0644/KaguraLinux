@@ -9,6 +9,8 @@ lb config noauto \
   --linux-flavours amd64 \
   --bootappend-live "boot=live components hostname=kaguralinux-netinstall username=kagura user-fullname=KaguraLinux_Setup locales=tr_TR.UTF-8,en_US.UTF-8 keyboard-layouts=tr,us quiet" \
   --bootloaders "syslinux,grub-efi" \
+  --chroot-squashfs-compression-type xz \
+  --compression xz \
   --iso-application "KaguraLinux NetInstall" \
   --iso-preparer "Hamza Baybars Boyraz (Hazeyn0644)" \
   --iso-publisher "Hamza Baybars Boyraz (Hazeyn0644)" \

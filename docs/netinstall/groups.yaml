@@ -15,6 +15,8 @@
       selected: false
       packages:
         - kagura-profile-lite
+        - firmware-linux
+        - firmware-amd-graphics
 
     - name: "Standard (Recommended)"
       name[tr]: "Standart (Önerilen)"
@@ -23,6 +25,8 @@
       selected: true
       packages:
         - kagura-profile-standard
+        - firmware-linux
+        - firmware-amd-graphics
 
     - name: "Modern (4+ GB RAM / Smooth)"
       name[tr]: "Modern (4+ GB RAM / Akıcı)"
@@ -31,6 +35,8 @@
       selected: false
       packages:
         - kagura-profile-modern
+        - firmware-linux
+        - firmware-amd-graphics
 
 - name: "Office & Productivity"
   name[tr]: "Ofis & Verimlilik"
