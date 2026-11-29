@@ -42,7 +42,7 @@ docker run --rm --platform linux/amd64 \
       find "${target}" -type d -exec chmod 0755 {} +
       find "${target}" -type f -exec chmod 0644 {} +
 
-      for exec_dir in "${target}/usr/bin" "${target}/usr/local/bin" "${target}/usr/lib/kaguralinux"; do
+      for exec_dir in "${target}/usr/bin" "${target}/usr/local/bin" "${target}/usr/lib/kaguralinux" "${target}/usr/lib/kagura-store"; do
         if [ -d "${exec_dir}" ]; then
           find "${exec_dir}" -type f -exec chmod 0755 {} +
         fi

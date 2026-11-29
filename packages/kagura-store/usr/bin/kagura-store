@@ -17,6 +17,8 @@ from gi.repository import Gdk, GLib, Gtk
 
 CATALOG_PATH = "/usr/share/kagura-store/catalog.json"
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+APPIMAGE_ROOT = "/opt/kagura-apps"
+APPIMAGE_HELPER = "/usr/lib/kagura-store/appimage-helper"
 PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]+$")
 
 STORE_CSS = b"""
@@ -87,6 +89,19 @@ def get_installed_flatpaks() -> set[str]:
             if app_id:
                 installed.add(app_id)
     except Exception:
+        pass
+    return installed
+
+
+def get_installed_appimages() -> set[str]:
+    installed: set[str] = set()
+    if not os.path.isdir(APPIMAGE_ROOT):
+        return installed
+    try:
+        for entry in os.listdir(APPIMAGE_ROOT):
+            if os.path.isfile(os.path.join(APPIMAGE_ROOT, entry, ".installed")):
+                installed.add(entry)
+    except OSError:
         pass
     return installed
 
@@ -219,6 +234,7 @@ class KaguraStore(Gtk.Window):
         self.catalog = self._load_catalog()
         self.installed_apt = get_installed_packages()
         self.installed_flatpak = get_installed_flatpaks()
+        self.installed_appimage = get_installed_appimages()
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         root.set_border_width(8)
@@ -454,6 +470,8 @@ class KaguraStore(Gtk.Window):
     def _is_installed(self, pkg: str, source: str) -> bool:
         if source == "flathub":
             return pkg in self.installed_flatpak
+        if source == "appimage":
+            return pkg in self.installed_appimage
         return pkg in self.installed_apt
 
     def _populate_apps(self) -> None:
@@ -488,13 +506,19 @@ class KaguraStore(Gtk.Window):
         installed_shown = 0
         seen_keys: set[tuple[str, str]] = set()
 
+        session_lang = "tr" if self.tr else "en"
         for item in self.catalog:
             src = item.get("source", "apt")
             cat = item.get("category", "")
             pkg = item.get("package", "")
             name = item.get("name", pkg)
             desc = item.get("desc_tr" if self.tr else "desc_en", "")
+            only_lang = item.get("only_lang", "")
             is_inst = self._is_installed(pkg, src)
+
+            if only_lang and only_lang != session_lang:
+                if not (self.current_cat == "installed" and is_inst):
+                    continue
 
             if self.current_cat == "flathub" and src != "flathub":
                 continue
@@ -511,7 +535,12 @@ class KaguraStore(Gtk.Window):
             if is_inst:
                 installed_shown += 1
             st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
-            src_lbl = "Flathub" if src == "flathub" else "APT"
+            if src == "flathub":
+                src_lbl = "Flathub"
+            elif src == "appimage":
+                src_lbl = "AppImage"
+            else:
+                src_lbl = "APT"
             self.app_store.append([st_txt, src_lbl, name, desc, pkg, src])
             shown += 1
 
@@ -628,6 +657,7 @@ class KaguraStore(Gtk.Window):
     def _refresh_state(self) -> None:
         self.installed_apt = get_installed_packages()
         self.installed_flatpak = get_installed_flatpaks()
+        self.installed_appimage = get_installed_appimages()
         self._populate_apps()
 
     def _on_install_clicked(self, *_) -> None:
@@ -638,7 +668,9 @@ class KaguraStore(Gtk.Window):
         if not PKG_RE.fullmatch(pkg):
             return
         qpkg = shlex.quote(pkg)
-        if src == "flathub":
+        if src == "appimage":
+            cmd = f"{APPIMAGE_HELPER} install {qpkg}"
+        elif src == "flathub":
             if flathub_configured():
                 cmd = f"flatpak install -y flathub {qpkg}"
             else:
@@ -664,7 +696,9 @@ class KaguraStore(Gtk.Window):
         if not PKG_RE.fullmatch(pkg):
             return
         qpkg = shlex.quote(pkg)
-        if src == "flathub":
+        if src == "appimage":
+            cmd = f"{APPIMAGE_HELPER} remove {qpkg}"
+        elif src == "flathub":
             cmd = f"flatpak uninstall -y {qpkg}"
         else:
             cmd = f"DEBIAN_FRONTEND=noninteractive apt-get remove -y -- {qpkg}"

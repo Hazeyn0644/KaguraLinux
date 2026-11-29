@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Manage GitHub-release AppImage installs without requiring FUSE2."""
+
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+CATALOG_PATH = "/usr/share/kagura-store/catalog.json"
+APPIMAGE_ROOT = "/opt/kagura-apps"
+BIN_DIR = "/usr/local/bin"
+DESKTOP_DIR = "/usr/share/applications"
+PIXMAPS_DIR = "/usr/share/pixmaps"
+PKG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]+$")
+
+
+def load_app_entry(pkg_id: str) -> dict:
+    """Return the AppImage catalog entry for pkg_id."""
+    if not PKG_RE.fullmatch(pkg_id):
+        raise ValueError(f"Invalid AppImage package ID: {pkg_id}")
+    with open(CATALOG_PATH, "r", encoding="utf-8") as f:
+        catalog = json.load(f)
+    for item in catalog:
+        if item.get("package") == pkg_id and item.get("source") == "appimage":
+            return item
+    raise LookupError(f"AppImage entry not found in catalog: {pkg_id}")
+
+
+def resolve_download_url(entry: dict) -> str:
+    """Resolve the latest x86_64 AppImage URL from GitHub Releases or fallback."""
+    fallback = entry.get("fallback_url", "")
+    repo = entry.get("github_repo", "")
+    if repo:
+        api_url = f"https://api.github.com/repos/{repo}/releases/latest"
+        try:
+            req = urllib.request.Request(
+                api_url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "kagura-store/1.2.2"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for asset in data.get("assets", []):
+                name = str(asset.get("name", ""))
+                low = name.lower()
+                if not low.endswith(".appimage"):
+                    continue
+                if "arm64" in low or "aarch64" in low or "i386" in low:
+                    continue
+                dl_url = asset.get("browser_download_url")
+                if dl_url:
+                    return str(dl_url)
+        except Exception as exc:
+            print(f"Note: GitHub API lookup failed ({exc}); using fallback URL.", flush=True)
+    if not fallback:
+        raise RuntimeError("No download URL available for AppImage entry.")
+    return str(fallback)
+
+
+def pick_best_icon(squashfs_root: str, pkg_id: str) -> str | None:
+    """Find a real image file for the desktop entry icon inside squashfs-root."""
+    root_real = os.path.realpath(squashfs_root)
+    candidates: list[str] = []
+
+    dir_icon = os.path.join(squashfs_root, ".DirIcon")
+    if os.path.exists(dir_icon):
+        candidates.append(dir_icon)
+
+    for ext in ("png", "svg", "xpm"):
+        candidates.extend(glob.glob(os.path.join(squashfs_root, f"*.{ext}")))
+        candidates.extend(
+            glob.glob(os.path.join(squashfs_root, "usr", "share", "icons", "**", f"*.{ext}"), recursive=True)
+        )
+
+    valid_imgs: list[tuple[int, str]] = []
+    for path in candidates:
+        real = os.path.realpath(path)
+        if not real.startswith(root_real + os.sep) or not os.path.isfile(real):
+            continue
+        low = real.lower()
+        if not low.endswith((".png", ".svg", ".xpm")):
+            continue
+        try:
+            sz = os.path.getsize(real)
+        except OSError:
+            continue
+        if sz == 0:
+            continue
+        bonus = 1_000_000 if path == dir_icon or pkg_id in os.path.basename(low) else 0
+        valid_imgs.append((bonus + sz, real))
+
+    if not valid_imgs:
+        return None
+    valid_imgs.sort(reverse=True)
+    best = valid_imgs[0][1]
+    ext = os.path.splitext(best)[1].lower()
+    os.makedirs(PIXMAPS_DIR, exist_ok=True)
+    dest = os.path.join(PIXMAPS_DIR, f"kagura-app-{pkg_id}{ext}")
+    shutil.copy2(best, dest)
+    os.chmod(dest, 0o644)
+    return dest
+
+
+def refresh_desktop_db() -> None:
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", DESKTOP_DIR], stderr=subprocess.DEVNULL, check=False)
+
+
+def install_appimage(pkg_id: str) -> int:
+    entry = load_app_entry(pkg_id)
+    url = resolve_download_url(entry)
+    print(f"Downloading {entry.get('name', pkg_id)} from: {url}", flush=True)
+
+    app_dir = os.path.join(APPIMAGE_ROOT, pkg_id)
+    target_squash = os.path.join(app_dir, "squashfs-root")
+    bin_path = os.path.join(BIN_DIR, pkg_id)
+    desktop_path = os.path.join(DESKTOP_DIR, f"kagura-app-{pkg_id}.desktop")
+
+    with tempfile.TemporaryDirectory(prefix="kagura-appimg-") as tmpdir:
+        dl_file = os.path.join(tmpdir, f"{pkg_id}.AppImage")
+        subprocess.run(
+            ["curl", "-fL", "--retry", "2", "--connect-timeout", "15", "-o", dl_file, url],
+            check=True,
+        )
+        os.chmod(dl_file, 0o755)
+        print("Extracting AppImage contents (FUSE-free mode)...", flush=True)
+        subprocess.run([dl_file, "--appimage-extract"], cwd=tmpdir, check=True)
+
+        extracted = os.path.join(tmpdir, "squashfs-root")
+        if not os.path.isdir(extracted):
+            raise RuntimeError("AppImage extraction did not produce squashfs-root.")
+
+        if os.path.exists(app_dir):
+            shutil.rmtree(app_dir)
+        os.makedirs(app_dir, exist_ok=True)
+        shutil.move(extracted, target_squash)
+
+    subprocess.run(["chmod", "-R", "a+rX", target_squash], check=True)
+    apprun = os.path.join(target_squash, "AppRun")
+    if os.path.exists(apprun):
+        os.chmod(apprun, 0o755)
+
+    icon_dest = pick_best_icon(target_squash, pkg_id)
+    icon_name = f"kagura-app-{pkg_id}" if icon_dest else "application-x-executable"
+
+    no_sandbox_flag = " --no-sandbox" if entry.get("no_sandbox") else ""
+    os.makedirs(BIN_DIR, exist_ok=True)
+    with open(bin_path, "w", encoding="utf-8") as f:
+        f.write(
+            "#!/bin/sh\n"
+            f'exec "{apprun}"{no_sandbox_flag} "$@"\n'
+        )
+    os.chmod(bin_path, 0o755)
+
+    os.makedirs(DESKTOP_DIR, exist_ok=True)
+    cats = entry.get("desktop_categories", "Utility;")
+    comment = entry.get("desc_tr") or entry.get("desc_en") or entry.get("name", pkg_id)
+    with open(desktop_path, "w", encoding="utf-8") as f:
+        f.write(
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            f"Name={entry.get('name', pkg_id)}\n"
+            f"Comment={comment}\n"
+            f"Exec={bin_path} %U\n"
+            f"Icon={icon_name}\n"
+            "Terminal=false\n"
+            f"Categories={cats}\n"
+            "StartupNotify=true\n"
+        )
+    os.chmod(desktop_path, 0o644)
+
+    marker = os.path.join(app_dir, ".installed")
+    with open(marker, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "package": pkg_id,
+                "url": url,
+                "desktop_file": desktop_path,
+                "bin_file": bin_path,
+                "icon_file": icon_dest or "",
+            },
+            f,
+            indent=2,
+        )
+    os.chmod(marker, 0o644)
+    refresh_desktop_db()
+    print(f"Installed {entry.get('name', pkg_id)} successfully.", flush=True)
+    return 0
+
+
+def remove_appimage(pkg_id: str) -> int:
+    if not PKG_RE.fullmatch(pkg_id):
+        raise ValueError(f"Invalid AppImage package ID: {pkg_id}")
+
+    app_dir = os.path.join(APPIMAGE_ROOT, pkg_id)
+    bin_path = os.path.join(BIN_DIR, pkg_id)
+    desktop_path = os.path.join(DESKTOP_DIR, f"kagura-app-{pkg_id}.desktop")
+
+    if os.path.exists(app_dir):
+        shutil.rmtree(app_dir)
+    for path in [bin_path, desktop_path] + glob.glob(os.path.join(PIXMAPS_DIR, f"kagura-app-{pkg_id}.*")):
+        if os.path.lexists(path):
+            os.remove(path)
+
+    refresh_desktop_db()
+    print(f"Removed {pkg_id} cleanly.", flush=True)
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) != 3 or sys.argv[1] not in ("install", "remove"):
+        print("Usage: appimage-helper <install|remove> <pkg_id>", file=sys.stderr)
+        return 2
+    action, pkg_id = sys.argv[1], sys.argv[2]
+    if action == "install":
+        return install_appimage(pkg_id)
+    return remove_appimage(pkg_id)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
