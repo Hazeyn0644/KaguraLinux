@@ -15,3 +15,11 @@
 - **Visual Direction**: 1990s Windows + Y2K / Skeuomorphism / Web 1.0 aesthetic.
 - **Desktop Stack**: Xfce + Chicago95 base, Audacious (classic Winamp skin), Firefox ESR (classic/Y2K `userChrome.css` + Web 1.0 welcome page), and Calamares themed as a 90s Setup Wizard.
 - **Build Environment**: Reproducible containerized Debian `live-build` workflow (macOS host via OrbStack/Docker + UTM verification).
+
+## Release & Versioning Policy (2-Layer Decoupled Model)
+- **Layer 1 — OS & ISO Version (`MAJOR.MINOR[.PATCH]`)**: Tracked solely by `kaguralinux-base` (`os-release`, `lsb-release`, `motd`), Calamares `branding.desc`, GitHub Releases, and DistroWatch (`./build/bump-os-version.sh`).
+  - `X.0`: Major desktop/architecture leap (e.g. `2.0` Dual-Era `KaguY2K` + `KaguAero`).
+  - `X.Y`: Feature/visual milestone with fresh ISO (e.g. `1.3` visual refresh & Wallpaper Gallery).
+  - `X.Y.Z`: Critical ISO/installer hotfix only.
+- **Layer 2 — App Packages (`kagura-*`)**: Independent SemVer per package. Bump and publish to `kaguralinux-apt` only when that specific package changes (never bulk-bump unchanged packages on minor OS releases).
+- **Draft-Before-Public ISO Gate**: New Full ISO and NetInstall CI builds always start as owner-only GitHub `Draft` releases and become public (`--draft=false`) only after explicit owner approval.

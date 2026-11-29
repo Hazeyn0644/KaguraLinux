@@ -56,10 +56,12 @@ jobs:
           else
             if [ -f "${NOTES_FILE}" ]; then
               gh release create "${RELEASE_TAG}" \
+                --draft \
                 --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
                 --notes-file "${NOTES_FILE}"
             else
               gh release create "${RELEASE_TAG}" \
+                --draft \
                 --title "KaguraLinux ${RELEASE_TAG} (Osakitasann)" \
                 --generate-notes
             fi
