@@ -1,701 +1,319 @@
-<!DOCTYPE html>
-<html lang="tr" data-lang="tr">
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#8eb7db">
-    <meta name="description" content="KaguraLinux: Core 2 Duo'dan modern donanımlara kadar çalışan, Debian 13 (Trixie) tabanlı, 90'lar Windows ve Y2K/anime estetiğinde hafif Linux dağıtımı.">
-    <title>KaguraLinux — ノスタルジック Linux (1.2.1 Osakitasann)</title>
-    <link rel="icon" type="image/png" href="assets/badge.png">
-    <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaguraLinux Portal — Osakitasann Y2K Debian Desktop</title>
+<meta name="description" content="KaguraLinux: Debian 13 (Trixie) + 1990s Windows & Y2K Web 1.0 lightweight Linux desktop by Hamza Baybars Boyraz (Hazeyn0644).">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main class="browser-window">
-        <div class="titlebar">
-            <div class="title-left">
-                <img src="assets/badge.png" alt="" width="20" height="20" style="image-rendering:pixelated;border:1px solid rgba(255,255,255,.55);">
-                <span>KaguraLinux — ノスタルジック Linux (1.2.1 Osakitasann)</span>
-            </div>
-            <div class="win-controls" aria-hidden="true">
-                <span class="win-btn">_</span>
-                <span class="win-btn">□</span>
-                <span class="win-btn">×</span>
-            </div>
+<div class="browser-window">
+
+  <header class="titlebar">
+    <div class="title-left">
+      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
+      <span class="title-text">KaguraLinux Portal — Microsoft Internet Explorer 5.5 [Osakitasann Edition]</span>
+    </div>
+    <div class="win-controls" aria-hidden="true">
+      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Window menu">
+    <div class="menubar-items">
+      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+    </div>
+    <div class="menubar-right">
+      <span class="menubar-ver">Debian 13 Trixie • x86_64 + i386 • Hybrid BIOS/UEFI</span>
+    </div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="nav-arrows">
+      <button id="nav-back" class="aqua-button arrow-btn" type="button" title="Back">&#9664;</button>
+      <button id="nav-fwd" class="aqua-button arrow-btn" type="button" title="Forward">&#9654;</button>
+      <button id="nav-reload" class="aqua-button arrow-btn" type="button" title="Refresh">&#8635;</button>
+      <button id="nav-home" class="aqua-button arrow-btn" type="button" title="Home">&#8962;</button>
+    </div>
+
+    <span class="address-label" data-tr>Adres:</span>
+    <span class="address-label" data-en>Address:</span>
+    <form id="addr-form" class="address-form">
+      <div class="address-bar">
+        <span>&#127760;</span>
+        <select id="addr-select" class="address-select" aria-label="Portal address bar">
+          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
+          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
+          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
+          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
+          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
+          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
+          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
+        </select>
+      </div>
+      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
+      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
+    </form>
+
+    <div class="toolbar-controls">
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
+      </div>
+      <button id="btn-crt" class="aqua-button tool-mini" type="button" title="CRT Scanlines">CRT</button>
+      <button id="btn-sfx" class="aqua-button tool-mini" type="button" title="90s Synth UI Sounds">&#128263; SFX</button>
+      <div class="lang-switch">
+        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="subnav" aria-label="Primary navigation">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
+      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
+    </div>
+  </nav>
+
+  <main class="content-body">
+
+    <div id="easter-banner" class="easter-banner">
+      <span>&#9733; OSAKITASANN 1999 EASTER EGG UNLOCKED — Built by Hamza Baybars Boyraz (Hazeyn0644) &#9733;</span>
+      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+    </div>
+
+    <div class="ticker-strip">
+      <span class="ticker-tag">NEWS</span>
+      <span data-tr><strong>v1.2.1 &ldquo;Osakitasann&rdquo; Yayında!</strong> 61+ uygulamalı Kagura Uygulama Merkezi, sıfır emojili Cairo Win95 piksel simgeli KaguraPaint/Mines ve geliştirilen NetInstall (&lt;700 MB CD-R).</span>
+      <span data-en><strong>v1.2.1 &ldquo;Osakitasann&rdquo; Released!</strong> 61+ curated apps in Kagura Store, custom Cairo Win95 pixel-art Paint/Mines, and NetInstall (&lt;700 MB CD-R target).</span>
+    </div>
+
+    <section class="hero">
+      <div class="pixel-grid"></div>
+      <div class="hero-inner">
+        <div>
+          <p class="hero-kicker" data-tr>DEBIAN 13 TRIXIE &bull; CLASSIC 1990s DESKTOP &bull; 380–450 MB IDLE RAM</p>
+          <p class="hero-kicker" data-en>DEBIAN 13 TRIXIE &bull; CLASSIC 1990s DESKTOP &bull; 380–450 MB IDLE RAM</p>
+          <p class="hero-greet">Hamza Baybars Boyraz (Hazeyn0644)</p>
+          <h1>Kagura<span>Linux</span></h1>
+          <p class="hero-desc" data-tr>
+            1990&rsquo;ların Windows 95/Y2K masaüstü ruhunu modern Debian 13 kararlılığıyla birleştiren hafif Linux dağıtımı. Core 2 Duo&rsquo;dan yeni UEFI sistemlere kadar sıfır göz yoran efekt, hızlı APT güncellemeleri ve tarayıcıda canlı önizleme.
+          </p>
+          <p class="hero-desc" data-en>
+            Lightweight desktop Linux combining classic 1990s Windows 95 &amp; Y2K skeuomorphic charm with modern Debian 13 stability. Tuned from legacy Core 2 Duo BIOS laptops to modern UEFI NVMe hardware.
+          </p>
+          <div class="hero-actions">
+            <a id="hero-download-btn" class="aqua-button cta-primary" href="download.html">
+              <span data-tr>&#128190; İndirme Merkezine Git</span>
+              <span data-en>&#128190; Go to Downloads</span>
+            </a>
+            <a class="cta-secondary" href="demo.html" data-tr>&#128421; Tarayıcıda Masaüstünü Dene</a>
+            <a class="cta-secondary" href="demo.html" data-en>&#128421; Try Desktop in Browser</a>
+            <a class="cta-secondary" href="features.html" data-tr>&#9881; v1.2.1 Yenilikleri</a>
+            <a class="cta-secondary" href="features.html" data-en>&#9881; Explore v1.2.1</a>
+          </div>
         </div>
 
-        <div class="menubar">
-            <div class="menubar-items">
-                <span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>F</u>avorites</span><span><u>H</u>elp</span>
-            </div>
-            <span class="mono menubar-ver">Internet Explorer 5.5 / Y2K Edition</span>
+        <div class="boot-term" aria-label="Live boot terminal preview">
+          <div class="boot-term-head">
+            <span>kagura@osakitasann: ~</span>
+            <span>x86_64</span>
+          </div>
+          <div id="hero-boot-term" class="boot-term-body"></div>
         </div>
+      </div>
+    </section>
 
-        <div class="toolbar">
-            <div class="nav-arrows" aria-hidden="true">
-                <span class="aqua-button arrow-btn">←</span>
-                <span class="aqua-button arrow-btn muted">→</span>
-            </div>
-            <span class="address-label">Address</span>
-            <div class="address-bar">
-                <span style="color:#1d4ed8;" aria-hidden="true">◉</span>
-                <span class="mono">https://hazeyn0644.github.io/KaguraLinux/</span>
-            </div>
-            <a href="#indir" class="aqua-button go-btn">Go</a>
-            <div class="lang-switch" role="group" aria-label="Language switch">
-                <button type="button" id="btn-tr" class="aqua-button lang-btn active" onclick="setLang('tr')">TR</button>
-                <button type="button" id="btn-en" class="aqua-button lang-btn" onclick="setLang('en')">EN</button>
-            </div>
+    <section class="stats-strip" aria-label="Live statistics">
+      <div class="stat-card">
+        <div class="stat-head">
+          <span data-tr>Ziyaret Sayacı</span><span data-en>Portal Hits</span>
+          <span>1999 WEB</span>
         </div>
-
-        <div class="subnav">
-            <a href="#" class="brand-link">KaguraLinux <span class="mono brand-sub">懐かしい Linux</span></a>
-            <nav aria-label="Ana menü" class="nav-links">
-                <a href="#indir"><span data-tr>[ indir ]</span><span data-en>[ download ]</span></a>
-                <a href="#ozellikler"><span data-tr>[ özellikler ]</span><span data-en>[ features ]</span></a>
-                <a href="#ekran-goruntuleri"><span data-tr>[ ekran görüntüleri ]</span><span data-en>[ screenshots ]</span></a>
-                <a href="#gereksinimler"><span data-tr>[ gereksinimler ]</span><span data-en>[ specs ]</span></a>
-                <a href="#apt-depo"><span data-tr>[ apt depo ]</span><span data-en>[ apt repo ]</span></a>
-                <a href="#topluluk"><span data-tr>[ topluluk ]</span><span data-en>[ community ]</span></a>
-                <a href="kagusearch/">[ kagusearch ]</a>
-                <a href="#hakkinda"><span data-tr>[ hakkında ]</span><span data-en>[ about ]</span></a>
-            </nav>
+        <div id="stat-visits" class="led-counter">000000</div>
+        <div class="stat-note" data-tr>Canlı Abacus sayacı</div>
+        <div class="stat-note" data-en>Live Abacus counter</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">
+          <span data-tr>Toplam ISO İndirme</span><span data-en>Total ISO Downloads</span>
+          <span>GITHUB</span>
         </div>
-
-        <div class="content-body">
-            <section class="hero">
-                <div class="screen-lines"></div>
-                <div class="pixel-grid"></div>
-                <div class="hero-inner">
-                    <div>
-                        <p class="mono hero-kicker">debian 13 (trixie) / amd64 + i386 multiarch</p>
-                        <p class="mono hero-greet">ようこそ — yōkoso / <span data-tr>hoş geldiniz</span><span data-en>welcome</span></p>
-                        <h1>KaguraLinux<span>_</span></h1>
-                        <p class="hero-desc" data-tr>
-                            Debian tabanlı; Windows 95/2000 nostaljisini Y2K ve anime estetiğiyle buluşturan,
-                            Core 2 Duo’dan en yeni donanımlara kadar düşük kaynak tüketimiyle çalışan Linux dağıtımı.
-                        </p>
-                        <p class="hero-desc" data-en>
-                            A Debian-based Linux distribution blending Windows 95/2000 nostalgia with Y2K and anime aesthetics —
-                            engineered to run fast from Core 2 Duo PCs to modern hardware.
-                        </p>
-                        <div class="hero-actions">
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
-                                <span data-tr>ISO İndir (v1.2.1 Osakitasann) ▸</span>
-                                <span data-en>Download ISO (v1.2.1 Osakitasann) ▸</span>
-                            </a>
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener" class="cta-secondary">
-                                <span data-tr>GitHub Kaynak Kodu</span>
-                                <span data-en>GitHub Source Code</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="orb-box" aria-hidden="true">
-                        <div class="orb-tag-tl mono">KAGURALINUX<br>OSAKITASANN 1.2.1<br>起動中...</div>
-                        <img src="assets/logo.png" alt="KaguraLinux Logo" style="width:152px;height:152px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(89,185,239,.65));">
-                        <span class="orb-tag-br mono">夜のネット / Y2K</span>
-                        <span class="star-1">✦</span>
-                        <span class="star-2">✧</span>
-                    </div>
-                </div>
-                <div class="hero-bar mono">
-                    <span>Xfce + Chicago95 / zram + earlyoom / Hybrid BIOS &amp; UEFI</span>
-                    <span>懐かしい画面、新しい自由。</span>
-                </div>
-            </section>
-
-            <section class="stats-strip" aria-label="Site İstatistikleri">
-                <div class="stat-tile">
-                    <div class="stat-meta">
-                        <p class="stat-title"><span data-tr>Toplam Ziyaretçi</span><span data-en>Total Visitors</span></p>
-                        <p class="stat-sub mono"><span data-tr>Web 1.0 Sayaç</span><span data-en>Web 1.0 Hit Counter</span></p>
-                    </div>
-                    <span id="stat-visits" class="led-counter">------</span>
-                </div>
-                <div class="stat-tile">
-                    <div class="stat-meta">
-                        <p class="stat-title"><span data-tr>ISO İndirme</span><span data-en>ISO Downloads</span></p>
-                        <p class="stat-sub mono"><span data-tr>Tüm Sürümler (GitHub)</span><span data-en>All Releases (GitHub)</span></p>
-                    </div>
-                    <span id="stat-downloads" class="led-counter">------</span>
-                </div>
-                <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener" class="stat-tile">
-                    <div class="stat-meta">
-                        <p class="stat-title"><span data-tr>GitHub Yıldız</span><span data-en>GitHub Stars</span></p>
-                        <p class="stat-sub mono">Hazeyn0644/KaguraLinux</p>
-                    </div>
-                    <span id="stat-stars" class="led-counter">------</span>
-                </a>
-                <div class="stat-tile">
-                    <div class="stat-meta">
-                        <p class="stat-title"><span data-tr>Aktif Kurulum</span><span data-en>Active Installs</span></p>
-                        <p class="stat-sub mono"><span data-tr>İsteğe Bağlı Opt-In</span><span data-en>Opt-In Systems</span></p>
-                    </div>
-                    <span id="stat-active" class="led-counter">------</span>
-                </div>
-            </section>
-
-            <section id="ozellikler" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">PROJECT / 概要と特徴</p>
-                        <h2 class="section-title" data-tr>KaguraLinux neler sunuyor?</h2>
-                        <h2 class="section-title" data-en>What makes KaguraLinux special?</h2>
-                    </div>
-                    <span class="mono section-tag">v1.2.1 osakitasann</span>
-                </div>
-
-                <div class="grid-3">
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>01 — masaüstü estetiği</span><span data-en>01 — desktop aesthetic</span>
-                            <span class="mono">UI</span>
-                        </div>
-                        <div class="card-art art-crt">
-                            <div class="crt-frame mono">KAGURA<br>DESKTOP_<div class="crt-stand"></div></div>
-                        </div>
-                        <div class="card-body">
-                            <p class="mono card-meta">chicago95 · xfce4 · non-composited</p>
-                            <h3 data-tr>90’lar Windows &amp; Y2K arayüzü</h3>
-                            <h3 data-en>90s Windows &amp; Y2K interface</h3>
-                            <p class="desc" data-tr>Chicago95 tabanlı tek alt görev çubuğu, klasik pencere kenarlıkları, yerleşik Sistem Özellikleri ve Pardus tarzı Hoş Geldiniz sihirbazı.</p>
-                            <p class="desc" data-en>Chicago95 single bottom taskbar, classic 3D borders, built-in System Properties dialog, and a 90s-styled Welcome Wizard.</p>
-                            <p class="mono card-foot">XFCE + CHICAGO95 ▸</p>
-                        </div>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>02 — hafiflik &amp; anime ruhu</span><span data-en>02 — speed &amp; anime spirit</span>
-                            <span class="mono">PERF</span>
-                        </div>
-                        <div class="card-art art-anime">
-                            <div class="screen-lines"></div>
-                            <div class="skyline"></div>
-                            <span class="rec-label mono">REC ● &lt;450 MB RAM</span>
-                            <span class="moon-char">月</span>
-                            <span class="tokyo-label mono">OSAKITASANN / 1999</span>
-                        </div>
-                        <div class="card-body">
-                            <p class="mono card-meta">zram · earlyoom · azumanga</p>
-                            <h3 data-tr>Core 2 Duo dostu performans</h3>
-                            <h3 data-en>Core 2 Duo friendly performance</h3>
-                            <p class="desc" data-tr>Ağır OpenGL efektleri kapalıdır. <code>zram-tools</code> (zstd) ve <code>earlyoom</code> sayesinde 2 GB RAM’li eski sistemlerde bile akıcı çalışır.</p>
-                            <p class="desc" data-en>Heavy OpenGL compositing is disabled by default. With <code>zram-tools</code> (zstd) and <code>earlyoom</code>, even 2 GB Core 2 Duo PCs stay responsive.</p>
-                            <p class="mono card-foot">IDLE &lt; 450 MB RAM ▸</p>
-                        </div>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>03 — uyumluluk &amp; apt</span><span data-en>03 — compatibility &amp; apt</span>
-                            <span class="mono">OS</span>
-                        </div>
-                        <div class="card-art art-term">
-                            <div class="mini-win">
-                                <div class="mini-dots"><i style="background:#7aa6c1"></i><i style="background:#aac0cf"></i><i style="background:#d1dce4"></i></div>
-                                <p class="mono mini-term-txt">&gt; debian trixie<br>&gt; i386 multiarch<br>&gt; apt full-upgrade<span style="color:#1678ac">_</span></p>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <p class="mono card-meta">debian 13 · i386 · hybrid boot</p>
-                            <h3 data-tr>Eski ve yeni donanıma tam destek</h3>
-                            <h3 data-en>Legacy &amp; modern hardware ready</h3>
-                            <p class="desc" data-tr>Linux 6.12 LTS çekirdeği, <code>non-free-firmware</code>, Legacy BIOS + UEFI hibrit açılış ve 32-bit <code>i386</code> uyumluluğu kutudan çıktığı gibi hazır.</p>
-                            <p class="desc" data-en>Linux 6.12 LTS kernel, <code>non-free-firmware</code>, Hybrid BIOS + UEFI boot, and 32-bit <code>i386</code> multiarch pre-enabled out of the box.</p>
-                            <p class="mono card-foot">DEBIAN + KAGURA APT ▸</p>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <section id="ekran-goruntuleri" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">SCREENSHOTS / スクリーンショット</p>
-                        <h2 class="section-title" data-tr>Ekran Görüntüleri (v1.2.1 Osakitasann)</h2>
-                        <h2 class="section-title" data-en>Screenshots (v1.2.1 Osakitasann)</h2>
-                    </div>
-                    <span class="mono section-tag">xfce4 · chicago95 · win95 cursors</span>
-                </div>
-
-                <div class="grid-2">
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>01 — masaüstü &amp; başlat menüsü</span><span data-en>01 — desktop &amp; start menu</span>
-                            <span class="mono">DESKTOP</span>
-                        </div>
-                        <a href="assets/screenshots/desktop-start.jpg" target="_blank" rel="noopener">
-                            <img src="assets/screenshots/desktop-start.jpg" alt="KaguraLinux 1.2.1 Masaüstü ve Başlat Menüsü" class="shot-img" loading="lazy">
-                        </a>
-                        <div class="card-body">
-                            <p class="desc" data-tr>Bulutlar duvar kağıdı, dikey KaguraLinux şeritli Başlat menüsü ve klasik animasyonlu Windows 95 imleci.</p>
-                            <p class="desc" data-en>Clouds wallpaper, vertical KaguraLinux-branded Start menu sidebar, and classic animated Windows 95 cursor.</p>
-                        </div>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>02 — denetim masası &amp; güncelleme</span><span data-en>02 — control panel &amp; updater</span>
-                            <span class="mono">TOOLS</span>
-                        </div>
-                        <a href="assets/screenshots/control-updater.jpg" target="_blank" rel="noopener">
-                            <img src="assets/screenshots/control-updater.jpg" alt="KaguraLinux Denetim Masası ve Güncelleme Yöneticisi" class="shot-img" loading="lazy">
-                        </a>
-                        <div class="card-body">
-                            <p class="desc" data-tr>Windows 95 Explorer tarzı simge ızgaralı <code>kagura-control</code> ve Windows 2000 tarzı <code>kagura-updater</code>.</p>
-                            <p class="desc" data-en>Windows 95 Explorer icon-grid Control Panel (<code>kagura-control</code>) and <code>kagura-updater</code>.</p>
-                        </div>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>03 — firefox esr &amp; kagusearch</span><span data-en>03 — firefox esr &amp; kagusearch</span>
-                            <span class="mono">WEB 1.0</span>
-                        </div>
-                        <a href="assets/screenshots/kagusearch.png" target="_blank" rel="noopener">
-                            <img src="assets/screenshots/kagusearch.png" alt="Firefox ESR ve KaguSearch 1999 Portalı" class="shot-img" loading="lazy">
-                        </a>
-                        <div class="card-body">
-                            <p class="desc" data-tr>Klasik Y2K/Firefox arayüzü ve yerleşik 1999 tarzı çevrimdışı Web 1.0 başlangıç portalı <b>KaguSearch</b>.</p>
-                            <p class="desc" data-en>Classic Y2K browser chrome paired with the built-in 1999-inspired Web 1.0 portal <b>KaguSearch</b>.</p>
-                        </div>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-head">
-                            <span data-tr>04 — sistem özellikleri</span><span data-en>04 — system properties</span>
-                            <span class="mono">ABOUT</span>
-                        </div>
-                        <a href="assets/screenshots/system-properties.jpg" target="_blank" rel="noopener">
-                            <img src="assets/screenshots/system-properties.jpg" alt="KaguraLinux 1.2.1 Sistem Özellikleri" class="shot-img" loading="lazy">
-                        </a>
-                        <div class="card-body">
-                            <p class="desc" data-tr><code>kagura-about</code> ile KaguraLinux 1.2.1 (Osakitasann), Linux 6.12 LTS, <code>i386</code> multiarch ve aktif <code>zram</code> özeti.</p>
-                            <p class="desc" data-en>System Properties (<code>kagura-about</code>) showing KaguraLinux 1.2.1 (Osakitasann), Linux 6.12 LTS, <code>i386</code> multiarch, and active <code>zram</code>.</p>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <section id="indir" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">DOWNLOAD / ダウンロード</p>
-                        <h2 class="section-title" data-tr>KaguraLinux 1.2.1 (Osakitasann) İndir</h2>
-                        <h2 class="section-title" data-en>Download KaguraLinux 1.2.1 (Osakitasann)</h2>
-                    </div>
-                    <span class="mono section-tag">amd64 + i386 multiarch</span>
-                </div>
-
-                <div class="grid-2">
-                    <div class="panel-box">
-                        <h3 data-tr>Hibrit Canlı &amp; Kurulum ISO (~1.7 GB)</h3>
-                        <h3 data-en>Full Live &amp; Offline ISO (~1.7 GB)</h3>
-                        <p data-tr>Tek ISO kalıbı hem eski <b>Legacy BIOS</b> hem de modern <b>UEFI</b> bilgisayarları açar. Canlı masaüstünde internet gerekmeden deneyip <b>Calamares</b> ile diske kurabilirsiniz.</p>
-                        <p data-en>One hybrid ISO boots both <b>Legacy BIOS</b> and modern <b>UEFI</b> machines. Try the full desktop live offline and install cleanly with <b>Calamares</b>.</p>
-                        <ul>
-                            <li><b>Sürüm / Release:</b> <code>v1.2.1 (Osakitasann)</code></li>
-                            <li><b>Taban / Base:</b> Debian 13 (Trixie) — Linux 6.12 LTS</li>
-                            <li><b>Diller / Locales:</b> Türkçe (TR-Q) &amp; English (US)</li>
-                            <li><b><span data-tr>Canlı Oturum Girişi:</span><span data-en>Live Session Login:</span></b> <span data-tr>Kullanıcı</span><span data-en>User</span> <code>kagura</code> · <span data-tr>Şifre</span><span data-en>Password</span> <code>live</code></li>
-                        </ul>
-                        <div class="hero-actions" style="margin-top:14px;">
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
-                                <span data-tr>Full ISO İndir (.iso) ▸</span>
-                                <span data-en>Download Full ISO (.iso) ▸</span>
-                            </a>
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso.sha256" class="aqua-button cta-primary">
-                                <span>SHA256</span>
-                            </a>
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                                <span data-tr>Sürüm Notları</span>
-                                <span data-en>Release Notes</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="panel-box">
-                        <h3 data-tr>NetInstall CD Edition (~600 MB, CD-R)</h3>
-                        <h3 data-en>NetInstall CD Edition (~600 MB, CD-R)</h3>
-                        <p data-tr>2 aşamalı Windows 95 tarzı ağ kurulumu: Mavi ekran TUI (TR/EN + Wi-Fi) ardından <b>3 Profil</b> (<i>Lite / Standard / Modern</i>) ve <b>7 İsteğe Bağlı Bileşen</b> ile daima en güncel kurulum.</p>
-                        <p data-en>2-stage Windows 95-style network setup: Blue-screen TUI (TR/EN + Wi-Fi) followed by <b>3 Profiles</b> (<i>Lite / Standard / Modern</i>) and <b>7 Optional Components</b> fetched fresh from Debian + Kagura APT.</p>
-                        <ul>
-                            <li><b>Sürüm / Release:</b> <code>NetInstall v1.0 (Osakitasann)</code></li>
-                            <li><b>Boyut / Size:</b> ~550–650 MB (700 MB CD-R &amp; USB)</li>
-                            <li><b>Profiller / Profiles:</b> Lite (Core 2 Duo), Standard, Modern</li>
-                            <li><b>Önyükleme / Boot:</b> Hybrid Legacy BIOS + UEFI</li>
-                        </ul>
-                        <div class="hero-actions" style="margin-top:14px;">
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/download/netinstall-v1.0/kaguralinux-netinstall-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
-                                <span data-tr>NetInstall İndir (.iso) ▸</span>
-                                <span data-en>Download NetInstall (.iso) ▸</span>
-                            </a>
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/download/netinstall-v1.0/kaguralinux-netinstall-amd64.iso.sha256" class="aqua-button cta-primary">
-                                <span>SHA256</span>
-                            </a>
-                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/tag/netinstall-v1.0" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                                <span data-tr>Sürüm Notları</span>
-                                <span data-en>Release Notes</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel-box" style="margin-top:16px;">
-                    <h3 data-tr>USB / CD Yazdırma &amp; Doğrulama</h3>
-                    <h3 data-en>Flashing to USB / CD &amp; Checksum</h3>
-                    <p data-tr>İndirdiğiniz ISO dosyasını <b>Ventoy</b>, <b>Rufus</b> (DD/ISO modu) veya <b>BalenaEtcher</b> ile USB belleğe (veya NetInstall sürümünü 700 MB CD-R diske) yazdırabilirsiniz. Sanal makinede test etmek için <b>UTM</b> (macOS) veya <b>QEMU / VirtualBox</b> (min. 2 GB RAM) kullanın:</p>
-                    <p data-en>Flash the ISO onto USB using <b>Ventoy</b>, <b>Rufus</b>, or <b>BalenaEtcher</b> (or burn NetInstall to a standard 700 MB CD-R). For VM testing, use <b>UTM</b> (macOS) or <b>QEMU / VirtualBox</b> with at least 2 GB RAM:</p>
-                    <pre class="code-box">sha256sum -c kaguralinux-osakitasann-amd64.iso.sha256</pre>
-                </div>
-            </section>
-
-            <section id="gereksinimler" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">SYSTEM SPECS / 動作環境</p>
-                        <h2 class="section-title" data-tr>Donanım Gereksinimleri</h2>
-                        <h2 class="section-title" data-en>Hardware Requirements</h2>
-                    </div>
-                    <span class="mono section-tag">core 2 duo → modern</span>
-                </div>
-
-                <div class="grid-2">
-                    <div class="panel-box">
-                        <h3 data-tr>Minimum (Eski Donanım)</h3>
-                        <h3 data-en>Minimum (Legacy Hardware)</h3>
-                        <ul>
-                            <li><b>CPU:</b> Intel Core 2 Duo / AMD Athlon 64 X2 (<code>x86_64-v1</code>)</li>
-                            <li><b>RAM:</b> 2 GB (<code>zram</code> zstd sıkıştırmalı takas aktif)</li>
-                            <li><b>Boot:</b> Legacy BIOS (ISOLINUX) veya 32/64-bit UEFI</li>
-                            <li><b>GPU:</b> Intel GMA, Radeon HD, GeForce, VESA / FBDev</li>
-                            <li><b>Disk:</b> 10 GB boş alan</li>
-                        </ul>
-                    </div>
-
-                    <div class="panel-box">
-                        <h3 data-tr>Önerilen (Modern Donanım)</h3>
-                        <h3 data-en>Recommended (Modern Systems)</h3>
-                        <ul>
-                            <li><b>CPU:</b> Çift / Dört çekirdekli 64-bit işlemci</li>
-                            <li><b>RAM:</b> 4 GB ve üzeri</li>
-                            <li><b>Boot &amp; Disk:</b> UEFI + 20 GB NVMe / SATA SSD</li>
-                            <li><b>Ağ &amp; Sürücüler:</b> Wi-Fi 6/6E+ (<code>firmware-iwlwifi</code>, <code>firmware-realtek</code> dahil)</li>
-                            <li><b>Ses &amp; Medya:</b> PipeWire + Audacious + Firefox ESR</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <section id="apt-depo" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">OFFICIAL APT REPO / パッケージ管理</p>
-                        <h2 class="section-title" data-tr>Resmi APT Deposu &amp; Yerleşik Araçlar</h2>
-                        <h2 class="section-title" data-en>Official APT Repo &amp; Built-in Apps</h2>
-                    </div>
-                    <span class="mono section-tag">gpg signed</span>
-                </div>
-
-                <div class="panel-box">
-                    <p data-tr>KaguraLinux, Debian resmi depolarına ek olarak GPG imzalı kendi resmi APT deposuyla (<code>osakitasann</code>) birlikte gelir. Kullanıcılar <b>Synaptic Paket Yöneticisi</b> üzerinden veya terminalden tek komutla tüm sistem ve KaguraLinux güncellemelerini alabilir:</p>
-                    <p data-en>Alongside Debian’s official mirrors, KaguraLinux ships pre-configured with its own GPG-signed APT repository (<code>osakitasann</code>). Update everything seamlessly via <b>Synaptic</b> or:</p>
-                    <pre class="code-box">sudo apt-get update &amp;&amp; sudo apt-get full-upgrade</pre>
-                    <ul>
-                        <li><b>kagura-welcome:</b> <span data-tr>Pardus tarzı başlangıç, kişiselleştirme ve Synaptic sihirbazı</span><span data-en>Pardus-style onboarding, customization, and Synaptic launcher</span></li>
-                        <li><b>kagura-about:</b> <span data-tr>Windows 2000 tarzı Sistem Özellikleri ve donanım özeti</span><span data-en>Windows 2000-style System Properties &amp; hardware dialog</span></li>
-                        <li><b>kagura-updater:</b> <span data-tr>Windows 2000 tarzı tek tıkla grafik güncelleme yöneticisi</span><span data-en>Windows 2000-style one-click graphical Update Manager</span></li>
-                        <li><b>kagura-control:</b> <span data-tr>90'lar Denetim Masası (duvar kağıdı, ses, klavye, zram/compositor)</span><span data-en>90s Control Panel (wallpapers, sounds, keyboard, zram/compositor)</span></li>
-                        <li><b>kagura-sounds:</b> <span data-tr>Telifsiz 90'lar açılış, kapanış ve sistem bildirim sesleri</span><span data-en>Royalty-free 90s startup, shutdown, and notification chimes</span></li>
-                        <li><b>kagura-store:</b> <span data-tr>90'lar tarzı küratörlü Uygulama Merkezi &amp; tek tık Flatpak/Flathub kurulumu</span><span data-en>90s-styled curated Software Center with one-click Flatpak/Flathub setup</span></li>
-                        <li><b>kagura-classic-apps:</b> <span data-tr>Klasik Win95 tarzı KaguraMines (Mayın Tarlası) ve KaguraPaint</span><span data-en>Classic Win95-style KaguraMines and KaguraPaint mini applications</span></li>
-                        <li><b>kagura-profile-*:</b> <span data-tr>Donanıma göre <code>lite</code>, <code>standard</code> ve <code>modern</code> meta-paket profilleri</span><span data-en>Hardware-tailored <code>lite</code>, <code>standard</code>, and <code>modern</code> profile metapackages</span></li>
-                        <li><b>kaguralinux-base &amp; kaguralinux-keyring:</b> <span data-tr>Formatsız sürüm yükseltmesi ve GPG depo güvenliği</span><span data-en>Seamless in-place upgrades and official GPG archive trust</span></li>
-                        <li><b>APT URL:</b> <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener" style="text-decoration:underline;color:#174a91;">https://hazeyn0644.github.io/kaguralinux-apt/</a></li>
-                    </ul>
-                </div>
-            </section>
-
-            <section id="topluluk" class="section">
-                <div class="section-head">
-                    <div>
-                        <p class="mono section-kicker">COMMUNITY BBS / 掲示板・サポート</p>
-                        <h2 class="section-title" data-tr>Topluluk, Soru-Cevap &amp; Geri Bildirim</h2>
-                        <h2 class="section-title" data-en>Community Q&amp;A, Bugs &amp; Feedback</h2>
-                    </div>
-                    <span class="mono section-tag">github discussions</span>
-                </div>
-
-                <div class="panel-box">
-                    <p data-tr>Soru sormak, yeni özellik önermek, hata bildirmek veya KaguraLinux’u denediğiniz bilgisayarın test sonucunu paylaşmak için aşağıdaki resmi kanalları kullanabilirsiniz:</p>
-                    <p data-en>Use our official community channels below to ask questions, suggest ideas, report bugs, or share hardware test results:</p>
-
-                    <div class="hero-actions" style="margin-top:12px;">
-                        <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span data-tr>💬 Soru Sor / Forum (Discussions) ▸</span>
-                            <span data-en>💬 Ask Q&amp;A / Forum (Discussions) ▸</span>
-                        </a>
-                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=feature_request.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span data-tr>💡 Özellik Öner</span>
-                            <span data-en>💡 Suggest Idea</span>
-                        </a>
-                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=bug_report.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span data-tr>🐛 Hata Bildir</span>
-                            <span data-en>🐛 Report Bug</span>
-                        </a>
-                        <a href="https://github.com/Hazeyn0644/KaguraLinux/issues/new?template=hardware_report.yml" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span data-tr>🖥️ Donanım Raporu</span>
-                            <span data-en>🖥️ Hardware Report</span>
-                        </a>
-                        <a href="https://www.reddit.com/r/KaguraLinux/" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span>Reddit (r/KaguraLinux)</span>
-                        </a>
-                        <a href="https://www.instagram.com/kaguralinux/" target="_blank" rel="noopener" class="aqua-button cta-primary">
-                            <span>Instagram (@kaguralinux)</span>
-                        </a>
-                    </div>
-
-                    <table class="bbs-table" aria-label="Son Topluluk Başlıkları">
-                        <thead>
-                            <tr>
-                                <th><span data-tr>Son Başlıklar</span><span data-en>Recent Topics</span></th>
-                                <th><span data-tr>Kategori</span><span data-en>Category</span></th>
-                                <th><span data-tr>Yazar</span><span data-en>Author</span></th>
-                            </tr>
-                        </thead>
-                        <tbody id="bbs-body">
-                            <tr>
-                                <td colspan="3" class="mono">
-                                    <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">
-                                        github.com/Hazeyn0644/KaguraLinux/discussions ▸
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section id="hakkinda" class="section">
-                <div class="about-banner">
-                    <div>
-                        <p class="mono section-kicker">ABOUT / DEVELOPER</p>
-                        <h3 style="margin:2px 0 8px;color:#243d56;" data-tr>KaguraLinux hakkında</h3>
-                        <h3 style="margin:2px 0 8px;color:#243d56;" data-en>About KaguraLinux</h3>
-                        <p style="margin:0;max-width:680px;font-size:12px;line-height:1.6;color:#52687b;" data-tr>
-                            Adını <i>Azumanga Daioh</i>’daki Kagura karakterinden alan KaguraLinux;
-                            <b>Hamza Baybars Boyraz (<code>Hazeyn0644</code>)</b> tarafından geliştirilen özgür ve açık kaynaklı (GPL-3.0) bir Debian tabanlı Linux dağıtımıdır.
-                        </p>
-                        <p style="margin:0;max-width:680px;font-size:12px;line-height:1.6;color:#52687b;" data-en>
-                            Named after Kagura from <i>Azumanga Daioh</i>, KaguraLinux is an open-source (GPL-3.0) Debian-based Linux distribution
-                            created and maintained by <b>Hamza Baybars Boyraz (<code>Hazeyn0644</code>)</b>.
-                        </p>
-                    </div>
-                    <img src="assets/badge.png" alt="KaguraLinux" width="58" height="58" style="image-rendering:pixelated;filter:drop-shadow(1px 2px 3px rgba(20,46,74,.25));">
-                </div>
-            </section>
+        <div id="stat-downloads" class="led-counter amber">00000</div>
+        <div class="stat-note" data-tr>Tüm sürümler toplamı</div>
+        <div class="stat-note" data-en>Across published releases</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">
+          <span data-tr>Aktif Kurulumlar</span><span data-en>Active Installs</span>
+          <span>TELEMETRY-FREE</span>
         </div>
+        <div id="stat-active" class="led-counter">00000</div>
+        <div class="stat-note" data-tr>Anonim günlük ping</div>
+        <div class="stat-note" data-en>Opt-in anonymous ping</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">
+          <span data-tr>GitHub Yıldız</span><span data-en>GitHub Stars</span>
+          <span>REPO</span>
+        </div>
+        <div id="stat-stars" class="led-counter amber">0000</div>
+        <div class="stat-note">Hazeyn0644/KaguraLinux</div>
+      </div>
+    </section>
 
-        <footer class="taskbar">
-            <div class="taskbar-left">
-                <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener" class="start-link">
-                    <span style="color:#2877a8;" aria-hidden="true">▸</span> GitHub
-                </a>
-                <a href="https://github.com/Hazeyn0644/KaguraLinux/releases" target="_blank" rel="noopener" class="start-link">
-                    Releases
-                </a>
-                <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener" class="start-link">
-                    APT Repo
-                </a>
-                <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" class="start-link">
-                    Forum
-                </a>
-                <a href="kagusearch/" class="start-link">
-                    KaguSearch
-                </a>
-                <a href="https://www.reddit.com/r/KaguraLinux/" target="_blank" rel="noopener" class="start-link">
-                    Reddit
-                </a>
-                <a href="https://www.instagram.com/kaguralinux/" target="_blank" rel="noopener" class="start-link">
-                    Instagram
-                </a>
-                <a href="https://github.com/Hazeyn0644/KaguraLinux/issues" target="_blank" rel="noopener" class="start-link">
-                    <span data-tr>Destek / Issues</span><span data-en>Support / Issues</span>
-                </a>
-            </div>
-            <div class="taskbar-tray mono">
-                <span>Hamza Baybars Boyraz (Hazeyn0644)</span>
-                <span id="clock">--:--</span>
-            </div>
-        </footer>
-    </main>
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>Neden Ayrı Sayfalar ve Neler Yeni?</h2>
+        <h2 data-en>Spotlight: v1.2.1 &amp; Modular Portal</h2>
+        <p data-tr>Her özelliği kendi bölümünde keşfedin veya masaüstünü doğrudan tarayıcıda deneyimleyin.</p>
+        <p data-en>Explore every subsystem in dedicated pages or boot the interactive desktop simulation.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <span class="card-tag">v1.2.1</span>
+          <h3 data-tr>61+ Uygulamalı Kagura Store</h3>
+          <h3 data-en>Kagura Store (61+ Apps)</h3>
+          <p data-tr>APT + Flatpak/Flathub desteği, 7 kategori ve canlı `apt-cache` + `flatpak search` entegrasyonu ile 28&rsquo;den 61 kürasyonlu uygulamaya çıktı.</p>
+          <p data-en>Expanded from 28 to 61 curated apps across 7 categories, plus live `apt-cache` and Flathub search integration.</p>
+          <a class="aqua-button tool-mini" href="features.html" data-tr>Özellikleri Gör &rarr;</a>
+          <a class="aqua-button tool-mini" href="features.html" data-en>View Features &rarr;</a>
+        </article>
+        <article class="card">
+          <span class="card-tag green">CD-R &lt; 700 MB</span>
+          <h3 data-tr>Akıllı Kurulum &amp; NetInstall</h3>
+          <h3 data-en>Profile Wizard &amp; NetInstall</h3>
+          <p data-tr>Core 2 Duo Lite (2 GB), Standard (Önerilen) ve Modern profillerinden hangisinin size uyduğunu sihirbazla seçin.</p>
+          <p data-en>Choose between Core 2 Duo Lite (2 GB), Standard (Recommended), or Modern profiles with the interactive Hardware Wizard.</p>
+          <a class="aqua-button tool-mini" href="download.html" data-tr>İndir &amp; Sihirbaz &rarr;</a>
+          <a class="aqua-button tool-mini" href="download.html" data-en>Download &amp; Wizard &rarr;</a>
+        </article>
+        <article class="card">
+          <span class="card-tag amber">INTERACTIVE</span>
+          <h3 data-tr>Win95 Canlı Masaüstü Demosu</h3>
+          <h3 data-en>Playable Win95 Web Desktop</h3>
+          <p data-tr>ISO indirmeden önce tarayıcıda Başlat menüsünü açın, 9x9 KaguraMines oynayın ve terminalde `fastfetch` çalıştırın!</p>
+          <p data-en>Open the Start Menu, play 9x9 KaguraMines, switch wallpapers, and run terminal commands right inside your browser!</p>
+          <a class="aqua-button tool-mini" href="demo.html" data-tr>Demoyu Başlat &rarr;</a>
+          <a class="aqua-button tool-mini" href="demo.html" data-en>Launch Demo &rarr;</a>
+        </article>
+      </div>
+    </section>
 
-    <script>
-        function setLang(lang) {
-            var chosen = (lang === 'en') ? 'en' : 'tr';
-            document.documentElement.setAttribute('data-lang', chosen);
-            document.documentElement.setAttribute('lang', chosen);
-            document.getElementById('btn-tr').classList.toggle('active', chosen === 'tr');
-            document.getElementById('btn-en').classList.toggle('active', chosen === 'en');
-            try { localStorage.setItem('kagura_lang', chosen); } catch (e) {}
-        }
-        (function () {
-            var saved = null;
-            try { saved = localStorage.getItem('kagura_lang'); } catch (e) {}
-            if (!saved) {
-                saved = (navigator.language || '').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en';
-            }
-            setLang(saved);
-            function tick() {
-                var d = new Date();
-                var hh = String(d.getHours()).padStart(2, '0');
-                var mm = String(d.getMinutes()).padStart(2, '0');
-                document.getElementById('clock').textContent = hh + ':' + mm;
-            }
-            tick();
-            setInterval(tick, 15000);
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>Ekran Görüntüleri (Büyütmek için tıklayın)</h2>
+        <h2 data-en>Desktop Screenshots (Click to zoom)</h2>
+        <p data-tr>KaguraLinux 1.2.x &amp; UTM VM doğrulama kareleri</p>
+        <p data-en>Captured from live KaguraLinux 1.2.x VM verification runs</p>
+      </div>
+      <div class="shots-grid">
+        <div class="shot-card" data-full="assets/screenshots/desktop-start.jpg" tabindex="0">
+          <img src="assets/screenshots/desktop-start.jpg" alt="KaguraLinux Start Menu and Chicago95">
+          <div class="shot-cap" data-tr>KaguraLinux Başlat Menüsü &amp; Dik Şerit (320px)</div>
+          <div class="shot-cap" data-en>KaguraLinux Start Menu &amp; Vertical Banner (320px)</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/control-updater.jpg" tabindex="0">
+          <img src="assets/screenshots/control-updater.jpg" alt="Kagura Control & Updater">
+          <div class="shot-cap" data-tr>Denetim Merkezi &amp; Güncelleme Yöneticisi</div>
+          <div class="shot-cap" data-en>Kagura Control Center &amp; Package Updater</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/kagusearch.png" tabindex="0">
+          <img src="assets/screenshots/kagusearch.png" alt="KaguSearch Web 1.0 Portal">
+          <div class="shot-cap" data-tr>Firefox ESR + KaguSearch Web 1.0 Portalı</div>
+          <div class="shot-cap" data-en>Firefox ESR + Built-in KaguSearch Web 1.0 Portal</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/system-properties.jpg" tabindex="0">
+          <img src="assets/screenshots/system-properties.jpg" alt="Kagura About System Properties">
+          <div class="shot-cap" data-tr>Sistem Özellikleri &amp; Bilgisayarım Diyaloğu</div>
+          <div class="shot-cap" data-en>System Properties &amp; Hardware Identity Dialog</div>
+        </div>
+      </div>
+    </section>
 
-            function formatLed(n) {
-                var num = Math.max(0, Math.floor(Number(n) || 0));
-                return String(num).padStart(6, '0');
-            }
-            function renderStat(id, value) {
-                var el = document.getElementById(id);
-                if (el && value !== null && value !== undefined && !isNaN(Number(value))) {
-                    el.textContent = formatLed(value);
-                }
-            }
+    <section class="section reveal">
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-tr>Geliştirici Notu &amp; Sunum Kitapçığı</h3>
+          <h3 data-en>About the Creator</h3>
+          <p data-tr>
+            <strong>KaguraLinux</strong>, Türkiye&rsquo;de <strong>Hamza Baybars Boyraz (Hazeyn0644)</strong> tarafından geliştirilmektedir. Amaç; eski Core 2 Duo bilgisayarları çöpe atmaktan kurtarırken Y2K dönemi yazılımların sıcak ve net kullanılabilirliğini korumaktır.
+          </p>
+          <p data-en>
+            <strong>KaguraLinux</strong> is created and maintained in Turkey by <strong>Hamza Baybars Boyraz (Hazeyn0644)</strong>, keeping legacy Core 2 Duo systems fast and daily-usable with honest 90s desktop ergonomics.
+          </p>
+          <a class="aqua-button tool-mini" href="community.html" data-tr>Topluluk &amp; Hikaye &rarr;</a>
+          <a class="aqua-button tool-mini" href="community.html" data-en>Community &amp; Story &rarr;</a>
+        </div>
+        <div class="card">
+          <h3 data-tr>Klasik Web 1.0 Araçları</h3>
+          <h3 data-en>Web 1.0 Portal &amp; Release Feed</h3>
+          <p data-tr>KaguraLinux ile birlikte gelen <a href="kagusearch/index.html" style="color:var(--link);text-decoration:underline">KaguSearch</a> başlangıç portalını açabilir veya son sürüm zaman çizelgesini inceleyebilirsiniz.</p>
+          <p data-en>Open the built-in <a href="kagusearch/index.html" style="color:var(--link);text-decoration:underline">KaguSearch</a> start portal or inspect the complete version history &amp; roadmap.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="aqua-button tool-mini" href="releases.html" data-tr>Sürüm Zaman Çizelgesi &rarr;</a>
+            <a class="aqua-button tool-mini" href="releases.html" data-en>Release Timeline &rarr;</a>
+            <a class="aqua-button tool-mini" href="kagusearch/index.html">KaguSearch &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
 
-            try {
-                renderStat('stat-visits', localStorage.getItem('kagura_stat_visits'));
-                renderStat('stat-downloads', localStorage.getItem('kagura_stat_downloads'));
-                renderStat('stat-stars', localStorage.getItem('kagura_stat_stars'));
-                renderStat('stat-active', localStorage.getItem('kagura_stat_active'));
-            } catch (e) {}
+  </main>
 
-            var ABACUS_BASE = 'https://abacus.jasoncameron.dev';
-            var NS = 'hazeyn0644-kaguralinux';
-            var visitCounted = false;
-            try { visitCounted = sessionStorage.getItem('kagura_visit_counted_v1') === '1'; } catch (e) {}
-            var visitEndpoint = ABACUS_BASE + (visitCounted ? '/get/' : '/hit/') + NS + '/visits';
-            fetch(visitEndpoint)
-                .then(function (r) {
-                    if (r.status === 404 && visitCounted) {
-                        return fetch(ABACUS_BASE + '/hit/' + NS + '/visits');
-                    }
-                    return r;
-                })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (data) {
-                    if (data && typeof data.value === 'number' && data.value >= 0) {
-                        renderStat('stat-visits', data.value);
-                        try {
-                            sessionStorage.setItem('kagura_visit_counted_v1', '1');
-                            localStorage.setItem('kagura_stat_visits', String(data.value));
-                        } catch (e) {}
-                    }
-                })
-                .catch(function () {});
+  <footer class="statusbar">
+    <div>
+      <span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">Discussions</a>
+      <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener">APT Repo</a>
+      <span id="status-clock" class="mono">00:00</span>
+    </div>
+  </footer>
 
-            var currentDownloads = 0;
-            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux/releases?per_page=100')
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (releases) {
-                    if (!Array.isArray(releases)) throw new Error('bad releases');
-                    var total = 0;
-                    releases.forEach(function (rel) {
-                        (rel.assets || []).forEach(function (asset) {
-                            if (asset.name && asset.name.slice(-4) === '.iso') {
-                                total += (asset.download_count || 0);
-                            }
-                        });
-                    });
-                    currentDownloads = total;
-                    renderStat('stat-downloads', total);
-                    try { localStorage.setItem('kagura_stat_downloads', String(total)); } catch (e) {}
-                })
-                .catch(function () {
-                    fetch(ABACUS_BASE + '/get/' + NS + '/iso-clicks')
-                        .then(function (r) { return r.ok ? r.json() : null; })
-                        .then(function (d) {
-                            if (d && typeof d.value === 'number' && d.value >= 0) {
-                                currentDownloads = d.value;
-                                renderStat('stat-downloads', d.value);
-                            }
-                        })
-                        .catch(function () {});
-                });
+</div>
 
-            var isoLinks = document.querySelectorAll('a[data-iso-download]');
-            isoLinks.forEach(function (link) {
-                link.addEventListener('click', function () {
-                    try {
-                        fetch(ABACUS_BASE + '/hit/' + NS + '/iso-clicks', { keepalive: true }).catch(function () {});
-                    } catch (e) {}
-                    if (currentDownloads > 0) {
-                        currentDownloads += 1;
-                        renderStat('stat-downloads', currentDownloads);
-                        try { localStorage.setItem('kagura_stat_downloads', String(currentDownloads)); } catch (e) {}
-                    }
-                });
-            });
+<!-- Lightbox Modal -->
+<div id="kagura-lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lightbox-dialog">
+    <div class="titlebar">
+      <span>KaguraImage Viewer</span>
+      <button id="lb-close" class="win-btn" type="button">X</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lb-img" src="" alt="Screenshot">
+    </div>
+    <div class="lightbox-foot">
+      <span id="lb-cap"></span>
+      <div style="display:flex;gap:6px">
+        <button id="lb-prev" class="aqua-button tool-mini" type="button">&larr; Prev</button>
+        <button id="lb-next" class="aqua-button tool-mini" type="button">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux')
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (repo) {
-                    if (repo && typeof repo.stargazers_count === 'number') {
-                        renderStat('stat-stars', repo.stargazers_count);
-                        try { localStorage.setItem('kagura_stat_stars', String(repo.stargazers_count)); } catch (e) {}
-                    }
-                })
-                .catch(function () {});
-
-            fetch(ABACUS_BASE + '/get/' + NS + '/active-systems')
-                .then(function (r) {
-                    if (r.status === 404) return { value: 0 };
-                    return r.ok ? r.json() : null;
-                })
-                .then(function (data) {
-                    if (data && typeof data.value === 'number' && data.value >= 0) {
-                        renderStat('stat-active', data.value);
-                        try { localStorage.setItem('kagura_stat_active', String(data.value)); } catch (e) {}
-                    }
-                })
-                .catch(function () { renderStat('stat-active', 0); });
-
-            fetch('https://api.github.com/repos/Hazeyn0644/KaguraLinux/discussions?per_page=5')
-                .then(function (r) { return r.ok ? r.json() : []; })
-                .then(function (items) {
-                    if (!Array.isArray(items) || items.length === 0) return;
-                    var tbody = document.getElementById('bbs-body');
-                    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
-                    items.forEach(function (d) {
-                        var tr = document.createElement('tr');
-                        var tdTitle = document.createElement('td');
-                        var a = document.createElement('a');
-                        a.href = d.html_url;
-                        a.target = '_blank';
-                        a.rel = 'noopener';
-                        a.textContent = d.title;
-                        tdTitle.appendChild(a);
-
-                        var tdCat = document.createElement('td');
-                        tdCat.className = 'mono';
-                        tdCat.textContent = (d.category && d.category.name) ? d.category.name : 'Forum';
-
-                        var tdUser = document.createElement('td');
-                        tdUser.className = 'mono';
-                        tdUser.textContent = (d.user && d.user.login) ? '@' + d.user.login : 'user';
-
-                        tr.appendChild(tdTitle);
-                        tr.appendChild(tdCat);
-                        tr.appendChild(tdUser);
-                        tbody.appendChild(tr);
-                    });
-                })
-                .catch(function () {});
-        })();
-    </script>
+<div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
 </body>
 </html>

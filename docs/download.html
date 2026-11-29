@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaguraLinux — Download &amp; Profile Wizard</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="browser-window">
+
+  <header class="titlebar">
+    <div class="title-left">
+      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
+      <span class="title-text">KaguraLinux Download Center — Microsoft Internet Explorer 5.5</span>
+    </div>
+    <div class="win-controls" aria-hidden="true">
+      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Window menu">
+    <div class="menubar-items">
+      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+    </div>
+    <div class="menubar-right">
+      <span class="menubar-ver">Live Asset Verification Enabled • No Broken 404 Links</span>
+    </div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="nav-arrows">
+      <button id="nav-back" class="aqua-button arrow-btn" type="button">&#9664;</button>
+      <button id="nav-fwd" class="aqua-button arrow-btn" type="button">&#9654;</button>
+      <button id="nav-reload" class="aqua-button arrow-btn" type="button">&#8635;</button>
+      <button id="nav-home" class="aqua-button arrow-btn" type="button">&#8962;</button>
+    </div>
+
+    <span class="address-label" data-tr>Adres:</span><span class="address-label" data-en>Address:</span>
+    <form id="addr-form" class="address-form">
+      <div class="address-bar">
+        <span>&#127760;</span>
+        <select id="addr-select" class="address-select" aria-label="Portal address bar">
+          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
+          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
+          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
+          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
+          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
+          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
+          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
+        </select>
+      </div>
+      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
+      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
+    </form>
+
+    <div class="toolbar-controls">
+      <div class="theme-switch">
+        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
+      </div>
+      <button id="btn-crt" class="aqua-button tool-mini" type="button">CRT</button>
+      <button id="btn-sfx" class="aqua-button tool-mini" type="button">&#128263; SFX</button>
+      <div class="lang-switch">
+        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="subnav" aria-label="Primary navigation">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
+      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
+    </div>
+  </nav>
+
+  <main class="content-body">
+    <div id="easter-banner" class="easter-banner">
+      <span>&#9733; OSAKITASANN 1999 MODE ACTIVE &#9733;</span>
+      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+    </div>
+
+    <section class="page-banner">
+      <h1 data-tr>ISO İndirme Merkezi &amp; Donanım Sihirbazı</h1>
+      <h1 data-en>ISO Download Center &amp; Hardware Wizard</h1>
+      <p data-tr>İndirme bağlantıları GitHub Releases API üzerinden canlı doğrulanır: derlemesi henüz tamamlanmamış sürümler için kırık 404 bağlantısı sunulmaz.</p>
+      <p data-en>All download buttons are dynamically verified against the GitHub Releases API so unfinished builds never expose broken 404 ISO links.</p>
+    </section>
+
+    <!-- Hardware Recommender Wizard -->
+    <section class="wizard-box">
+      <div class="section-head" style="margin-bottom:8px">
+        <h2 data-tr>&#129517; Donanım &amp; Profil Öneri Sihirbazı</h2>
+        <h2 data-en>&#129517; Hardware &amp; Profile Recommender Wizard</h2>
+        <p data-tr>Bilgisayarınızın özelliklerini seçin, size en doğru ISO ve profili önerelim.</p>
+        <p data-en>Pick your machine specs below to get the optimal ISO image and desktop profile.</p>
+      </div>
+      <div class="wizard-grid">
+        <div class="wizard-opts">
+          <div class="wizard-group">
+            <label for="wiz-ram" data-tr>Donanım / RAM Düzeyi:</label>
+            <label for="wiz-ram" data-en>Hardware / RAM Tier:</label>
+            <select id="wiz-ram">
+              <option value="2gb">Core 2 Duo / 2 GB RAM (Legacy BIOS)</option>
+              <option value="4gb" selected>4 GB RAM / Laptop (Daily Linux)</option>
+              <option value="8gb">8+ GB RAM / Modern UEFI PC</option>
+            </select>
+          </div>
+          <div class="wizard-group">
+            <label for="wiz-net" data-tr>Kurulum Sırasında İnternet:</label>
+            <label for="wiz-net" data-en>Internet During Install:</label>
+            <select id="wiz-net">
+              <option value="online" selected>Ethernet / Wi-Fi Available</option>
+              <option value="offline">Offline / No Internet</option>
+            </select>
+          </div>
+        </div>
+        <div id="wiz-result" class="wizard-result"></div>
+      </div>
+    </section>
+
+    <!-- Verified ISO Cards -->
+    <section class="section">
+      <div class="grid-2">
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <span class="card-tag">FULL LIVE ISO</span>
+            <span id="full-status-pill" class="status-pill status-building" data-tr>Kontrol Ediliyor...</span>
+          </div>
+          <h3 data-tr>KaguraLinux Tam Kurulum ISO</h3>
+          <h3 data-en>KaguraLinux Full Desktop ISO</h3>
+          <p data-tr>İnternet olmadan doğrudan masaüstüyle açılır ve Calamares sihirbazı ile diske kurulur. Live kullanıcı: <code>kagura</code> / şifre: <code>live</code>.</p>
+          <p data-en>Complete offline Live Desktop + Calamares setup wizard. Ready out of the box with all Y2K customizations. Live login: <code>kagura</code> / <code>live</code>.</p>
+          <p class="mono" style="font-size:11.5px;color:var(--muted)">
+            <strong data-tr>Sürüm:</strong><strong data-en>Version:</strong> <span id="full-version">Checking...</span><br>
+            <strong data-tr>Boyut:</strong><strong data-en>Size:</strong> <span id="full-size">--</span>
+          </p>
+          <p id="full-build-note" style="font-size:11.5px;color:var(--muted)"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <a id="full-dl-btn" class="aqua-button cta-primary btn-disabled" aria-disabled="true">
+              <span data-tr>&#128190; Full ISO İndir</span>
+              <span data-en>&#128190; Download Full ISO</span>
+            </a>
+            <a id="full-sha-btn" class="aqua-button tool-mini btn-disabled" aria-disabled="true">.sha256</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <span class="card-tag green">NETINSTALL ISO (&lt;700 MB CD-R)</span>
+            <span id="net-status-pill" class="status-pill status-building" data-tr>Derleniyor...</span>
+          </div>
+          <h3 data-tr>KaguraLinux Ağ Kurulumu (NetInstall)</h3>
+          <h3 data-en>KaguraLinux NetInstall ISO (CD-R Fit)</h3>
+          <p data-tr>Eski CD sürücülerine sığan (&lt;700 MB) minimal Live ağ kurucu. Lite, Standard veya Modern profilini kurulum sırasında internetten çeker.</p>
+          <p data-en>Compact &lt;700 MB CD-R compatible Live installer that pulls Lite, Standard, or Modern profiles and optional app groups live during setup.</p>
+          <p class="mono" style="font-size:11.5px;color:var(--muted)">
+            <strong data-tr>Sürüm:</strong><strong data-en>Version:</strong> <span id="net-version">netinstall-v1.0</span><br>
+            <strong data-tr>Boyut:</strong><strong data-en>Size:</strong> <span id="net-size">--</span>
+          </p>
+          <p id="net-build-note" style="font-size:11.5px;color:var(--muted)"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <a id="net-dl-btn" class="aqua-button cta-primary btn-disabled" aria-disabled="true">
+              <span data-tr>&#128191; NetInstall ISO İndir</span>
+              <span data-en>&#128191; Download NetInstall ISO</span>
+            </a>
+            <a id="net-sha-btn" class="aqua-button tool-mini btn-disabled" aria-disabled="true">.sha256</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>Doğrulama, USB Yazdırma ve APT Yükseltme Komutları</h2>
+        <h2 data-en>Checksum Verification, USB Flashing &amp; APT Upgrades</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-tr>SHA256 Doğrulama &amp; Linux dd</h3>
+          <h3 data-en>SHA256 Verify &amp; Linux dd Flash</h3>
+          <div class="copy-box"><button class="aqua-button copy-btn" type="button">Copy</button>sha256sum -c kaguralinux-*.iso.sha256
+sudo dd if=kaguralinux-v1.2.1-osakitasann-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</div>
+        </div>
+        <div class="card">
+          <h3 data-tr>Eski Sürümlerden APT ile Tek Tıkla Yükseltme</h3>
+          <h3 data-en>In-Place APT Upgrade (From v1.0+ to v1.2.1)</h3>
+          <div class="copy-box"><button class="aqua-button copy-btn" type="button">Copy</button>sudo apt update
+sudo apt full-upgrade -y</div>
+          <p style="margin-top:8px;font-size:11.5px;color:var(--muted)">APT Repo: <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener" style="color:var(--link);text-decoration:underline">https://hazeyn0644.github.io/kaguralinux-apt/</a></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="statusbar">
+    <div><span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span></div>
+    <div class="footer-links">
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+      <span id="status-clock" class="mono">00:00</span>
+    </div>
+  </footer>
+</div>
+
+<div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

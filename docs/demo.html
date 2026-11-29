@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaguraLinux — Try Interactive Win95 Desktop in Browser</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="browser-window">
+
+  <header class="titlebar">
+    <div class="title-left">
+      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
+      <span class="title-text">KaguraLinux Interactive Desktop Simulator — Osakitasann</span>
+    </div>
+    <div class="win-controls" aria-hidden="true">
+      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Window menu">
+    <div class="menubar-items">
+      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+    </div>
+    <div class="menubar-right">
+      <span class="menubar-ver">Interactive Win95 + Xfce Simulation • Zero Download Required</span>
+    </div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="nav-arrows">
+      <button id="nav-back" class="aqua-button arrow-btn" type="button">&#9664;</button>
+      <button id="nav-fwd" class="aqua-button arrow-btn" type="button">&#9654;</button>
+      <button id="nav-reload" class="aqua-button arrow-btn" type="button">&#8635;</button>
+      <button id="nav-home" class="aqua-button arrow-btn" type="button">&#8962;</button>
+    </div>
+
+    <span class="address-label" data-tr>Adres:</span><span class="address-label" data-en>Address:</span>
+    <form id="addr-form" class="address-form">
+      <div class="address-bar">
+        <span>&#127760;</span>
+        <select id="addr-select" class="address-select" aria-label="Portal address bar">
+          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
+          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
+          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
+          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
+          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
+          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
+          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
+        </select>
+      </div>
+      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
+      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
+    </form>
+
+    <div class="toolbar-controls">
+      <div class="theme-switch">
+        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
+      </div>
+      <button id="btn-crt" class="aqua-button tool-mini" type="button">CRT</button>
+      <button id="btn-sfx" class="aqua-button tool-mini" type="button">&#128263; SFX</button>
+      <div class="lang-switch">
+        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="subnav" aria-label="Primary navigation">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
+      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
+    </div>
+  </nav>
+
+  <main class="content-body">
+    <div id="easter-banner" class="easter-banner">
+      <span>&#9733; OSAKITASANN 1999 MODE ACTIVE &#9733;</span>
+      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+    </div>
+
+    <div class="ticker-strip">
+      <span class="ticker-tag">SIMULATOR</span>
+      <span data-tr>Pencereleri sürükleyin, <strong>Start</strong> menüsünü açın, <strong>KaguraMines</strong> oynayın veya Uçbirimde <code>fastfetch</code> yazın!</span>
+      <span data-en>Drag windows, click <strong>Start</strong>, play <strong>KaguraMines</strong>, change wallpaper in Control Panel, or type <code>fastfetch</code> in Terminal!</span>
+    </div>
+
+    <!-- Simulated KaguraLinux Win95 Desktop -->
+    <div id="demo-desktop" class="demo-viewport">
+
+      <div class="desk-icons">
+        <button class="desk-icon" type="button" data-open-win="win-about">
+          <span class="desk-glyph">PC</span>
+          <span data-tr>Bilgisayarım</span><span data-en>My Computer</span>
+        </button>
+        <button class="desk-icon" type="button" data-open-win="win-term">
+          <span class="desk-glyph">&gt;_</span>
+          <span data-tr>Uçbirim</span><span data-en>Terminal</span>
+        </button>
+        <button class="desk-icon" type="button" data-open-win="win-mines">
+          <span class="desk-glyph">*</span>
+          <span>KaguraMines</span>
+        </button>
+        <button class="desk-icon" type="button" data-open-win="win-control">
+          <span class="desk-glyph">UI</span>
+          <span data-tr>Denetim</span><span data-en>Control</span>
+        </button>
+        <button class="desk-icon" type="button" data-open-win="win-search">
+          <span class="desk-glyph">e</span>
+          <span>KaguSearch</span>
+        </button>
+      </div>
+
+      <div class="desk-brand">
+        <img src="assets/logo.png" alt="KaguraLinux Logo">
+        <span>KaguraLinux 1.2.1</span>
+      </div>
+
+      <!-- Window 1: System Properties (kagura-about) -->
+      <section id="win-about" class="win95-win active" style="left:110px;top:24px;width:360px">
+        <div class="win95-titlebar">
+          <span data-tr>Sistem Özellikleri — kagura-about</span>
+          <span data-en>System Properties — kagura-about</span>
+          <div class="win95-wbtns">
+            <button type="button" data-min-win="win-about">_</button>
+            <button type="button" data-close-win="win-about">X</button>
+          </div>
+        </div>
+        <div class="win95-body">
+          <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+            <img src="assets/logo.png" alt="Logo" style="width:46px;height:46px">
+            <div>
+              <strong>KaguraLinux 1.2.1 (Osakitasann)</strong><br>
+              <span style="font-size:11px">Debian 13 Trixie (amd64 + i386)</span>
+            </div>
+          </div>
+          <div class="win95-panel" style="font-size:11.5px;line-height:1.55">
+            <strong>Creator:</strong> Hamza Baybars Boyraz (Hazeyn0644)<br>
+            <strong>Desktop:</strong> Xfce4 + Chicago95 (non-composited)<br>
+            <strong>Memory:</strong> zram (zstd) + earlyoom (~380 MB idle)<br>
+            <strong>Boot:</strong> Hybrid Legacy BIOS + UEFI GRUB2
+          </div>
+        </div>
+      </section>
+
+      <!-- Window 2: Terminal Emulator -->
+      <section id="win-term" class="win95-win" style="left:210px;top:165px;width:430px">
+        <div class="win95-titlebar">
+          <span>kagura@osakitasann: ~ (Terminal)</span>
+          <div class="win95-wbtns">
+            <button type="button" data-min-win="win-term">_</button>
+            <button type="button" data-close-win="win-term">X</button>
+          </div>
+        </div>
+        <div class="win95-body">
+          <div id="term-output" class="term-sim">KaguraLinux 1.2.1 Osakitasann TTY — type 'help', 'fastfetch', 'uname -a', or 'apt list'
+kagura@osakitasann:~$ fastfetch
+OS: KaguraLinux 1.2.1 (Osakitasann) x86_64
+Host: Virtual Desktop Demo
+Kernel: Linux 6.12 LTS-amd64
+Shell: bash 5.2
+Memory: 382 MiB / 2048 MiB
+</div>
+          <form id="term-form" class="term-input-row">
+            <span class="mono">$</span>
+            <input id="term-input" type="text" placeholder="help / fastfetch / uname -a / whoami / clear" autocomplete="off">
+            <button class="aqua-button tool-mini" type="submit">Run</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Window 3: Playable 9x9 KaguraMines -->
+      <section id="win-mines" class="win95-win hidden" style="left:320px;top:40px;width:270px">
+        <div class="win95-titlebar">
+          <span>KaguraMines (9x9)</span>
+          <div class="win95-wbtns">
+            <button type="button" data-min-win="win-mines">_</button>
+            <button type="button" data-close-win="win-mines">X</button>
+          </div>
+        </div>
+        <div class="win95-body">
+          <div class="mines-top">
+            <span id="mines-count" class="mines-led">010</span>
+            <button id="mines-reset" class="aqua-button tool-mini" type="button">:-)</button>
+            <span id="mines-status" style="font-size:11px;font-weight:700">Ready</span>
+          </div>
+          <div id="mines-grid" class="mines-grid"></div>
+        </div>
+      </section>
+
+      <!-- Window 4: Control Panel (Wallpaper Switcher) -->
+      <section id="win-control" class="win95-win hidden" style="left:160px;top:90px;width:330px">
+        <div class="win95-titlebar">
+          <span data-tr>Kagura Denetim Masası</span>
+          <span data-en>Kagura Control Panel</span>
+          <div class="win95-wbtns">
+            <button type="button" data-min-win="win-control">_</button>
+            <button type="button" data-close-win="win-control">X</button>
+          </div>
+        </div>
+        <div class="win95-body">
+          <p style="margin-top:0;font-weight:700" data-tr>Masaüstü Duvar Kağıdını Değiştir:</p>
+          <p style="margin-top:0;font-weight:700" data-en>Switch Desktop Wallpaper Preset:</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="aqua-button tool-mini" type="button" data-set-wall="clouds">Osakitasann Clouds (Default)</button>
+            <button class="aqua-button tool-mini" type="button" data-set-wall="teal">Classic Windows 95 Teal (#008080)</button>
+            <button class="aqua-button tool-mini" type="button" data-set-wall="navy">Y2K Deep Cobalt Slate</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Window 5: KaguSearch Portal Shortcut -->
+      <section id="win-search" class="win95-win hidden" style="left:240px;top:70px;width:360px">
+        <div class="win95-titlebar">
+          <span>KaguSearch Web 1.0 Portal</span>
+          <div class="win95-wbtns">
+            <button type="button" data-min-win="win-search">_</button>
+            <button type="button" data-close-win="win-search">X</button>
+          </div>
+        </div>
+        <div class="win95-body">
+          <div class="win95-panel" style="text-align:center;padding:14px">
+            <strong style="font-size:16px;color:#000080">KaguSearch 1999 Portal</strong>
+            <p style="font-size:11.5px;margin:8px 0 12px" data-tr>Firefox ESR varsayılan Web 1.0 başlangıç portalını açın.</p>
+            <p style="font-size:11.5px;margin:8px 0 12px" data-en>Open the built-in Firefox ESR Web 1.0 home portal.</p>
+            <a class="aqua-button tool-mini" href="kagusearch/index.html" target="_blank" rel="noopener">Launch KaguSearch &rarr;</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Win95 Start Menu (with vertical KaguraLinux banner) -->
+      <div id="demo-start-menu" class="win95-startmenu" role="menu">
+        <div class="start-sidebar"><span>KaguraLinux</span></div>
+        <div class="start-items">
+          <button class="start-item" type="button" data-open-win="win-term">&gt;_ <span data-tr>Uçbirim Öykünücüsü</span><span data-en>Terminal Emulator</span></button>
+          <button class="start-item" type="button" data-open-win="win-mines">&#128163; KaguraMines (9x9)</button>
+          <button class="start-item" type="button" data-open-win="win-control">&#9881; <span data-tr>Denetim Masası</span><span data-en>Control Panel</span></button>
+          <button class="start-item" type="button" data-open-win="win-about">&#128187; <span data-tr>Sistem Özellikleri</span><span data-en>System Properties</span></button>
+          <button class="start-item" type="button" data-open-win="win-search">&#127760; KaguSearch Portal</button>
+          <div class="start-sep"></div>
+          <a class="start-item" href="download.html">&#128190; <span data-tr>ISO İndir...</span><span data-en>Download ISO...</span></a>
+        </div>
+      </div>
+
+      <!-- Win95 Taskbar -->
+      <div class="win95-taskbar">
+        <button id="demo-start-btn" class="start-btn" type="button">
+          <img src="assets/logo.png" alt="" style="width:15px;height:15px">
+          <span>Start</span>
+        </button>
+        <div id="demo-taskbar-tasks" class="taskbar-tasks"></div>
+        <div class="taskbar-tray">
+          <span>TR/EN</span>
+          <span id="demo-clock" class="mono">12:00</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div><span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span></div>
+    <div class="footer-links">
+      <a href="download.html" data-tr>ISO İndir</a><a href="download.html" data-en>Download ISO</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <span id="status-clock" class="mono">00:00</span>
+    </div>
+  </footer>
+</div>
+
+<div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

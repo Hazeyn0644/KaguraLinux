@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaguraLinux — Features &amp; Architecture (v1.2.1)</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="browser-window">
+
+  <header class="titlebar">
+    <div class="title-left">
+      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
+      <span class="title-text">KaguraLinux Features — Microsoft Internet Explorer 5.5</span>
+    </div>
+    <div class="win-controls" aria-hidden="true">
+      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Window menu">
+    <div class="menubar-items">
+      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+    </div>
+    <div class="menubar-right">
+      <span class="menubar-ver">v1.2.1 Osakitasann • Architecture &amp; Apps</span>
+    </div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="nav-arrows">
+      <button id="nav-back" class="aqua-button arrow-btn" type="button" title="Back">&#9664;</button>
+      <button id="nav-fwd" class="aqua-button arrow-btn" type="button" title="Forward">&#9654;</button>
+      <button id="nav-reload" class="aqua-button arrow-btn" type="button" title="Refresh">&#8635;</button>
+      <button id="nav-home" class="aqua-button arrow-btn" type="button" title="Home">&#8962;</button>
+    </div>
+
+    <span class="address-label" data-tr>Adres:</span><span class="address-label" data-en>Address:</span>
+    <form id="addr-form" class="address-form">
+      <div class="address-bar">
+        <span>&#127760;</span>
+        <select id="addr-select" class="address-select" aria-label="Portal address bar">
+          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
+          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
+          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
+          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
+          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
+          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
+          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
+        </select>
+      </div>
+      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
+      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
+    </form>
+
+    <div class="toolbar-controls">
+      <div class="theme-switch">
+        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
+      </div>
+      <button id="btn-crt" class="aqua-button tool-mini" type="button">CRT</button>
+      <button id="btn-sfx" class="aqua-button tool-mini" type="button">&#128263; SFX</button>
+      <div class="lang-switch">
+        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="subnav" aria-label="Primary navigation">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
+      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
+    </div>
+  </nav>
+
+  <main class="content-body">
+    <div id="easter-banner" class="easter-banner">
+      <span>&#9733; OSAKITASANN 1999 MODE ACTIVE &#9733;</span>
+      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+    </div>
+
+    <section class="page-banner">
+      <h1 data-tr>Özellikler, Araçlar ve Düşük Bellek Mimarisi</h1>
+      <h1 data-en>Features, Custom Tools &amp; Low-RAM Architecture</h1>
+      <p data-tr>KaguraLinux; eski sistemlerde bile akıcı performans sunarken modern günlük işler için eksiksiz yazılım ekosistemi sunar.</p>
+      <p data-en>Engineered to run effortlessly on 2008 Core 2 Duo hardware while shipping modern Debian 13 packages, custom GTK3 tools, and curated Win95/Y2K styling.</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 data-tr>Boşta RAM Tüketimi Karşılaştırması</h2>
+        <h2 data-en>Idle RAM Footprint Comparison</h2>
+        <p data-tr>x86_64 Sanal Makine &amp; Core 2 Duo ölçümleri (zram + earlyoom)</p>
+        <p data-en>Measured on clean boots with non-composited Xfwm4 + zram</p>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+            <span>KaguraLinux Lite Profile (xfwm4 compositing=false)</span><span>~340 MB</span>
+          </div>
+          <div class="ram-bar"><div class="ram-fill" style="width:18%;background:#16a34a">340 MB</div></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+            <span>KaguraLinux Standard (Desktop + Applets)</span><span>~420 MB</span>
+          </div>
+          <div class="ram-bar"><div class="ram-fill" style="width:23%">420 MB</div></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+            <span data-tr>Tipik Modern Masaüstü (GNOME / KDE)</span><span data-en>Typical Modern Desktop (GNOME / KDE)</span><span>~1,350 MB</span>
+          </div>
+          <div class="ram-bar"><div class="ram-fill" style="width:72%;background:#d97706">1.35 GB</div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+            <span>Windows 11 Idle</span><span>~2,900+ MB</span>
+          </div>
+          <div class="ram-bar"><div class="ram-fill" style="width:96%;background:#b91c1c">2.9+ GB</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>v1.2.0 &amp; v1.2.1 ile Eklenen Özel Araçlar</h2>
+        <h2 data-en>Custom KaguraLinux Tool Suite (v1.2.0 – v1.2.1)</h2>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <span class="card-tag">NEW v1.2.1</span>
+          <h3 data-tr>Kagura Uygulama Merkezi (Store)</h3>
+          <h3 data-en>Kagura App Store (61+ Apps)</h3>
+          <p data-tr>Sadece 28 uygulamadan <strong>61 kürasyonlu uygulamaya</strong> (45 APT + 16 Flathub) çıkarıldı. Tek tıkla Flatpak/Flathub kurulumu ve canlı `apt-cache` + `flatpak search` arama motoru içerir.</p>
+          <p data-en>Upgraded from 28 to <strong>61 curated apps</strong> (45 APT + 16 Flathub), plus 1-click Flathub setup and live `apt-cache` + `flatpak search` queries.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag green">CAIRO PIXEL ART</span>
+          <h3 data-tr>KaguraPaint &amp; Kagura Mayın Tarlası</h3>
+          <h3 data-en>KaguraPaint &amp; KaguraMines</h3>
+          <p data-tr>Sistem fontuna bağımlı emoji ikonlar tamamen kaldırıldı! 11 adet elle çizilmiş Cairo vektör/piksel ikon (Kalem, Fırça, Silgi, Kova, Damgalık, Metin...) ve klasik gülen yüzlü Mayın Tarlası.</p>
+          <p data-en>Zero font/emoji fallback bugs: 11 custom Cairo-rendered Win95 toolbar tool icons in Paint plus classic Win95 Minesweeper with Cairo smiley, mines &amp; flags.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag amber">WIN95 SHELL</span>
+          <h3 data-tr>Başlat Menüsü &amp; 32-bit ARGB İmleçler</h3>
+          <h3 data-en>Start Menu &amp; Repaired ARGB Cursors</h3>
+          <p data-tr>Whisker menüde dikey `30x320` piksel <strong>KaguraLinux</strong> şeridi, `kagura-updater`, `kagura-control`, `kagura-about` ve onarılmış 32-bit ARGB animasyonlu Win95 kum saati imleci.</p>
+          <p data-en>Vertical `30x320` <strong>KaguraLinux</strong> Whisker Start banner, native GTK3 Updater &amp; Control Panel, plus crisp 32-bit ARGB animated hourglass cursor.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>Sistem Altyapısı &amp; Çoklu Dil Desteği</h2>
+        <h2 data-en>System Engineering &amp; Bilingual Ready</h2>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3 data-tr>Donanım Uyumluluğu</h3>
+          <h3 data-en>Hardware Compatibility Matrix</h3>
+          <ul>
+            <li data-tr><strong>İşlemci:</strong> Intel Core 2 Duo (`x86_64-v1`) dahil tüm 64-bit x86 işlemciler.</li>
+            <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline `x86_64-v1` (Core 2 Duo / Athlon 64 X2).</li>
+            <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve Wine için `i386` mimarisi hazır gelir.</li>
+            <li data-en><strong>Multiarch:</strong> `i386` pre-enabled out of the box for Wine and legacy software.</li>
+            <li data-tr><strong>Önyükleme:</strong> Hem Legacy BIOS (ISOLINUX) hem UEFI (GRUB2) hibrit ISO desteği.</li>
+            <li data-en><strong>Boot:</strong> Hybrid ISO supporting both Legacy BIOS (ISOLINUX) and modern UEFI (GRUB2).</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3 data-tr>Çift Dilli Masaüstü (TR / EN)</h3>
+          <h3 data-en>Native Turkish &amp; English Bilingual Setup</h3>
+          <ul>
+            <li data-tr>Tüm özel Kagura uygulamaları (`control`, `updater`, `store`, `paint`, `mines`, `about`) anlık TR/EN yerelleştirmeye sahiptir.</li>
+            <li data-en>Every custom Kagura app (`control`, `updater`, `store`, `paint`, `mines`, `about`) supports full Turkish &amp; English UI.</li>
+            <li data-tr>Türkçe Q (`tr`) ve İngilizce (`us`) klavye düzenleri kurulum ve canlı oturumda hazırdır.</li>
+            <li data-en>Pre-configured Turkish Q (`tr`) and US (`us`) keyboard layouts out of the box.</li>
+            <li data-tr>Özgün <strong>GPG imzalı APT deposu</strong> ile tam ISO indirmeden sürüm yükseltme!</li>
+            <li data-en>In-place upgrades through the official <strong>GPG-signed APT repository</strong>!</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="statusbar">
+    <div><span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span></div>
+    <div class="footer-links">
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+      <span id="status-clock" class="mono">00:00</span>
+    </div>
+  </footer>
+</div>
+
+<div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

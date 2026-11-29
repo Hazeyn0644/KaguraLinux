@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaguraLinux — Release Timeline &amp; Roadmap</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="browser-window">
+
+  <header class="titlebar">
+    <div class="title-left">
+      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
+      <span class="title-text">KaguraLinux Release History — Microsoft Internet Explorer 5.5</span>
+    </div>
+    <div class="win-controls" aria-hidden="true">
+      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
+    </div>
+  </header>
+
+  <nav class="menubar" aria-label="Window menu">
+    <div class="menubar-items">
+      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+    </div>
+    <div class="menubar-right">
+      <span class="menubar-ver">Osakitasann Release Log &amp; Roadmap</span>
+    </div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="nav-arrows">
+      <button id="nav-back" class="aqua-button arrow-btn" type="button">&#9664;</button>
+      <button id="nav-fwd" class="aqua-button arrow-btn" type="button">&#9654;</button>
+      <button id="nav-reload" class="aqua-button arrow-btn" type="button">&#8635;</button>
+      <button id="nav-home" class="aqua-button arrow-btn" type="button">&#8962;</button>
+    </div>
+
+    <span class="address-label" data-tr>Adres:</span><span class="address-label" data-en>Address:</span>
+    <form id="addr-form" class="address-form">
+      <div class="address-bar">
+        <span>&#127760;</span>
+        <select id="addr-select" class="address-select" aria-label="Portal address bar">
+          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
+          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
+          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
+          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
+          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
+          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
+          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
+        </select>
+      </div>
+      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
+      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
+    </form>
+
+    <div class="toolbar-controls">
+      <div class="theme-switch">
+        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
+        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
+      </div>
+      <button id="btn-crt" class="aqua-button tool-mini" type="button">CRT</button>
+      <button id="btn-sfx" class="aqua-button tool-mini" type="button">&#128263; SFX</button>
+      <div class="lang-switch">
+        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="subnav" aria-label="Primary navigation">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
+      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
+      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
+      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
+    </div>
+  </nav>
+
+  <main class="content-body">
+    <div id="easter-banner" class="easter-banner">
+      <span>&#9733; OSAKITASANN 1999 MODE ACTIVE &#9733;</span>
+      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+    </div>
+
+    <section class="page-banner">
+      <h1 data-tr>Sürüm Zaman Çizelgesi &amp; Yol Haritası</h1>
+      <h1 data-en>Release Timeline &amp; Roadmap</h1>
+      <p data-tr>İlk v1.0.0 temel sürümünden v1.2.1&rsquo;e kadar tüm adımlar ve gelecek yol haritası.</p>
+      <p data-en>Every milestone from the initial v1.0.0 release through v1.2.1, NetInstall, and future releases.</p>
+    </section>
+
+    <section class="section">
+      <div class="tl-filters">
+        <button class="aqua-button tool-mini tl-filter-btn active" type="button" data-filter="all" data-tr>Tümü</button>
+        <button class="aqua-button tool-mini tl-filter-btn active" type="button" data-filter="all" data-en>All</button>
+        <button class="aqua-button tool-mini tl-filter-btn" type="button" data-filter="desktop" data-tr>Full Masaüstü</button>
+        <button class="aqua-button tool-mini tl-filter-btn" type="button" data-filter="desktop" data-en>Full Desktop</button>
+        <button class="aqua-button tool-mini tl-filter-btn" type="button" data-filter="netinstall">NetInstall</button>
+        <button class="aqua-button tool-mini tl-filter-btn" type="button" data-filter="roadmap" data-tr>Yol Haritası</button>
+        <button class="aqua-button tool-mini tl-filter-btn" type="button" data-filter="roadmap" data-en>Roadmap</button>
+      </div>
+
+      <div class="timeline">
+        <article class="tl-item" data-kind="roadmap">
+          <div class="tl-head">
+            <h3>v1.3.0 / v1.4.0 — <span data-tr>Gelecek Yol Haritası</span><span data-en>Upcoming Roadmap</span></h3>
+            <span class="card-tag amber">PLANNED</span>
+          </div>
+          <p class="tl-meta">KaguraShell Extensions &bull; Automated QA &bull; Expanded Flatpak Bundles</p>
+          <ul>
+            <li data-tr>Klasik Winamp &amp; KaguSearch tarayıcı temalarında daha derin entegrasyon ve tek tıkla yazıcı/tarayıcı kurulum yardımcısı.</li>
+            <li data-en>Deeper classic Winamp/KaguSearch presets, 1-click printer setup assistant, and expanded NetInstall profiles.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="netinstall">
+          <div class="tl-head">
+            <h3>netinstall-v1.0 — CD-R Live NetInstall</h3>
+            <span class="card-tag green">NETINSTALL</span>
+          </div>
+          <p class="tl-meta">&lt;700 MB XZ Compressed &bull; Lite / Standard / Modern Profile Selector</p>
+          <ul>
+            <li data-tr>700 MB CD-R kalıbına sığan XZ sıkıştırmalı ağ kurucu ve tek temiz sürümlü ISO yayını.</li>
+            <li data-en>CD-R (&lt;700 MB) XZ-compressed live network installer with interactive profile chooser and clean single-ISO release artifacts.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="desktop">
+          <div class="tl-head">
+            <h3>v1.2.1 — Osakitasann</h3>
+            <span class="card-tag">LATEST FULL ISO</span>
+          </div>
+          <p class="tl-meta">Kagura Store 61+ Apps &bull; Zero-Emoji Cairo Win95 Icons</p>
+          <ul>
+            <li data-tr><strong>kagura-store</strong> 28 uygulamadan 61 kürasyonlu uygulamaya (45 APT + 16 Flathub) ve canlı `apt-cache`/`flatpak` aramasına yükseltildi.</li>
+            <li data-en>Upgraded <strong>kagura-store</strong> from 28 to 61 curated apps (45 APT + 16 Flathub) + live `apt-cache` and `flatpak search` queries.</li>
+            <li data-tr><strong>kagura-paint</strong> (11 araç) ve <strong>kagura-mines</strong> tamamen özel Cairo Win95 piksel çizimleriyle yeniden yapıldı.</li>
+            <li data-en>Replaced all font-dependent glyphs in <strong>kagura-paint</strong> &amp; <strong>kagura-mines</strong> with crisp custom Cairo Win95 pixel art.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="desktop">
+          <div class="tl-head">
+            <h3>v1.2.0 — Osakitasann</h3>
+            <span class="tl-meta">Store, Classic Paint/Mines &amp; Start Menu v3</span>
+          </div>
+          <ul>
+            <li data-tr>30x320 dikey Başlat menüsü banner&rsquo;ı, `kagura-store`, `kagura-classic-apps` ve profil meta paketleri eklendi.</li>
+            <li data-en>Introduced 30x320 vertical Start banner, `kagura-store`, `kagura-classic-apps`, and hardware profile meta-packages.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="desktop">
+          <div class="tl-head">
+            <h3>v1.1.4 — DistroWatch Milestone</h3>
+            <span class="tl-meta">32-bit ARGB Win95 Cursors &amp; DistroWatch Submission</span>
+          </div>
+          <ul>
+            <li data-tr>32-bit premultiplied ARGB animasyonlu Win95 kum saati imleci onarıldı ve DistroWatch başvurusu gönderildi.</li>
+            <li data-en>Fixed 32-bit premultiplied ARGB Win95 animated hourglass cursor and submitted KaguraLinux to DistroWatch.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="desktop">
+          <div class="tl-head">
+            <h3>v1.0.0 — <span data-tr>İlk Sürüm (Osakitasann)</span><span data-en>Initial Release (Osakitasann)</span></h3>
+            <span class="tl-meta">Debian 13 Trixie + Xfce + Chicago95 + Calamares 90s Wizard</span>
+          </div>
+          <ul>
+            <li data-tr>Hibrit BIOS/UEFI ISO, `zram-tools`, `earlyoom`, KaguSearch Web 1.0 portalı ve GPG imzalı APT deposu.</li>
+            <li data-en>Hybrid BIOS/UEFI ISO, `zram-tools`, `earlyoom`, KaguSearch Web 1.0 portal, and GPG-signed APT repository.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2 data-tr>Canlı GitHub Releases &amp; İndirme Sayıları</h2>
+        <h2 data-en>Live GitHub Releases Feed</h2>
+      </div>
+      <div id="live-releases-feed" class="card">
+        <span data-tr>GitHub API üzerinden yayınlar yükleniyor...</span>
+        <span data-en>Fetching live release assets from GitHub API...</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div><span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span></div>
+    <div class="footer-links">
+      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
+      <span id="status-clock" class="mono">00:00</span>
+    </div>
+  </footer>
+</div>
+
+<div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
