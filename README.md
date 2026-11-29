@@ -14,6 +14,7 @@
   <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest"><img src="https://img.shields.io/github/v/release/Hazeyn0644/KaguraLinux?style=flat-square&color=174a91" alt="Latest Release"></a>
   <a href="https://hazeyn0644.github.io/kaguralinux-apt/"><img src="https://img.shields.io/badge/APT_Repo-osakitasann-2f77c8?style=flat-square" alt="APT Repo"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
+  <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&utm_medium=badge&utm_campaign=kaguralinux"><img src="https://kreosus.com/badge/kaguralinux.svg" alt="Support on Kreosus" height="20"></a>
 </p>
 
 ---
@@ -68,6 +69,7 @@ sudo apt-get update && sudo apt-get full-upgrade
 - **Bug Reports & Feature Requests**: [Issue Templates](https://github.com/Hazeyn0644/KaguraLinux/issues/new/choose)
 - **Reddit Community**: [r/KaguraLinux](https://www.reddit.com/r/KaguraLinux/)
 - **Instagram**: [@kaguralinux](https://www.instagram.com/kaguralinux/)
+- **Support Development (Kreosus)**: [kreosus.com/kaguralinux](https://kreosus.com/kaguralinux)
 
 ---
 
