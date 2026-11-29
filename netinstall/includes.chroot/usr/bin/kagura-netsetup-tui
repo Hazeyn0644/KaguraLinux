@@ -129,6 +129,6 @@ while true; do
   select_language
   select_keyboard
   check_network
-  startx /usr/bin/kagura-netsetup-gui
+  startx /usr/bin/kagura-netsetup-gui >/tmp/kagura-xorg.log 2>&1
   post_gui_menu
 done

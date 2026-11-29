@@ -7,7 +7,7 @@ lb config noauto \
   --architectures amd64 \
   --archive-areas "main contrib non-free non-free-firmware" \
   --linux-flavours amd64 \
-  --bootappend-live "boot=live components hostname=kaguralinux-netinstall username=kagura user-fullname=KaguraLinux_Setup locales=tr_TR.UTF-8,en_US.UTF-8 keyboard-layouts=tr,us quiet" \
+  --bootappend-live "boot=live components hostname=kaguralinux-netinstall username=kagura user-fullname=KaguraLinux_Setup locales=tr_TR.UTF-8,en_US.UTF-8 keyboard-layouts=tr,us nox11autologin quiet" \
   --bootloaders "syslinux,grub-efi" \
   --chroot-squashfs-compression-type xz \
   --compression xz \

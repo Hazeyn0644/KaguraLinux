@@ -4,6 +4,7 @@ linux-image-amd64
 live-boot
 live-config
 live-config-systemd
+user-setup
 systemd-sysv
 grub-pc-bin
 grub-efi-amd64-bin
@@ -35,10 +36,12 @@ sudo
 
 # Stage 2 Minimal Xorg + Openbox + Calamares NetInstall
 xserver-xorg-core
+xserver-xorg-legacy
 xserver-xorg-input-libinput
 xserver-xorg-video-intel
 xserver-xorg-video-radeon
 xserver-xorg-video-nouveau
+xserver-xorg-video-qxl
 xserver-xorg-video-vesa
 xserver-xorg-video-fbdev
 xinit

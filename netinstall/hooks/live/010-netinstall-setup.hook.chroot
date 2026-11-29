@@ -22,7 +22,10 @@ rm -rf "${TMP_DIR}"
 
 echo "KaguraLinux NetInstall: Configuring live sudo and Stage 1 multi-user boot..."
 mkdir -p /etc/sudoers.d
-printf 'kagura ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/kagura-netinstall
+cat <<'EOF' > /etc/sudoers.d/kagura-netinstall
+Defaults:kagura env_keep += "DISPLAY XAUTHORITY LANG LC_ALL KAGURA_KB"
+kagura ALL=(ALL) NOPASSWD: SETENV: ALL
+EOF
 chmod 0440 /etc/sudoers.d/kagura-netinstall
 
 if command -v systemctl >/dev/null 2>&1; then
