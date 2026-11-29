@@ -3,7 +3,7 @@ componentName:   kaguralinux
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 800px,580px
+windowSize: 820px,560px
 windowPlacement: center
 
 strings:
@@ -30,9 +30,9 @@ images:
 slideshow:               "show.qml"
 
 style:
-   SidebarBackground:        "#000080"
+   SidebarBackground:        "#008080"
    SidebarText:              "#FFFFFF"
    SidebarTextCurrent:       "#FFFFFF"
-   SidebarBackgroundCurrent: "#005580"
+   SidebarBackgroundCurrent: "#000080"
 
 slideshowAPI: 2

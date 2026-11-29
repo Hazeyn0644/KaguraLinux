@@ -46,6 +46,7 @@ xserver-xorg-video-vesa
 xserver-xorg-video-fbdev
 xinit
 openbox
+hsetroot
 x11-xkb-utils
 calamares
 calamares-settings-debian

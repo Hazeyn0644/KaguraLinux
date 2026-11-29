@@ -1,0 +1,129 @@
+/* ============================================================================
+   KaguraLinux Setup Wizard — Authentic Windows 95 Setup QSS Stylesheet
+   Applied cleanly by Calamares (calamares -style fusion)
+   ============================================================================ */
+
+QWidget {
+    background-color: #c0c0c0;
+    color: #000000;
+    font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+    font-size: 10pt;
+}
+
+QDialog, QMainWindow, #mainWidget {
+    background-color: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+}
+
+/* Classic Win95 3D Beveled Buttons */
+QPushButton {
+    background-color: #c0c0c0;
+    color: #000000;
+    padding: 4px 16px;
+    min-height: 24px;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    border-radius: 0px;
+}
+
+QPushButton:hover {
+    background-color: #d4d4d4;
+}
+
+QPushButton:default {
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #000000;
+    border-bottom: 2px solid #000000;
+    font-weight: bold;
+}
+
+QPushButton:pressed {
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    background-color: #b0b0b0;
+}
+
+QPushButton:disabled {
+    color: #808080;
+}
+
+/* Sunken White Inputs & Lists */
+QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit, QListView, QTreeView, QTableView {
+    background-color: #ffffff;
+    color: #000000;
+    selection-background-color: #000080;
+    selection-color: #ffffff;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    border-radius: 0px;
+    padding: 2px 4px;
+}
+
+QComboBox::drop-down {
+    background-color: #c0c0c0;
+    border-top: 1px solid #ffffff;
+    border-left: 1px solid #ffffff;
+    border-right: 1px solid #404040;
+    border-bottom: 1px solid #404040;
+    width: 18px;
+}
+
+/* Win95 Classic Segmented Navy Progress Bar */
+QProgressBar {
+    background-color: #ffffff;
+    color: #000000;
+    text-align: center;
+    font-weight: bold;
+    min-height: 20px;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    border-radius: 0px;
+}
+
+QProgressBar::chunk {
+    background-color: #000080;
+    width: 12px;
+    margin: 1px;
+}
+
+/* Checkboxes & Radio Buttons */
+QCheckBox, QRadioButton, QLabel {
+    background-color: transparent;
+    color: #000000;
+}
+
+QGroupBox {
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    margin-top: 10px;
+    padding-top: 8px;
+    font-weight: bold;
+}
+
+QScrollBar:vertical {
+    background-color: #dfdfdf;
+    width: 16px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    min-height: 20px;
+}

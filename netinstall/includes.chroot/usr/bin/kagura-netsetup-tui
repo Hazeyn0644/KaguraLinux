@@ -3,25 +3,28 @@ set -u
 
 export NEWT_COLORS='
 root=white,blue
+roottext=white,blue
 border=black,lightgray
 window=black,lightgray
 shadow=black,black
 title=white,blue
-button=white,blue
-actbutton=black,cyan
+button=black,lightgray
+actbutton=white,blue
 compactbutton=black,lightgray
 listbox=black,lightgray
 actlistbox=white,blue
+actsellistbox=white,blue
 textbox=black,lightgray
 label=black,lightgray
 '
 
+BACKTITLE="KaguraLinux Setup"
 TITLE="KaguraLinux Setup (NetInstall v1.0)"
 SETUP_LANG="tr"
 KAGURA_KB="tr"
 
 select_language() {
-  CHOICE=$(whiptail --title "$TITLE" --menu \
+  CHOICE=$(whiptail --backtitle "$BACKTITLE" --title "$TITLE" --menu \
     "Kurulum dilini secin / Select setup language:" 13 62 2 \
     "tr" "Turkce (TR-Q)" \
     "en" "English (US)" \
@@ -44,7 +47,7 @@ select_keyboard() {
     MSG="Select your keyboard layout:"
     DEF="us"
   fi
-  KB_CHOICE=$(whiptail --title "$TITLE" --default-item "$DEF" --menu \
+  KB_CHOICE=$(whiptail --backtitle "$BACKTITLE" --title "$TITLE" --default-item "$DEF" --menu \
     "$MSG" 13 62 2 \
     "tr" "Turkce Q (trq)" \
     "us" "English (US)" \
@@ -78,7 +81,7 @@ check_network() {
       OPT_REBOOT="Reboot System"
     fi
 
-    ACT=$(whiptail --title "$TITLE" --menu "$PROMPT" 16 68 4 \
+    ACT=$(whiptail --backtitle "$BACKTITLE" --title "$TITLE" --menu "$PROMPT" 16 68 4 \
       "wifi" "$OPT_WIFI" \
       "retry" "$OPT_RETRY" \
       "shell" "$OPT_SHELL" \
@@ -112,7 +115,7 @@ post_gui_menu() {
       M_RESTART="Restart Setup Wizard"
       M_SHELL="Drop to Shell"
     fi
-    ACT=$(whiptail --title "$TITLE" --menu "$MSG" 14 62 3 \
+    ACT=$(whiptail --backtitle "$BACKTITLE" --title "$TITLE" --menu "$MSG" 14 62 3 \
       "reboot" "$M_REBOOT" \
       "restart" "$M_RESTART" \
       "shell" "$M_SHELL" \

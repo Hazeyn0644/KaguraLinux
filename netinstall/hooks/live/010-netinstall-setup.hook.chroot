@@ -20,10 +20,15 @@ if [ -d "${TMP_DIR}/Chicago95-master/Cursors/Chicago95_Emerald" ]; then
 fi
 rm -rf "${TMP_DIR}"
 
+if [ -f /etc/xdg/openbox/rc.xml ]; then
+  sed -i 's|<name>Clearlooks</name>|<name>Kagura95</name>|' /etc/xdg/openbox/rc.xml
+  sed -i 's|<titleLayout>NLIMC</titleLayout>|<titleLayout>NLC</titleLayout>|' /etc/xdg/openbox/rc.xml
+fi
+
 echo "KaguraLinux NetInstall: Configuring live sudo and Stage 1 multi-user boot..."
 mkdir -p /etc/sudoers.d
 cat <<'EOF' > /etc/sudoers.d/kagura-netinstall
-Defaults:kagura env_keep += "DISPLAY XAUTHORITY LANG LC_ALL KAGURA_KB"
+Defaults:kagura env_keep += "DISPLAY XAUTHORITY XCURSOR_THEME LANG LC_ALL KAGURA_KB"
 kagura ALL=(ALL) NOPASSWD: SETENV: ALL
 EOF
 chmod 0440 /etc/sudoers.d/kagura-netinstall

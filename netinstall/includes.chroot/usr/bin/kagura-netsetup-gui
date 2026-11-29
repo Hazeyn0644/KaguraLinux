@@ -3,12 +3,19 @@ set -u
 
 setxkbmap "${KAGURA_KB:-tr}" >/dev/null 2>&1 || true
 
+hsetroot -cover /usr/share/kaguralinux/kagura-setup-bg.jpg >/dev/null 2>&1 \
+  || hsetroot -solid "#000080" >/dev/null 2>&1 \
+  || true
+
+export XCURSOR_THEME=Chicago95_Emerald
+
 openbox &
 sleep 1
 
 exec sudo -E env \
   DISPLAY="${DISPLAY:-:0}" \
   XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" \
+  XCURSOR_THEME="${XCURSOR_THEME:-Chicago95_Emerald}" \
   LANG="${LANG:-tr_TR.UTF-8}" \
   LC_ALL="${LC_ALL:-tr_TR.UTF-8}" \
-  calamares
+  calamares -style fusion
