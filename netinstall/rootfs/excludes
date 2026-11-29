@@ -1,0 +1,3 @@
+boot/initrd.img*
+var/cache/apt/archives/*.deb
+var/lib/apt/lists/*

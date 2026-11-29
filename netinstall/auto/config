@@ -11,6 +11,10 @@ lb config noauto \
   --bootloaders "syslinux,grub-efi" \
   --chroot-squashfs-compression-type xz \
   --compression xz \
+  --firmware-binary false \
+  --firmware-chroot false \
+  --apt-indices false \
+  --apt-source-archives false \
   --iso-application "KaguraLinux NetInstall" \
   --iso-preparer "Hamza Baybars Boyraz (Hazeyn0644)" \
   --iso-publisher "Hamza Baybars Boyraz (Hazeyn0644)" \

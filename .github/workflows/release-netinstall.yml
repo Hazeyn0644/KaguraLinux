@@ -37,6 +37,13 @@ jobs:
           fi
           ISO_VER="out/kaguralinux-${TAG}-amd64.iso"
           cp -f out/kaguralinux-netinstall-amd64.iso "${ISO_VER}"
+          ISO_BYTES=$(stat -c%s "${ISO_VER}")
+          ISO_MIB=$(awk "BEGIN { printf \"%.1f\", ${ISO_BYTES}/1048576 }")
+          echo "NetInstall ISO size: ${ISO_MIB} MiB (${ISO_BYTES} bytes)"
+          if [ "${ISO_BYTES}" -gt 734003200 ]; then
+            echo "ERROR: NetInstall ISO (${ISO_MIB} MiB) exceeds 700 MiB CD-R limit!" >&2
+            exit 1
+          fi
           (
             cd out
             sha256sum "$(basename "${ISO_VER}")" > "$(basename "${ISO_VER}").sha256"

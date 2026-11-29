@@ -52,6 +52,7 @@ docker run --rm --privileged --platform linux/amd64 \
     cp -f /src-debs/kaguralinux-keyring_*.deb "${WORK}/config/packages.chroot/"
 
     cd "${WORK}"
+    export MKSQUASHFS_OPTIONS="-b 1048576 -Xbcj x86"
     lb clean --purge || true
     lb config
     lb build

@@ -24,6 +24,7 @@ curl
 firmware-iwlwifi
 firmware-realtek
 firmware-atheros
+firmware-brcm80211
 
 # Stage 1 TUI Setup & Localization
 whiptail
@@ -42,7 +43,7 @@ xserver-xorg-video-vesa
 xserver-xorg-video-fbdev
 xinit
 openbox
-x11-xserver-utils
+x11-xkb-utils
 calamares
 calamares-settings-debian
 qml6-module-qtquick
