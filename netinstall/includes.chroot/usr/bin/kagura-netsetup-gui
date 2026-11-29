@@ -1,0 +1,10 @@
+#!/bin/sh
+set -u
+
+xsetroot -solid "#008080" >/dev/null 2>&1 || true
+setxkbmap "${KAGURA_KB:-tr}" >/dev/null 2>&1 || true
+
+openbox &
+sleep 1
+
+exec sudo -E calamares

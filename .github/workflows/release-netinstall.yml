@@ -1,0 +1,77 @@
+name: Release KaguraLinux NetInstall ISO
+
+on:
+  push:
+    tags:
+      - 'netinstall-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'NetInstall release tag (e.g. netinstall-v1.0)'
+        required: true
+        default: 'netinstall-v1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-netinstall:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free runner disk space for live-build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build KaguraLinux NetInstall hybrid CD ISO
+        run: ./build/build-netinstall-iso.sh
+
+      - name: Prepare NetInstall release artifacts
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          ISO_VER="out/kaguralinux-${TAG}-amd64.iso"
+          ISO_LATEST="out/kaguralinux-netinstall-amd64.iso"
+          cp -f "${ISO_LATEST}" "${ISO_VER}"
+          (
+            cd out
+            sha256sum "$(basename "${ISO_VER}")" > "$(basename "${ISO_VER}").sha256"
+            sha256sum "$(basename "${ISO_LATEST}")" > "$(basename "${ISO_LATEST}").sha256"
+          )
+          ls -lh out/*.iso
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "ISO_VER=${ISO_VER}" >> "$GITHUB_ENV"
+          echo "ISO_LATEST=${ISO_LATEST}" >> "$GITHUB_ENV"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES_FILE="release-notes/${RELEASE_TAG}.md"
+          TITLE="KaguraLinux NetInstall ${RELEASE_TAG#netinstall-} (Osakitasann)"
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            if [ -f "${NOTES_FILE}" ]; then
+              gh release edit "${RELEASE_TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}"
+            fi
+          else
+            if [ -f "${NOTES_FILE}" ]; then
+              gh release create "${RELEASE_TAG}" \
+                --title "${TITLE}" \
+                --notes-file "${NOTES_FILE}"
+            else
+              gh release create "${RELEASE_TAG}" \
+                --title "${TITLE}" \
+                --generate-notes
+            fi
+          fi
+          gh release upload "${RELEASE_TAG}" \
+            "${ISO_VER}" \
+            "${ISO_VER}.sha256" \
+            "${ISO_LATEST}" \
+            "${ISO_LATEST}.sha256" \
+            --clobber

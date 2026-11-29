@@ -1,0 +1,56 @@
+# KaguraLinux NetInstall Edition v1.0 (~550-650 MB CD-R Hybrid ISO)
+# Core Live Boot, Kernel & Bootloaders
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-ia32-bin
+efibootmgr
+dosfstools
+squashfs-tools
+os-prober
+
+# Networking, Wi-Fi & Firmware
+network-manager
+wpasupplicant
+iw
+iproute2
+iputils-ping
+ca-certificates
+curl
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-amd-graphics
+
+# Stage 1 TUI Setup & Localization
+whiptail
+locales
+console-setup
+kbd
+sudo
+
+# Stage 2 Minimal Xorg + Openbox + Calamares NetInstall
+xserver-xorg-core
+xserver-xorg-input-libinput
+xserver-xorg-video-intel
+xserver-xorg-video-radeon
+xserver-xorg-video-nouveau
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+xinit
+openbox
+x11-xserver-utils
+calamares
+calamares-settings-debian
+qml6-module-qtquick
+qml6-module-qtquick-window
+qml6-module-qtqml-workerscript
+fonts-dejavu-core
+zram-tools
+earlyoom
+apt-transport-https
+gnupg

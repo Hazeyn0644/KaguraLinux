@@ -51,7 +51,8 @@
 ## Download & Official APT Repository
 
 - **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
-- **Download Latest ISO**: <https://github.com/Hazeyn0644/KaguraLinux/releases/latest>
+- **Download Full Live ISO (`v1.2.1`)**: <https://github.com/Hazeyn0644/KaguraLinux/releases/latest>
+- **Download NetInstall CD ISO (`netinstall-v1.0`, ~600 MB)**: <https://github.com/Hazeyn0644/KaguraLinux/releases/tag/netinstall-v1.0>
 - **Live Session Credentials / Canlı Oturum Girişi**: Username `kagura` / Password `live`
 - **Official APT Archive**: <https://hazeyn0644.github.io/kaguralinux-apt/> (`osakitasann/main`, GPG-signed)
 
@@ -75,8 +76,9 @@ sudo apt-get update && sudo apt-get full-upgrade
 Requires **Docker** or **OrbStack** (`brew install --cask orbstack` on macOS).
 
 ```bash
-./build/publish-apt.sh   # Build .deb packages & GPG-signed APT repository
-./build/build-iso.sh     # Build hybrid Live & Calamares ISO in out/
+./build/publish-apt.sh          # Build .deb packages & GPG-signed APT repository
+./build/build-iso.sh            # Build Full hybrid Live & Calamares ISO in out/
+./build/build-netinstall-iso.sh # Build ~600 MB CD-R NetInstall ISO in out/
 ```
 
 ---

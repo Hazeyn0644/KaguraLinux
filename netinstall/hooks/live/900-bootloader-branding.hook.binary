@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux NetInstall: Branding Live ISO bootloaders (GRUB & ISOLINUX)..."
+
+for cfg in boot/grub/grub.cfg isolinux/menu.cfg isolinux/live.cfg isolinux/stdmenu.cfg; do
+  if [ -f "${cfg}" ]; then
+    sed -i 's/Debian GNU\/Linux/KaguraLinux NetInstall/g' "${cfg}"
+    sed -i 's/Debian Live/KaguraLinux NetInstall/g' "${cfg}"
+    sed -i 's/Install Debian/Install KaguraLinux/g' "${cfg}"
+  fi
+done
+
+if [ -f ../config/bootloaders-assets/splash.png ]; then
+  [ -d boot/grub ] && cp -f ../config/bootloaders-assets/splash.png boot/grub/splash.png
+  [ -d isolinux ] && cp -f ../config/bootloaders-assets/splash.png isolinux/splash.png
+fi
+
+if [ -f boot/grub/live-theme/theme.txt ]; then
+  sed -i 's/Live Boot Menu with GRUB/KaguraLinux NetInstall v1.0 (Osakitasann)/g' boot/grub/live-theme/theme.txt
+fi

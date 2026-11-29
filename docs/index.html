@@ -290,10 +290,10 @@
 
                 <div class="grid-2">
                     <div class="panel-box">
-                        <h3 data-tr>Hibrit Canlı &amp; Kurulum ISO (64-bit)</h3>
-                        <h3 data-en>Hybrid Live &amp; Installer ISO (64-bit)</h3>
-                        <p data-tr>Tek ISO kalıbı hem eski <b>Legacy BIOS</b> hem de modern <b>UEFI</b> bilgisayarları açar. Canlı ortamda deneyip masaüstündeki <b>Calamares</b> kurucusu ile diske kurabilirsiniz.</p>
-                        <p data-en>One hybrid ISO boots both <b>Legacy BIOS</b> and modern <b>UEFI</b> machines. Try it live and install cleanly using the built-in <b>Calamares</b> wizard.</p>
+                        <h3 data-tr>Hibrit Canlı &amp; Kurulum ISO (~1.7 GB)</h3>
+                        <h3 data-en>Full Live &amp; Offline ISO (~1.7 GB)</h3>
+                        <p data-tr>Tek ISO kalıbı hem eski <b>Legacy BIOS</b> hem de modern <b>UEFI</b> bilgisayarları açar. Canlı masaüstünde internet gerekmeden deneyip <b>Calamares</b> ile diske kurabilirsiniz.</p>
+                        <p data-en>One hybrid ISO boots both <b>Legacy BIOS</b> and modern <b>UEFI</b> machines. Try the full desktop live offline and install cleanly with <b>Calamares</b>.</p>
                         <ul>
                             <li><b>Sürüm / Release:</b> <code>v1.2.1 (Osakitasann)</code></li>
                             <li><b>Taban / Base:</b> Debian 13 (Trixie) — Linux 6.12 LTS</li>
@@ -302,8 +302,8 @@
                         </ul>
                         <div class="hero-actions" style="margin-top:14px;">
                             <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
-                                <span data-tr>Doğrudan İndir (.iso) ▸</span>
-                                <span data-en>Direct Download (.iso) ▸</span>
+                                <span data-tr>Full ISO İndir (.iso) ▸</span>
+                                <span data-en>Download Full ISO (.iso) ▸</span>
                             </a>
                             <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest/download/kaguralinux-osakitasann-amd64.iso.sha256" class="aqua-button cta-primary">
                                 <span>SHA256</span>
@@ -316,14 +316,38 @@
                     </div>
 
                     <div class="panel-box">
-                        <h3 data-tr>USB’ye Yazdırma &amp; Doğrulama</h3>
-                        <h3 data-en>Flashing to USB &amp; Checksum</h3>
-                        <p data-tr>İndirdiğiniz ISO dosyasını <b>Ventoy</b>, <b>Rufus</b> (DD/ISO modu) veya <b>BalenaEtcher</b> ile en az 4 GB bir USB belleğe yazdırabilirsiniz.</p>
-                        <p data-en>Flash the ISO onto any 4+ GB USB drive using <b>Ventoy</b>, <b>Rufus</b>, or <b>BalenaEtcher</b>, or verify integrity via SHA256:</p>
-                        <pre class="code-box">sha256sum -c kaguralinux-osakitasann-amd64.iso.sha256</pre>
-                        <p style="margin-top:10px;" data-tr>Sanal makinede test etmek için <b>UTM</b> (macOS) veya <b>QEMU / VirtualBox</b> (min. 2 GB RAM) kullanabilirsiniz.</p>
-                        <p style="margin-top:10px;" data-en>For VM testing, use <b>UTM</b> (macOS) or <b>QEMU / VirtualBox</b> with at least 2 GB RAM.</p>
+                        <h3 data-tr>NetInstall CD Edition (~600 MB, CD-R)</h3>
+                        <h3 data-en>NetInstall CD Edition (~600 MB, CD-R)</h3>
+                        <p data-tr>2 aşamalı Windows 95 tarzı ağ kurulumu: Mavi ekran TUI (TR/EN + Wi-Fi) ardından <b>3 Profil</b> (<i>Lite / Standard / Modern</i>) ve <b>7 İsteğe Bağlı Bileşen</b> ile daima en güncel kurulum.</p>
+                        <p data-en>2-stage Windows 95-style network setup: Blue-screen TUI (TR/EN + Wi-Fi) followed by <b>3 Profiles</b> (<i>Lite / Standard / Modern</i>) and <b>7 Optional Components</b> fetched fresh from Debian + Kagura APT.</p>
+                        <ul>
+                            <li><b>Sürüm / Release:</b> <code>NetInstall v1.0 (Osakitasann)</code></li>
+                            <li><b>Boyut / Size:</b> ~550–650 MB (700 MB CD-R &amp; USB)</li>
+                            <li><b>Profiller / Profiles:</b> Lite (Core 2 Duo), Standard, Modern</li>
+                            <li><b>Önyükleme / Boot:</b> Hybrid Legacy BIOS + UEFI</li>
+                        </ul>
+                        <div class="hero-actions" style="margin-top:14px;">
+                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/download/netinstall-v1.0/kaguralinux-netinstall-amd64.iso" data-iso-download="1" class="aqua-button cta-primary">
+                                <span data-tr>NetInstall İndir (.iso) ▸</span>
+                                <span data-en>Download NetInstall (.iso) ▸</span>
+                            </a>
+                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/download/netinstall-v1.0/kaguralinux-netinstall-amd64.iso.sha256" class="aqua-button cta-primary">
+                                <span>SHA256</span>
+                            </a>
+                            <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/tag/netinstall-v1.0" target="_blank" rel="noopener" class="aqua-button cta-primary">
+                                <span data-tr>Sürüm Notları</span>
+                                <span data-en>Release Notes</span>
+                            </a>
+                        </div>
                     </div>
+                </div>
+
+                <div class="panel-box" style="margin-top:16px;">
+                    <h3 data-tr>USB / CD Yazdırma &amp; Doğrulama</h3>
+                    <h3 data-en>Flashing to USB / CD &amp; Checksum</h3>
+                    <p data-tr>İndirdiğiniz ISO dosyasını <b>Ventoy</b>, <b>Rufus</b> (DD/ISO modu) veya <b>BalenaEtcher</b> ile USB belleğe (veya NetInstall sürümünü 700 MB CD-R diske) yazdırabilirsiniz. Sanal makinede test etmek için <b>UTM</b> (macOS) veya <b>QEMU / VirtualBox</b> (min. 2 GB RAM) kullanın:</p>
+                    <p data-en>Flash the ISO onto USB using <b>Ventoy</b>, <b>Rufus</b>, or <b>BalenaEtcher</b> (or burn NetInstall to a standard 700 MB CD-R). For VM testing, use <b>UTM</b> (macOS) or <b>QEMU / VirtualBox</b> with at least 2 GB RAM:</p>
+                    <pre class="code-box">sha256sum -c kaguralinux-osakitasann-amd64.iso.sha256</pre>
                 </div>
             </section>
 

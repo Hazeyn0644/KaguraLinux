@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --linux-flavours amd64 \
+  --bootappend-live "boot=live components hostname=kaguralinux-netinstall username=kagura user-fullname=KaguraLinux_Setup locales=tr_TR.UTF-8,en_US.UTF-8 keyboard-layouts=tr,us quiet" \
+  --bootloaders "syslinux,grub-efi" \
+  --iso-application "KaguraLinux NetInstall" \
+  --iso-preparer "Hamza Baybars Boyraz (Hazeyn0644)" \
+  --iso-publisher "Hamza Baybars Boyraz (Hazeyn0644)" \
+  --iso-volume "KAGURA_NETINST" \
+  --debian-installer none \
+  --apt-recommends false \
+  --apt-options "--yes -o APT::Get::allow-downgrades=true" \
+  --security true \
+  --updates true \
+  "${@}"

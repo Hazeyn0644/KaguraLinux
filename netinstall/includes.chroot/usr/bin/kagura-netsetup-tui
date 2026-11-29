@@ -1,0 +1,134 @@
+#!/bin/sh
+set -u
+
+export NEWT_COLORS='
+root=white,blue
+border=black,lightgray
+window=black,lightgray
+shadow=black,black
+title=white,blue
+button=white,blue
+actbutton=black,cyan
+compactbutton=black,lightgray
+listbox=black,lightgray
+actlistbox=white,blue
+textbox=black,lightgray
+label=black,lightgray
+'
+
+TITLE="KaguraLinux Setup (NetInstall v1.0)"
+SETUP_LANG="tr"
+KAGURA_KB="tr"
+
+select_language() {
+  CHOICE=$(whiptail --title "$TITLE" --menu \
+    "Kurulum dilini secin / Select setup language:" 13 62 2 \
+    "tr" "Turkce (TR-Q)" \
+    "en" "English (US)" \
+    3>&1 1>&2 2>&3) || CHOICE="tr"
+  SETUP_LANG="$CHOICE"
+  if [ "$SETUP_LANG" = "tr" ]; then
+    export LANG="tr_TR.UTF-8"
+    export LC_ALL="tr_TR.UTF-8"
+  else
+    export LANG="en_US.UTF-8"
+    export LC_ALL="en_US.UTF-8"
+  fi
+}
+
+select_keyboard() {
+  if [ "$SETUP_LANG" = "tr" ]; then
+    MSG="Klavye duzenini secin:"
+    DEF="tr"
+  else
+    MSG="Select your keyboard layout:"
+    DEF="us"
+  fi
+  KB_CHOICE=$(whiptail --title "$TITLE" --default-item "$DEF" --menu \
+    "$MSG" 13 62 2 \
+    "tr" "Turkce Q (trq)" \
+    "us" "English (US)" \
+    3>&1 1>&2 2>&3) || KB_CHOICE="$DEF"
+  KAGURA_KB="$KB_CHOICE"
+  export KAGURA_KB
+  if [ "$KAGURA_KB" = "tr" ]; then
+    sudo loadkeys trq >/dev/null 2>&1 || true
+  else
+    sudo loadkeys us >/dev/null 2>&1 || true
+  fi
+}
+
+check_network() {
+  while true; do
+    if curl -fsSL --max-time 6 https://deb.debian.org >/dev/null 2>&1; then
+      return 0
+    fi
+
+    if [ "$SETUP_LANG" = "tr" ]; then
+      PROMPT="Internet baglantisi algilanamadi.\n\nNetInstall kurulumu icin Wi-Fi veya kablolu ag baglantisi gereklidir."
+      OPT_WIFI="Wi-Fi / Ag Baglantisi Kur (nmtui)"
+      OPT_RETRY="Baglantiyi Tekrar Test Et"
+      OPT_SHELL="Kurtarma Kabugu (Shell)"
+      OPT_REBOOT="Bilgisayari Yeniden Baslat"
+    else
+      PROMPT="No active Internet connection detected.\n\nPlease connect to Wi-Fi or wired Ethernet to continue NetInstall."
+      OPT_WIFI="Connect to Wi-Fi / Network (nmtui)"
+      OPT_RETRY="Retry Connection Check"
+      OPT_SHELL="Drop to Rescue Shell"
+      OPT_REBOOT="Reboot System"
+    fi
+
+    ACT=$(whiptail --title "$TITLE" --menu "$PROMPT" 16 68 4 \
+      "wifi" "$OPT_WIFI" \
+      "retry" "$OPT_RETRY" \
+      "shell" "$OPT_SHELL" \
+      "reboot" "$OPT_REBOOT" \
+      3>&1 1>&2 2>&3) || ACT="retry"
+
+    case "$ACT" in
+      wifi)
+        nmtui-connect || nmtui || true
+        ;;
+      shell)
+        /bin/bash
+        ;;
+      reboot)
+        sudo reboot
+        ;;
+    esac
+  done
+}
+
+post_gui_menu() {
+  while true; do
+    if [ "$SETUP_LANG" = "tr" ]; then
+      MSG="Grafik kurulum ekrani kapandi. Ne yapmak istersiniz?"
+      M_REBOOT="Sistemi Yeniden Baslat"
+      M_RESTART="Kurulum Sihirbazini Yeniden Baslat"
+      M_SHELL="Terminal Kabuguna Gec"
+    else
+      MSG="Graphical installer exited. What would you like to do?"
+      M_REBOOT="Reboot System"
+      M_RESTART="Restart Setup Wizard"
+      M_SHELL="Drop to Shell"
+    fi
+    ACT=$(whiptail --title "$TITLE" --menu "$MSG" 14 62 3 \
+      "reboot" "$M_REBOOT" \
+      "restart" "$M_RESTART" \
+      "shell" "$M_SHELL" \
+      3>&1 1>&2 2>&3) || ACT="reboot"
+    case "$ACT" in
+      reboot) sudo reboot ;;
+      restart) return 0 ;;
+      shell) /bin/bash ;;
+    esac
+  done
+}
+
+while true; do
+  select_language
+  select_keyboard
+  check_network
+  startx /usr/bin/kagura-netsetup-gui
+  post_gui_menu
+done

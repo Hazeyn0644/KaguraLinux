@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux NetInstall: Enabling i386 multiarch and bilingual locales..."
+dpkg --add-architecture i386
+
+sed -i 's/^# *\(tr_TR.UTF-8\)/\1/' /etc/locale.gen
+sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+
+echo "KaguraLinux NetInstall: Installing Chicago95 installer theme..."
+TMP_DIR="$(mktemp -d)"
+curl -fsSL https://github.com/grassmunk/Chicago95/archive/refs/heads/master.tar.gz \
+  | tar -xz -C "${TMP_DIR}"
+mkdir -p /usr/share/themes /usr/share/icons
+cp -a "${TMP_DIR}/Chicago95-master/Theme/Chicago95" /usr/share/themes/
+cp -a "${TMP_DIR}/Chicago95-master/Icons/Chicago95" /usr/share/icons/
+if [ -d "${TMP_DIR}/Chicago95-master/Cursors/Chicago95_Emerald" ]; then
+  cp -a "${TMP_DIR}/Chicago95-master/Cursors/Chicago95_Emerald" /usr/share/icons/
+fi
+rm -rf "${TMP_DIR}"
+
+echo "KaguraLinux NetInstall: Configuring live sudo and Stage 1 multi-user boot..."
+mkdir -p /etc/sudoers.d
+printf 'kagura ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/kagura-netinstall
+chmod 0440 /etc/sudoers.d/kagura-netinstall
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl set-default multi-user.target || true
+fi
