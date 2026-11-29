@@ -52,6 +52,149 @@ def hex_to_rgb(h: str) -> tuple[float, float, float]:
     return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
+def make_tool_icon(tid: str) -> Gtk.Image:
+    """Draw a crisp 18x18 classic Windows 95 pixel-art icon for each Paint tool."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 18, 18)
+    cr = cairo.Context(surf)
+    cr.set_antialias(cairo.ANTIALIAS_NONE)
+
+    if tid == "pencil":
+        cr.set_line_width(1)
+        # Yellow pencil body diagonally
+        cr.set_source_rgb(0.95, 0.78, 0.1)
+        cr.move_to(5, 13)
+        cr.line_to(13, 5)
+        cr.line_to(15, 7)
+        cr.line_to(7, 15)
+        cr.close_path()
+        cr.fill()
+        # Pink eraser top
+        cr.set_source_rgb(0.85, 0.35, 0.45)
+        cr.rectangle(13, 3, 3, 3)
+        cr.fill()
+        # Tip outline + graphite point
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.move_to(3, 15)
+        cr.line_to(5, 11)
+        cr.line_to(13, 3)
+        cr.line_to(15, 5)
+        cr.line_to(7, 13)
+        cr.close_path()
+        cr.stroke()
+        cr.rectangle(2, 14, 2, 2)
+        cr.fill()
+    elif tid == "brush":
+        # Brown handle + silver ferrule + dark bristle tip
+        cr.set_source_rgb(0.55, 0.28, 0.08)
+        cr.set_line_width(2.5)
+        cr.move_to(14, 3)
+        cr.line_to(8, 9)
+        cr.stroke()
+        cr.set_source_rgb(0.45, 0.45, 0.5)
+        cr.set_line_width(3)
+        cr.move_to(8, 9)
+        cr.line_to(6, 11)
+        cr.stroke()
+        cr.set_source_rgb(0.05, 0.2, 0.7)
+        cr.move_to(6, 10)
+        cr.line_to(3, 15)
+        cr.line_to(8, 13)
+        cr.close_path()
+        cr.fill()
+    elif tid == "eraser":
+        # Two-tone classic pink/blue isometric eraser block
+        cr.set_source_rgb(0.95, 0.55, 0.65)
+        cr.move_to(3, 10)
+        cr.line_to(9, 4)
+        cr.line_to(15, 7)
+        cr.line_to(9, 13)
+        cr.close_path()
+        cr.fill()
+        cr.set_source_rgb(0.25, 0.48, 0.85)
+        cr.move_to(3, 10)
+        cr.line_to(9, 13)
+        cr.line_to(9, 15)
+        cr.line_to(3, 12)
+        cr.close_path()
+        cr.fill()
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.set_line_width(1)
+        cr.move_to(3, 10)
+        cr.line_to(9, 4)
+        cr.line_to(15, 7)
+        cr.line_to(15, 9)
+        cr.line_to(9, 15)
+        cr.line_to(3, 12)
+        cr.close_path()
+        cr.stroke()
+    elif tid == "fill":
+        # Tilted grey paint bucket + blue paint pour
+        cr.set_source_rgb(0.0, 0.5, 0.85)
+        cr.move_to(4, 9)
+        cr.line_to(2, 15)
+        cr.line_to(6, 15)
+        cr.close_path()
+        cr.fill()
+        cr.set_source_rgb(0.72, 0.72, 0.76)
+        cr.move_to(5, 8)
+        cr.line_to(10, 4)
+        cr.line_to(15, 9)
+        cr.line_to(10, 13)
+        cr.close_path()
+        cr.fill_preserve()
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.set_line_width(1)
+        cr.stroke()
+        cr.set_source_rgb(0.25, 0.25, 0.25)
+        cr.arc(9.5, 4.5, 3, 3.14, 6.28)
+        cr.stroke()
+    elif tid == "picker":
+        # Classic eyedropper: black rubber bulb + glass tube
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.move_to(11, 3)
+        cr.line_to(14, 2)
+        cr.line_to(16, 4)
+        cr.line_to(15, 7)
+        cr.close_path()
+        cr.fill()
+        cr.set_source_rgb(0.75, 0.9, 1.0)
+        cr.move_to(10, 6)
+        cr.line_to(12, 8)
+        cr.line_to(5, 15)
+        cr.line_to(3, 13)
+        cr.close_path()
+        cr.fill_preserve()
+        cr.set_source_rgb(0.1, 0.1, 0.1)
+        cr.set_line_width(1)
+        cr.stroke()
+        cr.move_to(9, 5)
+        cr.line_to(13, 9)
+        cr.stroke()
+    elif tid == "line":
+        cr.set_source_rgb(0.05, 0.05, 0.05)
+        cr.set_line_width(2)
+        cr.move_to(3, 14)
+        cr.line_to(15, 4)
+        cr.stroke()
+    elif tid == "rect":
+        cr.set_source_rgb(0.05, 0.05, 0.05)
+        cr.set_line_width(1.5)
+        cr.rectangle(3, 4.5, 12, 9)
+        cr.stroke()
+    elif tid == "ellipse":
+        cr.set_source_rgb(0.05, 0.05, 0.05)
+        cr.set_line_width(1.5)
+        cr.save()
+        cr.translate(9, 9)
+        cr.scale(6, 4.5)
+        cr.arc(0, 0, 1, 0, 6.28318530718)
+        cr.restore()
+        cr.stroke()
+
+    pix = Gdk.pixbuf_get_from_surface(surf, 0, 0, 18, 18)
+    return Gtk.Image.new_from_pixbuf(pix)
+
+
 class KaguraPaint(Gtk.Window):
     """Lightweight Windows 95 Paint clone built with GTK 3 and Cairo."""
 
@@ -195,21 +338,23 @@ class KaguraPaint(Gtk.Window):
 
         grid = Gtk.Grid(column_spacing=2, row_spacing=2)
         tools = (
-            ("pencil", "✏️", "Kalem" if self.tr else "Pencil"),
-            ("brush", "🖌️", "Fırça" if self.tr else "Brush"),
-            ("eraser", "🧽", "Silgi" if self.tr else "Eraser"),
-            ("fill", "🪣", "Doldur" if self.tr else "Fill"),
-            ("picker", "💉", "Renk Seç" if self.tr else "Color Picker"),
-            ("line", "╲", "Çizgi" if self.tr else "Line"),
-            ("rect", "▭", "Dikdörtgen" if self.tr else "Rectangle"),
-            ("ellipse", "◯", "Elips" if self.tr else "Ellipse"),
+            ("pencil", "Kalem" if self.tr else "Pencil"),
+            ("brush", "Fırça" if self.tr else "Brush"),
+            ("eraser", "Silgi" if self.tr else "Eraser"),
+            ("fill", "Doldur" if self.tr else "Fill"),
+            ("picker", "Renk Seç" if self.tr else "Color Picker"),
+            ("line", "Çizgi" if self.tr else "Line"),
+            ("rect", "Dikdörtgen" if self.tr else "Rectangle"),
+            ("ellipse", "Elips" if self.tr else "Ellipse"),
         )
         first_btn: Gtk.RadioButton | None = None
-        for idx, (tid, glyph, tip) in enumerate(tools):
-            btn = Gtk.RadioButton.new_with_label_from_widget(first_btn, glyph)
+        for idx, (tid, tip) in enumerate(tools):
+            btn = Gtk.RadioButton.new_from_widget(first_btn)
             if first_btn is None:
                 first_btn = btn
             btn.set_mode(False)
+            btn.set_image(make_tool_icon(tid))
+            btn.set_always_show_image(True)
             btn.set_size_request(34, 30)
             btn.set_tooltip_text(tip)
             btn.connect("toggled", self._on_tool_toggled, tid)

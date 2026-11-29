@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Kagura Software Center — 90s Explorer-style curated APT + Flatpak storefront."""
+"""Kagura Software Center — 90s Explorer-style curated + live APT & Flathub storefront."""
 
 from __future__ import annotations
 
 import html
 import json
 import os
+import re
+import shlex
 import subprocess
 import threading
 import gi
@@ -15,6 +17,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 CATALOG_PATH = "/usr/share/kagura-store/catalog.json"
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]+$")
 
 STORE_CSS = b"""
 #kagura-store-cats, #kagura-store-tree {
@@ -28,13 +31,15 @@ STORE_CSS = b"""
 """
 
 CATEGORIES = (
-    ("all", "Tümü", "All Apps"),
+    ("all", "Vitrin (Tümü)", "Featured (All)"),
+    ("flathub", "Flathub Popüler", "Flathub Popular"),
     ("internet", "İnternet & İletişim", "Internet"),
     ("office", "Ofis & Belgeler", "Office"),
     ("media", "Medya & Grafik", "Media & Graphics"),
     ("games", "Retro Oyun & Wine", "Retro Games & Wine"),
     ("dev", "Geliştirici Araçları", "Developer Tools"),
     ("system", "Sistem & Araçlar", "System & Utilities"),
+    ("installed", "Kurulu Uygulamalar", "Installed Apps"),
 )
 
 
@@ -69,6 +74,23 @@ def get_installed_packages() -> set[str]:
     return installed
 
 
+def get_installed_flatpaks() -> set[str]:
+    installed: set[str] = set()
+    try:
+        out = subprocess.check_output(
+            ["flatpak", "list", "--app", "--columns=application"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            app_id = line.strip()
+            if app_id:
+                installed.add(app_id)
+    except Exception:
+        pass
+    return installed
+
+
 def flathub_configured() -> bool:
     try:
         out = subprocess.check_output(
@@ -81,15 +103,100 @@ def flathub_configured() -> bool:
         return False
 
 
+def _is_library_noise(pkg: str) -> bool:
+    return (
+        pkg.endswith(("-dev", "-dbg", "-dbgsym", "-doc", "-perl"))
+        or pkg.startswith("lib")
+    )
+
+
+def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
+    """Query Debian APT (60k+ packages) and Flathub (2.5k+ apps)."""
+    results: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    q_low = query.lower()
+    want_libs = q_low.startswith("lib") or "-dev" in q_low
+
+    # 1. Flathub search (high-level desktop apps first)
+    if include_flathub:
+        try:
+            out = subprocess.check_output(
+                ["flatpak", "search", "--columns=name,description,application", query],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+            )
+            fh_count = 0
+            for line in out.splitlines():
+                parts = [p.strip() for p in line.split("\t")]
+                if len(parts) < 3:
+                    continue
+                name, desc, app_id = parts[0], parts[1], parts[2]
+                if not PKG_RE.fullmatch(app_id) or "." not in app_id:
+                    continue
+                if ("flathub", app_id) in seen:
+                    continue
+                seen.add(("flathub", app_id))
+                results.append(
+                    {
+                        "name": name or app_id,
+                        "package": app_id,
+                        "source": "flathub",
+                        "desc": desc,
+                    }
+                )
+                fh_count += 1
+                if fh_count >= 60:
+                    break
+        except Exception:
+            pass
+
+    # 2. Debian APT full repository search
+    try:
+        out = subprocess.check_output(
+            ["apt-cache", "search", "--", query],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
+        apps: list[dict] = []
+        libs: list[dict] = []
+        for line in out.splitlines():
+            if " - " not in line:
+                continue
+            pkg, desc = line.split(" - ", 1)
+            pkg = pkg.strip()
+            if not PKG_RE.fullmatch(pkg) or ("apt", pkg) in seen:
+                continue
+            seen.add(("apt", pkg))
+            item = {
+                "name": pkg,
+                "package": pkg,
+                "source": "apt",
+                "desc": desc.strip(),
+            }
+            if not want_libs and _is_library_noise(pkg):
+                libs.append(item)
+            else:
+                apps.append(item)
+        results.extend(apps[:80])
+        if len(apps) < 80:
+            results.extend(libs[: 80 - len(apps)])
+    except Exception:
+        pass
+
+    return results
+
+
 class KaguraStore(Gtk.Window):
-    """Windows 95/98 Explorer-style curated APT & Flatpak store."""
+    """Windows 95/98 Explorer-style curated + live APT & Flathub storefront."""
 
     def __init__(self) -> None:
         self.tr = is_turkish()
         super().__init__(
             title="Kagura Uygulama Merkezi" if self.tr else "Kagura Software Center"
         )
-        self.set_default_size(760, 520)
+        self.set_default_size(840, 560)
         self.set_position(Gtk.WindowPosition.CENTER)
         if os.path.exists(BADGE_PATH):
             try:
@@ -104,10 +211,14 @@ class KaguraStore(Gtk.Window):
         )
 
         self.busy = False
+        self.searching = False
         self.pulse_id = 0
         self.current_cat = "all"
+        self.live_results: list[dict] | None = None
+        self.live_query = ""
         self.catalog = self._load_catalog()
-        self.installed = get_installed_packages()
+        self.installed_apt = get_installed_packages()
+        self.installed_flatpak = get_installed_flatpaks()
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         root.set_border_width(8)
@@ -121,7 +232,7 @@ class KaguraStore(Gtk.Window):
         root.pack_start(self.progress, False, False, 0)
 
         self.expander = Gtk.Expander(
-            label="Kurulum / APT Çıktısı" if self.tr else "Installation / APT Output"
+            label="Kurulum / Paket Çıktısı" if self.tr else "Installation / Package Output"
         )
         self.log_buf = Gtk.TextBuffer()
         self.log_view = Gtk.TextView(buffer=self.log_buf)
@@ -161,10 +272,19 @@ class KaguraStore(Gtk.Window):
 
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text(
-            "Uygulama veya paket ara..." if self.tr else "Search apps or packages..."
+            "Vitrin veya tüm depolarda (60.000+ APT + Flathub) ara..."
+            if self.tr
+            else "Search catalog or press Enter to search 60,000+ APT & Flathub apps..."
         )
-        self.search_entry.connect("search-changed", lambda *_: self._populate_apps())
+        self.search_entry.connect("search-changed", self._on_search_changed)
+        self.search_entry.connect("activate", lambda *_: self._on_live_search())
         bar.pack_start(self.search_entry, True, True, 0)
+
+        self.search_all_btn = Gtk.Button(
+            label="Tüm Depolarda Ara" if self.tr else "Search All Repos"
+        )
+        self.search_all_btn.connect("clicked", lambda *_: self._on_live_search())
+        bar.pack_start(self.search_all_btn, False, False, 0)
 
         self.refresh_btn = Gtk.Button(label="Yenile" if self.tr else "Refresh")
         self.refresh_btn.connect("clicked", lambda *_: self._refresh_state())
@@ -183,7 +303,7 @@ class KaguraStore(Gtk.Window):
 
     def _build_split_pane(self) -> Gtk.Widget:
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        paned.set_position(190)
+        paned.set_position(195)
 
         cat_scroll = Gtk.ScrolledWindow()
         cat_scroll.set_shadow_type(Gtk.ShadowType.IN)
@@ -214,17 +334,18 @@ class KaguraStore(Gtk.Window):
         app_scroll.set_shadow_type(Gtk.ShadowType.IN)
         app_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
 
-        # status, name, description, package
-        self.app_store = Gtk.ListStore(str, str, str, str)
+        # status, source_label, name, description, package, source_key
+        self.app_store = Gtk.ListStore(str, str, str, str, str, str)
         self.tree = Gtk.TreeView(model=self.app_store)
         self.tree.set_name("kagura-store-tree")
         self.tree.set_rules_hint(True)
 
         cols = (
-            ("Durum" if self.tr else "Status", 0, 95),
-            ("Uygulama" if self.tr else "Application", 1, 165),
-            ("Açıklama" if self.tr else "Description", 2, 265),
-            ("Paket" if self.tr else "Package", 3, 120),
+            ("Durum" if self.tr else "Status", 0, 82),
+            ("Kaynak" if self.tr else "Source", 1, 76),
+            ("Uygulama" if self.tr else "Application", 2, 165),
+            ("Açıklama" if self.tr else "Description", 3, 250),
+            ("Paket / Kimlik" if self.tr else "Package / ID", 4, 150),
         )
         for title, idx, min_w in cols:
             renderer = Gtk.CellRendererText()
@@ -252,6 +373,13 @@ class KaguraStore(Gtk.Window):
         self.remove_btn.connect("clicked", self._on_remove_clicked)
         bar.pack_start(self.remove_btn, False, False, 0)
 
+        self.back_cat_btn = Gtk.Button(
+            label="Vitrine Dön" if self.tr else "Back to Catalog"
+        )
+        self.back_cat_btn.set_no_show_all(True)
+        self.back_cat_btn.connect("clicked", self._on_clear_live_search)
+        bar.pack_start(self.back_cat_btn, False, False, 0)
+
         close_btn = Gtk.Button(label="Kapat" if self.tr else "Close")
         close_btn.set_size_request(90, 32)
         close_btn.connect("clicked", lambda *_: Gtk.main_quit())
@@ -261,59 +389,180 @@ class KaguraStore(Gtk.Window):
     def _on_category_selected(self, _lb, row: Gtk.ListBoxRow | None) -> None:
         if row is not None:
             self.current_cat = getattr(row, "cat_id", "all")
+            self.live_results = None
+            self.back_cat_btn.hide()
             self._populate_apps()
 
-    def _populate_apps(self) -> None:
-        query = self.search_entry.get_text().strip().lower()
-        self.app_store.clear()
-        shown = 0
-        installed_shown = 0
-        for item in self.catalog:
-            cat = item.get("category", "")
-            if self.current_cat != "all" and cat != self.current_cat:
-                continue
-            pkg = item.get("package", "")
-            name = item.get("name", pkg)
-            desc = item.get("desc_tr" if self.tr else "desc_en", "")
-            if query and query not in name.lower() and query not in pkg.lower() and query not in desc.lower():
-                continue
-            is_inst = pkg in self.installed
-            if is_inst:
-                installed_shown += 1
-            status_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
-            self.app_store.append([status_txt, name, desc, pkg])
-            shown += 1
+    def _on_search_changed(self, *_args) -> None:
+        query = self.search_entry.get_text().strip()
+        if not query and self.live_results is not None:
+            self.live_results = None
+            self.back_cat_btn.hide()
+        if self.live_results is None:
+            self._populate_apps()
 
+    def _on_clear_live_search(self, *_args) -> None:
+        self.live_results = None
+        self.live_query = ""
+        self.search_entry.set_text("")
+        self.back_cat_btn.hide()
+        self._populate_apps()
+
+    def _on_live_search(self) -> None:
+        if self.busy or self.searching:
+            return
+        query = self.search_entry.get_text().strip()
+        if len(query) < 2:
+            self.status_lbl.set_text(
+                "Tüm depolarda aramak için en az 2 karakter yazın."
+                if self.tr
+                else "Enter at least 2 characters to search all APT & Flathub repos."
+            )
+            return
+
+        self.searching = True
+        self.search_all_btn.set_sensitive(False)
+        self.progress.show()
+        if not self.pulse_id:
+            self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
+        self.status_lbl.set_text(
+            f"APT ve Flathub depolarında aranıyor: '{query}'..."
+            if self.tr
+            else f"Searching APT and Flathub repositories for '{query}'..."
+        )
+        include_fh = flathub_configured()
+
+        def worker() -> None:
+            found = search_live_repos(query, include_fh)
+            GLib.idle_add(self._finish_live_search, query, found)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_live_search(self, query: str, found: list[dict]) -> None:
+        self.searching = False
+        self.search_all_btn.set_sensitive(not self.busy)
+        if not self.busy:
+            if self.pulse_id:
+                GLib.source_remove(self.pulse_id)
+                self.pulse_id = 0
+            self.progress.hide()
+        self.live_query = query
+        self.live_results = found
+        self.back_cat_btn.show()
+        self._populate_apps()
+
+    def _is_installed(self, pkg: str, source: str) -> bool:
+        if source == "flathub":
+            return pkg in self.installed_flatpak
+        return pkg in self.installed_apt
+
+    def _populate_apps(self) -> None:
+        self.app_store.clear()
         fh = flathub_configured()
         self.flatpak_btn.set_sensitive((not self.busy) and (not fh))
         fh_note = ("Flathub hazır" if self.tr else "Flathub ready") if fh else ("Flathub kapalı" if self.tr else "Flathub off")
+
+        if self.live_results is not None:
+            shown = 0
+            inst_cnt = 0
+            for item in self.live_results:
+                pkg = item["package"]
+                src = item["source"]
+                is_inst = self._is_installed(pkg, src)
+                if is_inst:
+                    inst_cnt += 1
+                st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
+                src_lbl = "Flathub" if src == "flathub" else "APT"
+                self.app_store.append([st_txt, src_lbl, item["name"], item["desc"], pkg, src])
+                shown += 1
+            self.status_lbl.set_text(
+                f"Canlı Arama ('{self.live_query}'): {shown} sonuç  |  Kurulu: {inst_cnt}  |  {fh_note}"
+                if self.tr
+                else f"Live Repo Search ('{self.live_query}'): {shown} matches  |  Installed: {inst_cnt}  |  {fh_note}"
+            )
+            self._sync_action_buttons()
+            return
+
+        query = self.search_entry.get_text().strip().lower()
+        shown = 0
+        installed_shown = 0
+        seen_keys: set[tuple[str, str]] = set()
+
+        for item in self.catalog:
+            src = item.get("source", "apt")
+            cat = item.get("category", "")
+            pkg = item.get("package", "")
+            name = item.get("name", pkg)
+            desc = item.get("desc_tr" if self.tr else "desc_en", "")
+            is_inst = self._is_installed(pkg, src)
+
+            if self.current_cat == "flathub" and src != "flathub":
+                continue
+            elif self.current_cat == "installed":
+                if not is_inst:
+                    continue
+            elif self.current_cat not in ("all", "flathub", "installed") and cat != self.current_cat:
+                continue
+
+            if query and query not in name.lower() and query not in pkg.lower() and query not in desc.lower():
+                continue
+
+            seen_keys.add((src, pkg))
+            if is_inst:
+                installed_shown += 1
+            st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
+            src_lbl = "Flathub" if src == "flathub" else "APT"
+            self.app_store.append([st_txt, src_lbl, name, desc, pkg, src])
+            shown += 1
+
+        # Include other installed Flatpak apps in the "Installed Apps" category
+        if self.current_cat == "installed":
+            for fp_id in sorted(self.installed_flatpak):
+                if ("flathub", fp_id) in seen_keys:
+                    continue
+                if query and query not in fp_id.lower():
+                    continue
+                self.app_store.append(
+                    [
+                        "Kurulu" if self.tr else "Installed",
+                        "Flathub",
+                        fp_id.rsplit(".", 1)[-1],
+                        "Flatpak uygulaması" if self.tr else "Installed Flatpak application",
+                        fp_id,
+                        "flathub",
+                    ]
+                )
+                shown += 1
+                installed_shown += 1
+
         self.status_lbl.set_text(
-            f"Listelenen: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}"
+            f"Vitrin: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}  (Canlı arama için Enter)"
             if self.tr
-            else f"Showing: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}"
+            else f"Catalog: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}  (Press Enter to search all repos)"
         )
         self._sync_action_buttons()
 
-    def _selected_pkg(self) -> tuple[str, str] | None:
+    def _selected_item(self) -> tuple[str, str, str] | None:
         model, it = self.tree.get_selection().get_selected()
         if not it:
             return None
-        return model[it][1], model[it][3]
+        return model[it][2], model[it][4], model[it][5]
 
     def _sync_action_buttons(self) -> None:
-        sel = self._selected_pkg()
+        sel = self._selected_item()
         if self.busy or not sel:
             self.install_btn.set_sensitive(False)
             self.remove_btn.set_sensitive(False)
             return
-        _name, pkg = sel
-        is_inst = pkg in self.installed
+        _name, pkg, src = sel
+        is_inst = self._is_installed(pkg, src)
         self.install_btn.set_sensitive(not is_inst)
         self.remove_btn.set_sensitive(is_inst)
 
     def _set_busy(self, state: bool) -> None:
         self.busy = state
         self.refresh_btn.set_sensitive(not state)
+        self.search_all_btn.set_sensitive((not state) and (not self.searching))
         self.flatpak_btn.set_sensitive((not state) and (not flathub_configured()))
         self._sync_action_buttons()
         if state:
@@ -321,13 +570,14 @@ class KaguraStore(Gtk.Window):
             if not self.pulse_id:
                 self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
         else:
-            if self.pulse_id:
+            if self.pulse_id and not self.searching:
                 GLib.source_remove(self.pulse_id)
                 self.pulse_id = 0
-            self.progress.hide()
+                self.progress.hide()
 
     def _pulse_progress(self) -> bool:
-        if not self.busy:
+        if not self.busy and not self.searching:
+            self.pulse_id = 0
             return False
         self.progress.pulse()
         return True
@@ -376,27 +626,48 @@ class KaguraStore(Gtk.Window):
             )
 
     def _refresh_state(self) -> None:
-        self.installed = get_installed_packages()
+        self.installed_apt = get_installed_packages()
+        self.installed_flatpak = get_installed_flatpaks()
         self._populate_apps()
 
     def _on_install_clicked(self, *_) -> None:
-        sel = self._selected_pkg()
+        sel = self._selected_item()
         if not sel:
             return
-        name, pkg = sel
-        cmd = (
-            "DEBIAN_FRONTEND=noninteractive apt-get update && "
-            f"DEBIAN_FRONTEND=noninteractive apt-get install -y {pkg}"
-        )
+        name, pkg, src = sel
+        if not PKG_RE.fullmatch(pkg):
+            return
+        qpkg = shlex.quote(pkg)
+        if src == "flathub":
+            if flathub_configured():
+                cmd = f"flatpak install -y flathub {qpkg}"
+            else:
+                cmd = (
+                    "DEBIAN_FRONTEND=noninteractive apt-get update && "
+                    "DEBIAN_FRONTEND=noninteractive apt-get install -y flatpak && "
+                    "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && "
+                    f"flatpak install -y flathub {qpkg}"
+                )
+        else:
+            cmd = (
+                "DEBIAN_FRONTEND=noninteractive apt-get update && "
+                f"DEBIAN_FRONTEND=noninteractive apt-get install -y -- {qpkg}"
+            )
         msg = f"Kuruluyor: {name} ({pkg})..." if self.tr else f"Installing: {name} ({pkg})..."
         self._run_pkexec(cmd, msg)
 
     def _on_remove_clicked(self, *_) -> None:
-        sel = self._selected_pkg()
+        sel = self._selected_item()
         if not sel:
             return
-        name, pkg = sel
-        cmd = f"DEBIAN_FRONTEND=noninteractive apt-get remove -y {pkg}"
+        name, pkg, src = sel
+        if not PKG_RE.fullmatch(pkg):
+            return
+        qpkg = shlex.quote(pkg)
+        if src == "flathub":
+            cmd = f"flatpak uninstall -y {qpkg}"
+        else:
+            cmd = f"DEBIAN_FRONTEND=noninteractive apt-get remove -y -- {qpkg}"
         msg = f"Kaldırılıyor: {name} ({pkg})..." if self.tr else f"Removing: {name} ({pkg})..."
         self._run_pkexec(cmd, msg)
 

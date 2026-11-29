@@ -2,253 +2,550 @@
   {
     "id": "firefox-esr",
     "package": "firefox-esr",
+    "source": "apt",
     "category": "internet",
     "name": "Firefox ESR",
     "desc_tr": "KaguSearch Web 1.0 portalı ile klasik web tarayıcısı.",
-    "desc_en": "Classic web browser pre-themed for KaguraLinux and KaguSearch.",
-    "icon": "web-browser"
+    "desc_en": "Classic web browser pre-themed for KaguraLinux and KaguSearch."
+  },
+  {
+    "id": "chromium",
+    "package": "chromium",
+    "source": "apt",
+    "category": "internet",
+    "name": "Chromium",
+    "desc_tr": "Açık kaynaklı hızlı web tarayıcısı.",
+    "desc_en": "Fast open-source web browser from Debian repositories."
   },
   {
     "id": "thunderbird",
     "package": "thunderbird",
+    "source": "apt",
     "category": "internet",
     "name": "Thunderbird",
     "desc_tr": "E-posta, takvim ve RSS haber okuyucu istemcisi.",
-    "desc_en": "Full-featured desktop email, calendar, and RSS news client.",
-    "icon": "mail-client"
+    "desc_en": "Full-featured desktop email, calendar, and RSS news client."
   },
   {
     "id": "filezilla",
     "package": "filezilla",
+    "source": "apt",
     "category": "internet",
     "name": "FileZilla",
     "desc_tr": "Klasik çift panelli hızlı FTP, FTPS ve SFTP istemcisi.",
-    "desc_en": "Classic dual-pane FTP, FTPS, and SFTP file transfer client.",
-    "icon": "folder-remote"
+    "desc_en": "Classic dual-pane FTP, FTPS, and SFTP file transfer client."
   },
   {
     "id": "transmission-gtk",
     "package": "transmission-gtk",
+    "source": "apt",
     "category": "internet",
     "name": "Transmission",
     "desc_tr": "Çok düşük bellek tüketen hafif BitTorrent istemcisi.",
-    "desc_en": "Fast, lightweight GTK BitTorrent client with low RAM usage.",
-    "icon": "network-transmit-receive"
+    "desc_en": "Fast, lightweight GTK BitTorrent client with low RAM usage."
+  },
+  {
+    "id": "qbittorrent",
+    "package": "qbittorrent",
+    "source": "apt",
+    "category": "internet",
+    "name": "qBittorrent",
+    "desc_tr": "Gelişmiş arama ve RSS destekli özgür BitTorrent istemcisi.",
+    "desc_en": "Feature-rich open-source BitTorrent client."
   },
   {
     "id": "pidgin",
     "package": "pidgin",
+    "source": "apt",
     "category": "internet",
     "name": "Pidgin",
     "desc_tr": "90'lar/2000'ler ruhunda çok protokollü anlık mesajlaşma.",
-    "desc_en": "Classic multi-protocol instant messenger with Win95 feel.",
-    "icon": "internet-chat"
+    "desc_en": "Classic multi-protocol instant messenger with Win95 feel."
   },
   {
     "id": "hexchat",
     "package": "hexchat",
+    "source": "apt",
     "category": "internet",
     "name": "HexChat IRC",
     "desc_tr": "Retro IRC sohbet kanalları için hafif GTK istemcisi.",
-    "desc_en": "Lightweight GTK IRC client for retro community channels.",
-    "icon": "internet-group-chat"
+    "desc_en": "Lightweight GTK IRC client for retro community channels."
   },
   {
     "id": "remmina",
     "package": "remmina",
+    "source": "apt",
     "category": "internet",
     "name": "Remmina",
     "desc_tr": "RDP, VNC ve SSH için uzak masaüstü bağlantı yöneticisi.",
-    "desc_en": "Remote desktop client supporting RDP, VNC, and SSH.",
-    "icon": "preferences-desktop-remote-desktop"
+    "desc_en": "Remote desktop client supporting RDP, VNC, and SSH."
   },
   {
     "id": "libreoffice",
     "package": "libreoffice",
+    "source": "apt",
     "category": "office",
     "name": "LibreOffice",
     "desc_tr": "Tam kapsamlı kelime işlemci, hesap tablosu ve sunum paketi.",
-    "desc_en": "Complete office suite (Writer, Calc, Impress).",
-    "icon": "applications-office"
+    "desc_en": "Complete office suite (Writer, Calc, Impress)."
+  },
+  {
+    "id": "libreoffice-l10n-tr",
+    "package": "libreoffice-l10n-tr",
+    "source": "apt",
+    "category": "office",
+    "name": "LibreOffice Türkçe Dil Paketi",
+    "desc_tr": "LibreOffice arayüzü ve yardımı için Türkçe yerelleştirme.",
+    "desc_en": "Turkish localization pack for LibreOffice."
   },
   {
     "id": "abiword",
     "package": "abiword",
+    "source": "apt",
     "category": "office",
     "name": "AbiWord",
     "desc_tr": "Core 2 Duo ve 2 GB RAM için ultra hafif kelime işlemci.",
-    "desc_en": "Ultra-lightweight word processor ideal for legacy PCs.",
-    "icon": "x-office-document"
+    "desc_en": "Ultra-lightweight word processor ideal for legacy PCs."
   },
   {
     "id": "gnumeric",
     "package": "gnumeric",
+    "source": "apt",
     "category": "office",
     "name": "Gnumeric",
     "desc_tr": "Hızlı ve hafif klasik hesap tablosu (Excel uyumlu).",
-    "desc_en": "Fast, lightweight spreadsheet editor compatible with Excel files.",
-    "icon": "x-office-spreadsheet"
+    "desc_en": "Fast, lightweight spreadsheet editor compatible with Excel files."
+  },
+  {
+    "id": "okular",
+    "package": "okular",
+    "source": "apt",
+    "category": "office",
+    "name": "Okular Belge Görüntüleyici",
+    "desc_tr": "PDF, EPUB, DjVu ve çizgi roman destekli kapsamlı okuyucu.",
+    "desc_en": "Universal document viewer for PDF, EPUB, DjVu, and more."
   },
   {
     "id": "keepassxc",
     "package": "keepassxc",
+    "source": "apt",
     "category": "office",
     "name": "KeePassXC",
     "desc_tr": "Çevrimdışı, şifreli yerel parola kasası yöneticisi.",
-    "desc_en": "Secure offline local password safe and manager.",
-    "icon": "dialog-password"
+    "desc_en": "Secure offline local password safe and manager."
   },
   {
     "id": "xournalpp",
     "package": "xournalpp",
+    "source": "apt",
     "category": "office",
     "name": "Xournal++",
     "desc_tr": "PDF üzerine not alma ve el yazısı eskiz defteri.",
-    "desc_en": "PDF annotation and lightweight note-taking tool.",
-    "icon": "accessories-text-editor"
+    "desc_en": "PDF annotation and lightweight note-taking tool."
   },
   {
     "id": "vlc",
     "package": "vlc",
+    "source": "apt",
     "category": "media",
     "name": "VLC Media Player",
     "desc_tr": "Neredeyse her video ve ses biçimini açan medya oynatıcı.",
-    "desc_en": "Versatile multimedia player supporting nearly all codecs.",
-    "icon": "vlc"
+    "desc_en": "Versatile multimedia player supporting nearly all codecs."
   },
   {
     "id": "gimp",
     "package": "gimp",
+    "source": "apt",
     "category": "media",
     "name": "GIMP",
     "desc_tr": "Katmanlı profesyonel görsel düzenleme ve fotoğraf stüdyosu.",
-    "desc_en": "Full-featured raster graphics and photo manipulation suite.",
-    "icon": "gimp"
+    "desc_en": "Full-featured raster graphics and photo manipulation suite."
+  },
+  {
+    "id": "krita",
+    "package": "krita",
+    "source": "apt",
+    "category": "media",
+    "name": "Krita",
+    "desc_tr": "Dijital boyama, illüstrasyon ve piksel sanatı stüdyosu.",
+    "desc_en": "Digital painting, illustration, and pixel art studio."
   },
   {
     "id": "audacity",
     "package": "audacity",
+    "source": "apt",
     "category": "media",
     "name": "Audacity",
     "desc_tr": "Çok kanallı ses kayıt, kesme ve efekt düzenleyicisi.",
-    "desc_en": "Classic multi-track audio recorder and waveform editor.",
-    "icon": "audacity"
+    "desc_en": "Classic multi-track audio recorder and waveform editor."
   },
   {
     "id": "inkscape",
     "package": "inkscape",
+    "source": "apt",
     "category": "media",
     "name": "Inkscape",
     "desc_tr": "SVG ve vektör çizim, logo ve simge tasarım aracı.",
-    "desc_en": "Vector graphics editor for SVG illustrations and icons.",
-    "icon": "inkscape"
+    "desc_en": "Vector graphics editor for SVG illustrations and icons."
+  },
+  {
+    "id": "blender",
+    "package": "blender",
+    "source": "apt",
+    "category": "media",
+    "name": "Blender 3D",
+    "desc_tr": "3B modelleme, animasyon ve video kurgu paketi.",
+    "desc_en": "Open-source 3D modeling, animation, and rendering suite."
+  },
+  {
+    "id": "kdenlive",
+    "package": "kdenlive",
+    "source": "apt",
+    "category": "media",
+    "name": "Kdenlive",
+    "desc_tr": "Çok kanallı özgür video düzenleme ve montaj programı.",
+    "desc_en": "Non-linear multi-track video editor."
+  },
+  {
+    "id": "obs-studio",
+    "package": "obs-studio",
+    "source": "apt",
+    "category": "media",
+    "name": "OBS Studio",
+    "desc_tr": "Ekran kaydı ve canlı yayın stüdyosu.",
+    "desc_en": "Screen recording and live streaming studio."
   },
   {
     "id": "flameshot",
     "package": "flameshot",
+    "source": "apt",
     "category": "media",
     "name": "Flameshot",
     "desc_tr": "Ok ve metin eklemeli pratik ekran görüntüsü yakalayıcı.",
-    "desc_en": "Powerful screenshot utility with inline annotations.",
-    "icon": "applets-screenshooter"
+    "desc_en": "Powerful screenshot utility with inline annotations."
   },
   {
     "id": "wine",
     "package": "wine",
+    "source": "apt",
     "category": "games",
     "name": "Wine (Windows Uyumluluk)",
     "desc_tr": "Klasik Windows programlarını ve 90'lar oyunlarını çalıştırır.",
-    "desc_en": "Compatibility layer to run classic Windows apps and 90s games.",
-    "icon": "wine"
+    "desc_en": "Compatibility layer to run classic Windows apps and 90s games."
   },
   {
     "id": "dosbox",
     "package": "dosbox",
+    "source": "apt",
     "category": "games",
     "name": "DOSBox",
     "desc_tr": "MS-DOS oyunları ve retro yazılımlar için klasik öykünücü.",
-    "desc_en": "Classic MS-DOS emulator for vintage 80s/90s PC games.",
-    "icon": "dosbox"
+    "desc_en": "Classic MS-DOS emulator for vintage 80s/90s PC games."
   },
   {
     "id": "scummvm",
     "package": "scummvm",
+    "source": "apt",
     "category": "games",
     "name": "ScummVM",
     "desc_tr": "90'ların klasik macera (point-and-click) oyun motoru.",
-    "desc_en": "Virtual machine for classic 90s point-and-click adventures.",
-    "icon": "applications-games"
+    "desc_en": "Virtual machine for classic 90s point-and-click adventures."
   },
   {
     "id": "supertux",
     "package": "supertux",
+    "source": "apt",
     "category": "games",
     "name": "SuperTux",
     "desc_tr": "Klasik 2D yana kaydırmalı retro platform oyunu.",
-    "desc_en": "Classic 2D side-scrolling retro platform game.",
-    "icon": "supertux"
+    "desc_en": "Classic 2D side-scrolling retro platform game."
   },
   {
     "id": "openttd",
     "package": "openttd",
+    "source": "apt",
     "category": "games",
     "name": "OpenTTD",
     "desc_tr": "Transport Tycoon Deluxe tabanlı efsanevi strateji simülasyonu.",
-    "desc_en": "Open-source Transport Tycoon Deluxe strategy simulation.",
-    "icon": "openttd"
+    "desc_en": "Open-source Transport Tycoon Deluxe strategy simulation."
+  },
+  {
+    "id": "wesnoth",
+    "package": "wesnoth",
+    "source": "apt",
+    "category": "games",
+    "name": "Battle for Wesnoth",
+    "desc_tr": "Klasik sıra tabanlı fantastik strateji oyunu.",
+    "desc_en": "Classic turn-based tactical fantasy strategy game."
+  },
+  {
+    "id": "0ad",
+    "package": "0ad",
+    "source": "apt",
+    "category": "games",
+    "name": "0 A.D.",
+    "desc_tr": "Antik çağ temalı özgür gerçek zamanlı strateji oyunu.",
+    "desc_en": "Historical real-time strategy game of ancient warfare."
+  },
+  {
+    "id": "aisleriot",
+    "package": "aisleriot",
+    "source": "apt",
+    "category": "games",
+    "name": "AisleRiot Solitaire",
+    "desc_tr": "Klondike, Spider ve FreeCell dahil 80+ klasik iskambil oyunu.",
+    "desc_en": "Classic Solitaire card game collection (Klondike, FreeCell, Spider)."
   },
   {
     "id": "geany",
     "package": "geany",
+    "source": "apt",
     "category": "dev",
     "name": "Geany IDE",
     "desc_tr": "Saniyeler içinde açılan hafif C/Python/Web geliştirme ortamı.",
-    "desc_en": "Fast, lightweight IDE with syntax highlighting and build tools.",
-    "icon": "geany"
+    "desc_en": "Fast, lightweight IDE with syntax highlighting and build tools."
   },
   {
     "id": "git",
     "package": "git",
+    "source": "apt",
     "category": "dev",
     "name": "Git",
     "desc_tr": "Dağıtık sürüm kontrol ve kaynak kod yönetim aracı.",
-    "desc_en": "Fast distributed version control system.",
-    "icon": "applications-development"
+    "desc_en": "Fast distributed version control system."
   },
   {
     "id": "build-essential",
     "package": "build-essential",
+    "source": "apt",
     "category": "dev",
     "name": "C/C++ Derleyici Araçları",
     "desc_tr": "GCC, G++ ve Make ile temel derleme araç zinciri.",
-    "desc_en": "GCC, G++, make, and essential Debian build tools.",
-    "icon": "applications-development"
+    "desc_en": "GCC, G++, make, and essential Debian build tools."
   },
   {
     "id": "meld",
     "package": "meld",
+    "source": "apt",
     "category": "dev",
     "name": "Meld Diff Viewer",
     "desc_tr": "Dosya ve klasör farklarını görsel olarak karşılaştırır.",
-    "desc_en": "Visual diff and merge tool for files and directories.",
-    "icon": "meld"
+    "desc_en": "Visual diff and merge tool for files and directories."
+  },
+  {
+    "id": "sqlitebrowser",
+    "package": "sqlitebrowser",
+    "source": "apt",
+    "category": "dev",
+    "name": "DB Browser for SQLite",
+    "desc_tr": "SQLite veritabanlarını görsel olarak oluşturun ve sorgulayın.",
+    "desc_en": "Visual tool to create, design, and edit SQLite databases."
+  },
+  {
+    "id": "neovim",
+    "package": "neovim",
+    "source": "apt",
+    "category": "dev",
+    "name": "Neovim",
+    "desc_tr": "Modern, hızlı ve genişletilebilir terminal metin editörü.",
+    "desc_en": "Modern, fast, extensible Vim-based terminal editor."
+  },
+  {
+    "id": "tmux",
+    "package": "tmux",
+    "source": "apt",
+    "category": "dev",
+    "name": "tmux",
+    "desc_tr": "Bölünmüş pencereli ve oturumlu terminal çoklayıcısı.",
+    "desc_en": "Terminal multiplexer for persistent split-pane sessions."
   },
   {
     "id": "gparted",
     "package": "gparted",
+    "source": "apt",
     "category": "system",
     "name": "GParted",
     "desc_tr": "Grafik disk bölümleme, biçimlendirme ve USB düzenleyici.",
-    "desc_en": "Graphical disk partition and filesystem editor.",
-    "icon": "gparted"
+    "desc_en": "Graphical disk partition and filesystem editor."
+  },
+  {
+    "id": "timeshift",
+    "package": "timeshift",
+    "source": "apt",
+    "category": "system",
+    "name": "Timeshift Sistem Yedekleme",
+    "desc_tr": "Sistem güncellemeleri öncesi anlık geri yükleme noktası alır.",
+    "desc_en": "System snapshot and restore utility (RSYNC / BTRFS)."
+  },
+  {
+    "id": "bleachbit",
+    "package": "bleachbit",
+    "source": "apt",
+    "category": "system",
+    "name": "BleachBit Disk Temizleyici",
+    "desc_tr": "Önbellek, günlük ve gereksiz geçici dosyaları temizler.",
+    "desc_en": "Frees disk space by cleaning caches and temporary files."
+  },
+  {
+    "id": "baobab",
+    "package": "baobab",
+    "source": "apt",
+    "category": "system",
+    "name": "Disk Kullanım Çözümleyici",
+    "desc_tr": "Diskte en çok yer kaplayan klasörleri görselleştirir.",
+    "desc_en": "Graphical folder tree analyzer for disk space usage."
   },
   {
     "id": "btop",
     "package": "btop",
+    "source": "apt",
     "category": "system",
     "name": "btop++ Sistem İzleyici",
     "desc_tr": "CPU, RAM, disk ve ağ kullanımını gösteren terminal monitörü.",
-    "desc_en": "Interactive terminal resource monitor for CPU, RAM, and disk.",
-    "icon": "utilities-system-monitor"
+    "desc_en": "Interactive terminal resource monitor for CPU, RAM, and disk."
+  },
+  {
+    "id": "com.spotify.Client",
+    "package": "com.spotify.Client",
+    "source": "flathub",
+    "category": "media",
+    "name": "Spotify",
+    "desc_tr": "Müzik ve podcast akış servisi (Flathub resmi paketi).",
+    "desc_en": "Music and podcast streaming client via Flathub."
+  },
+  {
+    "id": "com.discordapp.Discord",
+    "package": "com.discordapp.Discord",
+    "source": "flathub",
+    "category": "internet",
+    "name": "Discord",
+    "desc_tr": "Sesli sohbet, ekran paylaşımı ve topluluk sunucuları.",
+    "desc_en": "Voice, video, and community chat client via Flathub."
+  },
+  {
+    "id": "dev.vencord.Vesktop",
+    "package": "dev.vencord.Vesktop",
+    "source": "flathub",
+    "category": "internet",
+    "name": "Vesktop (Hafif Discord)",
+    "desc_tr": "Vencord ve Wayland/X11 ekran ses destekli hızlı Discord istemcisi.",
+    "desc_en": "Custom lightweight Discord desktop client with Vencord."
+  },
+  {
+    "id": "org.telegram.desktop",
+    "package": "org.telegram.desktop",
+    "source": "flathub",
+    "category": "internet",
+    "name": "Telegram Desktop",
+    "desc_tr": "Hızlı ve bulut eşitlemeli masaüstü mesajlaşma uygulaması.",
+    "desc_en": "Fast cloud-synced messaging client via Flathub."
+  },
+  {
+    "id": "com.valvesoftware.Steam",
+    "package": "com.valvesoftware.Steam",
+    "source": "flathub",
+    "category": "games",
+    "name": "Steam",
+    "desc_tr": "Valve Proton desteğiyle PC oyun mağazası ve kütüphanesi.",
+    "desc_en": "PC gaming platform with Proton compatibility via Flathub."
+  },
+  {
+    "id": "com.heroicgameslauncher.hgl",
+    "package": "com.heroicgameslauncher.hgl",
+    "source": "flathub",
+    "category": "games",
+    "name": "Heroic Games Launcher",
+    "desc_tr": "Epic Games, GOG ve Amazon oyunları için özgür başlatıcı.",
+    "desc_en": "Open-source launcher for Epic Games, GOG, and Amazon Games."
+  },
+  {
+    "id": "com.usebottles.bottles",
+    "package": "com.usebottles.bottles",
+    "source": "flathub",
+    "category": "games",
+    "name": "Bottles",
+    "desc_tr": "Windows uygulama ve oyunları için yalıtılmış Wine yöneticisi.",
+    "desc_en": "Easy prefix manager to run Windows apps and games via Wine."
+  },
+  {
+    "id": "org.libretro.RetroArch",
+    "package": "org.libretro.RetroArch",
+    "source": "flathub",
+    "category": "games",
+    "name": "RetroArch",
+    "desc_tr": "Klasik konsol ve arcade çekirdekleri için hepsi-bir-arada öykünücü.",
+    "desc_en": "All-in-one frontend for retro console and arcade emulators."
+  },
+  {
+    "id": "org.prismlauncher.PrismLauncher",
+    "package": "org.prismlauncher.PrismLauncher",
+    "source": "flathub",
+    "category": "games",
+    "name": "Prism Launcher",
+    "desc_tr": "Mod ve sürüm yönetimi kolay açık kaynaklı Minecraft başlatıcısı.",
+    "desc_en": "Custom open-source Minecraft launcher with modpack support."
+  },
+  {
+    "id": "com.visualstudio.code",
+    "package": "com.visualstudio.code",
+    "source": "flathub",
+    "category": "dev",
+    "name": "Visual Studio Code",
+    "desc_tr": "Eklenti ve hata ayıklama destekli popüler kod editörü.",
+    "desc_en": "Popular extensible code editor by Microsoft via Flathub."
+  },
+  {
+    "id": "md.obsidian.Obsidian",
+    "package": "md.obsidian.Obsidian",
+    "source": "flathub",
+    "category": "office",
+    "name": "Obsidian",
+    "desc_tr": "Yerel Markdown dosyalarıyla çalışan bilgi tabanı ve not uygulaması.",
+    "desc_en": "Markdown-based personal knowledge base and note workspace."
+  },
+  {
+    "id": "com.bitwarden.desktop",
+    "package": "com.bitwarden.desktop",
+    "source": "flathub",
+    "category": "office",
+    "name": "Bitwarden",
+    "desc_tr": "Açık kaynaklı çapraz platform parola yöneticisi.",
+    "desc_en": "Open-source cross-platform password manager."
+  },
+  {
+    "id": "com.brave.Browser",
+    "package": "com.brave.Browser",
+    "source": "flathub",
+    "category": "internet",
+    "name": "Brave Browser",
+    "desc_tr": "Yerleşik reklam ve izleyici engelleyicili web tarayıcısı.",
+    "desc_en": "Privacy-focused Chromium browser with built-in adblocking."
+  },
+  {
+    "id": "io.gitlab.librewolf-community",
+    "package": "io.gitlab.librewolf-community",
+    "source": "flathub",
+    "category": "internet",
+    "name": "LibreWolf",
+    "desc_tr": "Gizlilik odaklı, telemetrisiz Firefox tabanlı web tarayıcısı.",
+    "desc_en": "Privacy-hardened Firefox fork without telemetry."
+  },
+  {
+    "id": "com.stremio.Stremio",
+    "package": "com.stremio.Stremio",
+    "source": "flathub",
+    "category": "media",
+    "name": "Stremio",
+    "desc_tr": "Eklenti tabanlı modern medya merkezi ve oynatıcı.",
+    "desc_en": "Modern add-on based media center via Flathub."
+  },
+  {
+    "id": "org.onlyoffice.desktopeditors",
+    "package": "org.onlyoffice.desktopeditors",
+    "source": "flathub",
+    "category": "office",
+    "name": "ONLYOFFICE Desktop Editors",
+    "desc_tr": "DOCX/XLSX/PPTX biçimleriyle yüksek uyumlu ofis paketi.",
+    "desc_en": "Office suite with high Microsoft DOCX/XLSX/PPTX compatibility."
   }
 ]

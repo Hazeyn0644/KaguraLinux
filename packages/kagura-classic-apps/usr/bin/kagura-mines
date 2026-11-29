@@ -6,10 +6,11 @@ from __future__ import annotations
 from collections import deque
 import os
 import random
+import cairo
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
 
@@ -80,6 +81,110 @@ def is_turkish() -> bool:
     return lang.lower().startswith("tr")
 
 
+def make_smiley_pixbuf(state: str) -> GdkPixbuf.Pixbuf:
+    """Draw a 22x22 classic yellow Win95 Minesweeper face icon."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 22, 22)
+    cr = cairo.Context(surf)
+    cr.set_source_rgb(1.0, 0.92, 0.0)
+    cr.arc(11, 11, 9, 0, 6.28318530718)
+    cr.fill_preserve()
+    cr.set_source_rgb(0.0, 0.0, 0.0)
+    cr.set_line_width(1.2)
+    cr.stroke()
+
+    if state == "win":
+        # Cool black sunglasses + confident smile
+        cr.rectangle(5, 7, 5, 3.5)
+        cr.rectangle(12, 7, 5, 3.5)
+        cr.fill()
+        cr.set_line_width(1.3)
+        cr.move_to(3, 8.5)
+        cr.line_to(19, 8.5)
+        cr.stroke()
+        cr.arc(11, 12, 4.2, 0.3, 2.84)
+        cr.stroke()
+    elif state == "lose":
+        # X eyes + frown
+        cr.set_line_width(1.3)
+        for ex in (7.5, 14.5):
+            cr.move_to(ex - 1.5, 7)
+            cr.line_to(ex + 1.5, 10)
+            cr.move_to(ex + 1.5, 7)
+            cr.line_to(ex - 1.5, 10)
+            cr.stroke()
+        cr.arc(11, 16.5, 4.0, 3.5, 5.92)
+        cr.stroke()
+    else:
+        # Classic two dot eyes + happy smile
+        cr.arc(7.8, 8.5, 1.3, 0, 6.28318530718)
+        cr.arc(14.2, 8.5, 1.3, 0, 6.28318530718)
+        cr.fill()
+        cr.set_line_width(1.3)
+        cr.arc(11, 12, 4.2, 0.3, 2.84)
+        cr.stroke()
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, 22, 22)
+
+
+def make_mine_pixbuf() -> GdkPixbuf.Pixbuf:
+    """Draw a 16x16 classic black spiky sea-mine icon."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 16, 16)
+    cr = cairo.Context(surf)
+    cr.set_source_rgb(0.0, 0.0, 0.0)
+    cr.set_line_width(1.6)
+    cr.move_to(8, 1)
+    cr.line_to(8, 15)
+    cr.move_to(1, 8)
+    cr.line_to(15, 8)
+    cr.move_to(3, 3)
+    cr.line_to(13, 13)
+    cr.move_to(13, 3)
+    cr.line_to(3, 13)
+    cr.stroke()
+    cr.arc(8, 8, 4.5, 0, 6.28318530718)
+    cr.fill()
+    cr.set_source_rgb(1.0, 1.0, 1.0)
+    cr.rectangle(5.8, 5.8, 2, 2)
+    cr.fill()
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, 16, 16)
+
+
+def make_flag_pixbuf() -> GdkPixbuf.Pixbuf:
+    """Draw a 16x16 classic red triangular flag on black pole."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 16, 16)
+    cr = cairo.Context(surf)
+    cr.set_source_rgb(0.85, 0.0, 0.0)
+    cr.move_to(9, 2)
+    cr.line_to(3, 5.5)
+    cr.line_to(9, 9)
+    cr.close_path()
+    cr.fill()
+    cr.set_source_rgb(0.0, 0.0, 0.0)
+    cr.set_line_width(1.6)
+    cr.move_to(9, 2)
+    cr.line_to(9, 13)
+    cr.stroke()
+    cr.rectangle(5, 12, 8, 1.5)
+    cr.rectangle(3, 13.5, 11, 1.8)
+    cr.fill()
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, 16, 16)
+
+
+def make_wrong_flag_pixbuf() -> GdkPixbuf.Pixbuf:
+    """Draw a 16x16 mine crossed out with a red X for false flags."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 16, 16)
+    cr = cairo.Context(surf)
+    Gdk.cairo_set_source_pixbuf(cr, make_mine_pixbuf(), 0, 0)
+    cr.paint()
+    cr.set_source_rgb(0.88, 0.0, 0.0)
+    cr.set_line_width(2.0)
+    cr.move_to(2.5, 2.5)
+    cr.line_to(13.5, 13.5)
+    cr.move_to(13.5, 2.5)
+    cr.line_to(2.5, 13.5)
+    cr.stroke()
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, 16, 16)
+
+
 class KaguraMines(Gtk.Window):
     """Windows 95-style Minesweeper window."""
 
@@ -107,11 +212,15 @@ class KaguraMines(Gtk.Window):
         self.revealed: set[tuple[int, int]] = set()
         self.flagged: set[tuple[int, int]] = set()
         self.buttons: list[list[Gtk.Button]] = []
-        self.labels: list[list[Gtk.Label]] = []
         self.started = False
         self.game_over = False
         self.elapsed = 0
         self.timer_id = 0
+
+        self.pix_faces = {s: make_smiley_pixbuf(s) for s in ("normal", "win", "lose")}
+        self.pix_mine = make_mine_pixbuf()
+        self.pix_flag = make_flag_pixbuf()
+        self.pix_wrong = make_wrong_flag_pixbuf()
 
         self.root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add(self.root)
@@ -135,7 +244,10 @@ class KaguraMines(Gtk.Window):
         self.mine_lbl.set_name("mines-led")
         top_bar.pack_start(self.mine_lbl, False, False, 0)
 
-        self.face_btn = Gtk.Button(label="🙂")
+        self.face_img = Gtk.Image.new_from_pixbuf(self.pix_faces["normal"])
+        self.face_btn = Gtk.Button()
+        self.face_btn.set_image(self.face_img)
+        self.face_btn.set_always_show_image(True)
         self.face_btn.set_size_request(34, 34)
         self.face_btn.connect("clicked", lambda *_: self.new_game())
         top_bar.pack_start(self.face_btn, True, False, 0)
@@ -215,6 +327,15 @@ class KaguraMines(Gtk.Window):
         else:
             self.mine_lbl.set_text(f"{rem:03d}")
 
+    def _set_cell_widget(self, x: int, y: int, widget: Gtk.Widget | None) -> None:
+        btn = self.buttons[y][x]
+        old = btn.get_child()
+        if old is not None:
+            btn.remove(old)
+        if widget is not None:
+            btn.add(widget)
+            widget.show()
+
     def new_game(self) -> None:
         self._stop_timer()
         self.mines.clear()
@@ -223,7 +344,7 @@ class KaguraMines(Gtk.Window):
         self.started = False
         self.game_over = False
         self.elapsed = 0
-        self.face_btn.set_label("🙂")
+        self.face_img.set_from_pixbuf(self.pix_faces["normal"])
         self.time_lbl.set_text("000")
         self._update_mine_counter()
 
@@ -233,23 +354,17 @@ class KaguraMines(Gtk.Window):
         grid = Gtk.Grid(column_spacing=0, row_spacing=0)
         grid.set_name("mines-board")
         self.buttons = []
-        self.labels = []
 
         for y in range(self.rows):
             btn_row: list[Gtk.Button] = []
-            lbl_row: list[Gtk.Label] = []
             for x in range(self.cols):
                 btn = Gtk.Button()
                 btn.get_style_context().add_class("mine-cell")
                 btn.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-                lbl = Gtk.Label(label="")
-                btn.add(lbl)
                 btn.connect("button-press-event", self._on_cell_press, x, y)
                 grid.attach(btn, x, y, 1, 1)
                 btn_row.append(btn)
-                lbl_row.append(lbl)
             self.buttons.append(btn_row)
-            self.labels.append(lbl_row)
 
         self.grid_holder.add(grid)
         self.grid_holder.show_all()
@@ -287,10 +402,10 @@ class KaguraMines(Gtk.Window):
             if (x, y) not in self.revealed:
                 if (x, y) in self.flagged:
                     self.flagged.remove((x, y))
-                    self.labels[y][x].set_text("")
+                    self._set_cell_widget(x, y, None)
                 else:
                     self.flagged.add((x, y))
-                    self.labels[y][x].set_markup("<span foreground='#cc0000'>🚩</span>")
+                    self._set_cell_widget(x, y, Gtk.Image.new_from_pixbuf(self.pix_flag))
                 self._update_mine_counter()
             return True
         if event.button == 2:
@@ -338,9 +453,11 @@ class KaguraMines(Gtk.Window):
             cnt = self._adj_mines(x, y)
             if cnt > 0:
                 color = NUM_COLORS[cnt]
-                self.labels[y][x].set_markup(f"<span foreground='{color}'><b>{cnt}</b></span>")
+                lbl = Gtk.Label()
+                lbl.set_markup(f"<span foreground='{color}'><b>{cnt}</b></span>")
+                self._set_cell_widget(x, y, lbl)
             else:
-                self.labels[y][x].set_text("")
+                self._set_cell_widget(x, y, None)
                 for nx, ny in self._neighbors(x, y):
                     if (nx, ny) not in self.revealed:
                         queue.append((nx, ny))
@@ -351,7 +468,7 @@ class KaguraMines(Gtk.Window):
     def _lose(self, hit_x: int, hit_y: int) -> None:
         self.game_over = True
         self._stop_timer()
-        self.face_btn.set_label("😵")
+        self.face_img.set_from_pixbuf(self.pix_faces["lose"])
         for mx, my in self.mines:
             btn = self.buttons[my][mx]
             btn.set_relief(Gtk.ReliefStyle.NONE)
@@ -360,19 +477,19 @@ class KaguraMines(Gtk.Window):
             else:
                 btn.get_style_context().add_class("mine-revealed")
             if (mx, my) not in self.flagged:
-                self.labels[my][mx].set_text("💣")
+                self._set_cell_widget(mx, my, Gtk.Image.new_from_pixbuf(self.pix_mine))
         for fx, fy in self.flagged:
             if (fx, fy) not in self.mines:
-                self.labels[fy][fx].set_markup("<span foreground='#cc0000'>✖</span>")
+                self._set_cell_widget(fx, fy, Gtk.Image.new_from_pixbuf(self.pix_wrong))
 
     def _win(self) -> None:
         self.game_over = True
         self._stop_timer()
-        self.face_btn.set_label("😎")
+        self.face_img.set_from_pixbuf(self.pix_faces["win"])
         for mx, my in self.mines:
             if (mx, my) not in self.flagged:
                 self.flagged.add((mx, my))
-                self.labels[my][mx].set_markup("<span foreground='#cc0000'>🚩</span>")
+                self._set_cell_widget(mx, my, Gtk.Image.new_from_pixbuf(self.pix_flag))
         self._update_mine_counter()
 
     def _show_about(self, *_) -> None:
