@@ -197,7 +197,8 @@
           <h3 data-tr>SHA256 Doğrulama &amp; Linux dd</h3>
           <h3 data-en>SHA256 Verify &amp; Linux dd Flash</h3>
           <div class="copy-box"><button class="aqua-button copy-btn" type="button">Copy</button>sha256sum -c kaguralinux-*.iso.sha256
-sudo dd if=kaguralinux-v1.2.1-osakitasann-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</div>
+sudo dd if=kaguralinux-v1.2.1-osakitasann-amd64.iso \
+  of=/dev/sdX bs=4M status=progress oflag=sync</div>
         </div>
         <div class="card">
           <h3 data-tr>Eski Sürümlerden APT ile Tek Tıkla Yükseltme</h3>
