@@ -365,8 +365,7 @@ code, pre, .mono { font-family: "Courier New", Courier, monospace; }
 .shot-img {
     display: block;
     width: 100%;
-    height: 180px;
-    object-fit: cover;
+    height: auto;
     background: #008080;
     border-bottom: 1px solid #aebdca;
 }

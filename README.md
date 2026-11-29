@@ -35,6 +35,16 @@
 
 ---
 
+## Screenshots / Ekran Görüntüleri
+
+| Desktop & Start Menu / Masaüstü & Başlat Menüsü | Control Panel & Updater / Denetim Masası & Güncelleme |
+| :---: | :---: |
+| <img src="docs/assets/screenshots/desktop-start.jpg" alt="Desktop and Start Menu" width="420"> | <img src="docs/assets/screenshots/control-updater.jpg" alt="Control Panel and Update Manager" width="420"> |
+| **Firefox ESR & KaguSearch (Web 1.0)** | **System Properties / Sistem Özellikleri (`kagura-about`)** |
+| <img src="docs/assets/screenshots/kagusearch.png" alt="Firefox ESR and KaguSearch" width="420"> | <img src="docs/assets/screenshots/system-properties.jpg" alt="System Properties dialog" width="420"> |
+
+---
+
 ## Download & Official APT Repository
 
 - **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
