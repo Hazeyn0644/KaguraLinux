@@ -98,8 +98,8 @@ QProgressBar::chunk {
     margin: 1px;
 }
 
-/* Checkboxes & Radio Buttons */
-QCheckBox, QRadioButton, QLabel {
+/* Labels Keep Transparent Background; Native Fusion Checkboxes Stay Crisp */
+QLabel {
     background-color: transparent;
     color: #000000;
 }

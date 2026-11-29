@@ -3,7 +3,7 @@ set -u
 
 setxkbmap "${KAGURA_KB:-tr}" >/dev/null 2>&1 || true
 
-hsetroot -cover /usr/share/kaguralinux/kagura-setup-bg.jpg >/dev/null 2>&1 \
+hsetroot -full /usr/share/kaguralinux/kagura-setup-bg.jpg >/dev/null 2>&1 \
   || hsetroot -solid "#000080" >/dev/null 2>&1 \
   || true
 
