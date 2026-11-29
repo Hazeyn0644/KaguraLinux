@@ -26,6 +26,13 @@ STORE_CSS = b"""
     background-color: #ffffff;
     color: #000000;
 }
+#kagura-store-tree:selected,
+#kagura-store-tree.view:selected,
+#kagura-store-tree.view:selected:focus,
+#kagura-store-cats row:selected {
+    background-color: #000080;
+    color: #ffffff;
+}
 #kagura-store-status {
     border: 1px solid #808080;
     padding: 4px 8px;
@@ -104,6 +111,50 @@ def get_installed_appimages() -> set[str]:
     except OSError:
         pass
     return installed
+
+
+def build_batch_install_cmd(items: list[tuple[str, str]], has_flathub: bool) -> str:
+    """Build one shell command installing selected (source, pkg) items cleanly."""
+    apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
+    fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
+    apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
+
+    parts: list[str] = []
+    if apts or (fhs and not has_flathub):
+        parts.append("DEBIAN_FRONTEND=noninteractive apt-get update")
+
+    apt_install = list(apts)
+    if fhs and not has_flathub and "flatpak" not in apt_install:
+        apt_install.append("flatpak")
+    if apt_install:
+        parts.append(f"DEBIAN_FRONTEND=noninteractive apt-get install -y -- {' '.join(apt_install)}")
+
+    if fhs:
+        if not has_flathub:
+            parts.append("flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo")
+        parts.append(f"flatpak install -y flathub {' '.join(fhs)}")
+
+    for pkg in apps:
+        parts.append(f"{APPIMAGE_HELPER} install {pkg}")
+
+    return " && ".join(parts)
+
+
+def build_batch_remove_cmd(items: list[tuple[str, str]]) -> str:
+    """Build one shell command removing selected (source, pkg) items cleanly."""
+    apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
+    fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
+    apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
+
+    parts: list[str] = []
+    if apts:
+        parts.append(f"DEBIAN_FRONTEND=noninteractive apt-get remove -y -- {' '.join(apts)}")
+    if fhs:
+        parts.append(f"flatpak uninstall -y {' '.join(fhs)}")
+    for pkg in apps:
+        parts.append(f"{APPIMAGE_HELPER} remove {pkg}")
+
+    return " && ".join(parts)
 
 
 def flathub_configured() -> bool:
@@ -232,6 +283,8 @@ class KaguraStore(Gtk.Window):
         self.live_results: list[dict] | None = None
         self.live_query = ""
         self.catalog = self._load_catalog()
+        self.checked_items: dict[tuple[str, str], str] = {}
+        self.pending_clear_keys: list[tuple[str, str]] = []
         self.installed_apt = get_installed_packages()
         self.installed_flatpak = get_installed_flatpaks()
         self.installed_appimage = get_installed_appimages()
@@ -350,18 +403,24 @@ class KaguraStore(Gtk.Window):
         app_scroll.set_shadow_type(Gtk.ShadowType.IN)
         app_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
 
-        # status, source_label, name, description, package, source_key
-        self.app_store = Gtk.ListStore(str, str, str, str, str, str)
+        # checked, status, source_label, name, description, package, source_key
+        self.app_store = Gtk.ListStore(bool, str, str, str, str, str, str)
         self.tree = Gtk.TreeView(model=self.app_store)
         self.tree.set_name("kagura-store-tree")
         self.tree.set_rules_hint(True)
 
+        toggle = Gtk.CellRendererToggle()
+        toggle.connect("toggled", self._on_row_toggled)
+        sel_col = Gtk.TreeViewColumn("Seç" if self.tr else "Sel", toggle, active=0)
+        sel_col.set_fixed_width(42)
+        self.tree.append_column(sel_col)
+
         cols = (
-            ("Durum" if self.tr else "Status", 0, 82),
-            ("Kaynak" if self.tr else "Source", 1, 76),
-            ("Uygulama" if self.tr else "Application", 2, 165),
-            ("Açıklama" if self.tr else "Description", 3, 250),
-            ("Paket / Kimlik" if self.tr else "Package / ID", 4, 150),
+            ("Durum" if self.tr else "Status", 1, 74),
+            ("Kaynak" if self.tr else "Source", 2, 74),
+            ("Uygulama" if self.tr else "Application", 3, 155),
+            ("Açıklama" if self.tr else "Description", 4, 240),
+            ("Paket / Kimlik" if self.tr else "Package / ID", 5, 140),
         )
         for title, idx, min_w in cols:
             renderer = Gtk.CellRendererText()
@@ -370,6 +429,7 @@ class KaguraStore(Gtk.Window):
             col.set_min_width(min_w)
             self.tree.append_column(col)
 
+        self.tree.connect("row-activated", self._on_row_activated)
         sel = self.tree.get_selection()
         sel.connect("changed", lambda *_: self._sync_action_buttons())
         app_scroll.add(self.tree)
@@ -385,9 +445,16 @@ class KaguraStore(Gtk.Window):
         bar.pack_start(self.install_btn, False, False, 0)
 
         self.remove_btn = Gtk.Button(label="Kaldır" if self.tr else "Remove")
-        self.remove_btn.set_size_request(110, 32)
+        self.remove_btn.set_size_request(130, 32)
         self.remove_btn.connect("clicked", self._on_remove_clicked)
         bar.pack_start(self.remove_btn, False, False, 0)
+
+        self.clear_sel_btn = Gtk.Button(
+            label="Seçimi Temizle (0)" if self.tr else "Clear Selection (0)"
+        )
+        self.clear_sel_btn.set_no_show_all(True)
+        self.clear_sel_btn.connect("clicked", self._on_clear_selection)
+        bar.pack_start(self.clear_sel_btn, False, False, 0)
 
         self.back_cat_btn = Gtk.Button(
             label="Vitrine Dön" if self.tr else "Back to Catalog"
@@ -474,6 +541,39 @@ class KaguraStore(Gtk.Window):
             return pkg in self.installed_appimage
         return pkg in self.installed_apt
 
+    def _append_store_row(self, src: str, pkg: str, name: str, desc: str, src_lbl: str) -> bool:
+        is_inst = self._is_installed(pkg, src)
+        st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
+        checked = (src, pkg) in self.checked_items
+        self.app_store.append([checked, st_txt, src_lbl, name, desc, pkg, src])
+        return is_inst
+
+    def _on_row_toggled(self, _cell, path: str) -> None:
+        it = self.app_store.get_iter(path)
+        if not it:
+            return
+        cur = bool(self.app_store[it][0])
+        name = self.app_store[it][3]
+        pkg = self.app_store[it][5]
+        src = self.app_store[it][6]
+        key = (src, pkg)
+        if cur:
+            self.checked_items.pop(key, None)
+            self.app_store[it][0] = False
+        else:
+            self.checked_items[key] = name
+            self.app_store[it][0] = True
+        self._sync_action_buttons()
+
+    def _on_row_activated(self, _tree, path, _col) -> None:
+        self._on_row_toggled(None, path.to_string())
+
+    def _on_clear_selection(self, *_args) -> None:
+        self.checked_items.clear()
+        for row in self.app_store:
+            row[0] = False
+        self._sync_action_buttons()
+
     def _populate_apps(self) -> None:
         self.app_store.clear()
         fh = flathub_configured()
@@ -486,12 +586,9 @@ class KaguraStore(Gtk.Window):
             for item in self.live_results:
                 pkg = item["package"]
                 src = item["source"]
-                is_inst = self._is_installed(pkg, src)
-                if is_inst:
-                    inst_cnt += 1
-                st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
                 src_lbl = "Flathub" if src == "flathub" else "APT"
-                self.app_store.append([st_txt, src_lbl, item["name"], item["desc"], pkg, src])
+                if self._append_store_row(src, pkg, item["name"], item["desc"], src_lbl):
+                    inst_cnt += 1
                 shown += 1
             self.status_lbl.set_text(
                 f"Canlı Arama ('{self.live_query}'): {shown} sonuç  |  Kurulu: {inst_cnt}  |  {fh_note}"
@@ -532,16 +629,14 @@ class KaguraStore(Gtk.Window):
                 continue
 
             seen_keys.add((src, pkg))
-            if is_inst:
-                installed_shown += 1
-            st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
             if src == "flathub":
                 src_lbl = "Flathub"
             elif src == "appimage":
                 src_lbl = "AppImage"
             else:
                 src_lbl = "APT"
-            self.app_store.append([st_txt, src_lbl, name, desc, pkg, src])
+            if self._append_store_row(src, pkg, name, desc, src_lbl):
+                installed_shown += 1
             shown += 1
 
         # Include other installed Flatpak apps in the "Installed Apps" category
@@ -551,23 +646,20 @@ class KaguraStore(Gtk.Window):
                     continue
                 if query and query not in fp_id.lower():
                     continue
-                self.app_store.append(
-                    [
-                        "Kurulu" if self.tr else "Installed",
-                        "Flathub",
-                        fp_id.rsplit(".", 1)[-1],
-                        "Flatpak uygulaması" if self.tr else "Installed Flatpak application",
-                        fp_id,
-                        "flathub",
-                    ]
-                )
+                if self._append_store_row(
+                    "flathub",
+                    fp_id,
+                    fp_id.rsplit(".", 1)[-1],
+                    "Flatpak uygulaması" if self.tr else "Installed Flatpak application",
+                    "Flathub",
+                ):
+                    installed_shown += 1
                 shown += 1
-                installed_shown += 1
 
         self.status_lbl.set_text(
-            f"Vitrin: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}  (Canlı arama için Enter)"
+            f"Vitrin: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}  (Çoklu seçim için kutucukları işaretleyin)"
             if self.tr
-            else f"Catalog: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}  (Press Enter to search all repos)"
+            else f"Catalog: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}  (Tick checkboxes for batch install)"
         )
         self._sync_action_buttons()
 
@@ -575,9 +667,32 @@ class KaguraStore(Gtk.Window):
         model, it = self.tree.get_selection().get_selected()
         if not it:
             return None
-        return model[it][2], model[it][4], model[it][5]
+        return model[it][3], model[it][5], model[it][6]
 
     def _sync_action_buttons(self) -> None:
+        checked_cnt = len(self.checked_items)
+        if checked_cnt > 0:
+            self.clear_sel_btn.set_label(
+                f"Seçimi Temizle ({checked_cnt})" if self.tr else f"Clear Selection ({checked_cnt})"
+            )
+            self.clear_sel_btn.show()
+            self.clear_sel_btn.set_sensitive(not self.busy)
+
+            to_install = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
+            to_remove = [(src, pkg) for (src, pkg) in self.checked_items if self._is_installed(pkg, src)]
+            self.install_btn.set_label(
+                f"Seçilenleri Kur ({len(to_install)})" if self.tr else f"Install Selected ({len(to_install)})"
+            )
+            self.remove_btn.set_label(
+                f"Seçilenleri Kaldır ({len(to_remove)})" if self.tr else f"Remove Selected ({len(to_remove)})"
+            )
+            self.install_btn.set_sensitive((not self.busy) and len(to_install) > 0)
+            self.remove_btn.set_sensitive((not self.busy) and len(to_remove) > 0)
+            return
+
+        self.clear_sel_btn.hide()
+        self.install_btn.set_label("Kur" if self.tr else "Install")
+        self.remove_btn.set_label("Kaldır" if self.tr else "Remove")
         sel = self._selected_item()
         if self.busy or not sel:
             self.install_btn.set_sensitive(False)
@@ -646,6 +761,10 @@ class KaguraStore(Gtk.Window):
 
     def _finish_task(self, rc: int) -> None:
         self._set_busy(False)
+        if rc == 0 and self.pending_clear_keys:
+            for key in self.pending_clear_keys:
+                self.checked_items.pop(key, None)
+        self.pending_clear_keys = []
         self._refresh_state()
         if rc != 0:
             self.status_lbl.set_text(
@@ -661,48 +780,45 @@ class KaguraStore(Gtk.Window):
         self._populate_apps()
 
     def _on_install_clicked(self, *_) -> None:
-        sel = self._selected_item()
-        if not sel:
-            return
-        name, pkg, src = sel
-        if not PKG_RE.fullmatch(pkg):
-            return
-        qpkg = shlex.quote(pkg)
-        if src == "appimage":
-            cmd = f"{APPIMAGE_HELPER} install {qpkg}"
-        elif src == "flathub":
-            if flathub_configured():
-                cmd = f"flatpak install -y flathub {qpkg}"
-            else:
-                cmd = (
-                    "DEBIAN_FRONTEND=noninteractive apt-get update && "
-                    "DEBIAN_FRONTEND=noninteractive apt-get install -y flatpak && "
-                    "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && "
-                    f"flatpak install -y flathub {qpkg}"
-                )
+        if self.checked_items:
+            targets = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
+            names = [self.checked_items[k] for k in targets]
         else:
-            cmd = (
-                "DEBIAN_FRONTEND=noninteractive apt-get update && "
-                f"DEBIAN_FRONTEND=noninteractive apt-get install -y -- {qpkg}"
-            )
-        msg = f"Kuruluyor: {name} ({pkg})..." if self.tr else f"Installing: {name} ({pkg})..."
+            sel = self._selected_item()
+            if not sel:
+                return
+            name, pkg, src = sel
+            if self._is_installed(pkg, src):
+                return
+            targets = [(src, pkg)]
+            names = [name]
+        cmd = build_batch_install_cmd(targets, flathub_configured())
+        if not cmd:
+            return
+        self.pending_clear_keys = list(targets)
+        preview = ", ".join(names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
+        msg = f"Kuruluyor ({len(targets)}): {preview}..." if self.tr else f"Installing ({len(targets)}): {preview}..."
         self._run_pkexec(cmd, msg)
 
     def _on_remove_clicked(self, *_) -> None:
-        sel = self._selected_item()
-        if not sel:
-            return
-        name, pkg, src = sel
-        if not PKG_RE.fullmatch(pkg):
-            return
-        qpkg = shlex.quote(pkg)
-        if src == "appimage":
-            cmd = f"{APPIMAGE_HELPER} remove {qpkg}"
-        elif src == "flathub":
-            cmd = f"flatpak uninstall -y {qpkg}"
+        if self.checked_items:
+            targets = [(src, pkg) for (src, pkg) in self.checked_items if self._is_installed(pkg, src)]
+            names = [self.checked_items[k] for k in targets]
         else:
-            cmd = f"DEBIAN_FRONTEND=noninteractive apt-get remove -y -- {qpkg}"
-        msg = f"Kaldırılıyor: {name} ({pkg})..." if self.tr else f"Removing: {name} ({pkg})..."
+            sel = self._selected_item()
+            if not sel:
+                return
+            name, pkg, src = sel
+            if not self._is_installed(pkg, src):
+                return
+            targets = [(src, pkg)]
+            names = [name]
+        cmd = build_batch_remove_cmd(targets)
+        if not cmd:
+            return
+        self.pending_clear_keys = list(targets)
+        preview = ", ".join(names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
+        msg = f"Kaldırılıyor ({len(targets)}): {preview}..." if self.tr else f"Removing ({len(targets)}): {preview}..."
         self._run_pkexec(cmd, msg)
 
     def _on_setup_flatpak(self, *_) -> None:

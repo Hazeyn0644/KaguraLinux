@@ -15,6 +15,34 @@ from gi.repository import GdkPixbuf, GLib, Gtk
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
 RELEASES_URL = "https://github.com/Hazeyn0644/KaguraLinux/releases"
 UPGRADABLE_RE = re.compile(r"^([^\s/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]")
+REBOOT_PREFIXES = (
+    "linux-image",
+    "linux-headers",
+    "systemd",
+    "libc6",
+    "dbus",
+    "xserver-xorg",
+    "lightdm",
+    "xfce4-session",
+    "xfwm4",
+    "kaguralinux-base",
+    "grub-",
+    "initramfs-tools",
+    "firmware-",
+    "intel-microcode",
+    "amd64-microcode",
+)
+
+
+def needs_reboot(upgraded_pkgs: list[str]) -> bool:
+    """Return True only when the kernel/core boot stack or dpkg requests a reboot."""
+    if os.path.exists("/var/run/reboot-required") or os.path.exists("/run/reboot-required"):
+        return True
+    for pkg in upgraded_pkgs:
+        low = pkg.lower()
+        if any(low.startswith(prefix) for prefix in REBOOT_PREFIXES):
+            return True
+    return False
 
 
 def is_turkish() -> bool:
@@ -125,6 +153,7 @@ class KaguraUpdater(Gtk.Window):
 
         self.busy = False
         self.pulse_id = 0
+        self._upgraded_pkgs: list[str] = []
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.add(root)
@@ -337,6 +366,8 @@ class KaguraUpdater(Gtk.Window):
             )
 
     def _on_install_clicked(self, *_) -> None:
+        self._upgraded_pkgs = [row[0] for row in self.kagura_store] + [row[0] for row in self.system_store]
+        self.reboot_btn.hide()
         self.expander.set_expanded(True)
         msg = "Güncellemeler kuruluyor..." if self.tr else "Installing updates..."
         cmd = [
@@ -351,12 +382,20 @@ class KaguraUpdater(Gtk.Window):
         self._set_busy(False)
         self._refresh_lists()
         if rc == 0:
-            self.status_lbl.set_text(
-                "Tüm güncellemeler kuruldu! Değişiklikler için yeniden başlatabilirsiniz."
-                if self.tr
-                else "All updates installed! Reboot to apply kernel or boot updates."
-            )
-            self.reboot_btn.show()
+            if needs_reboot(self._upgraded_pkgs):
+                self.status_lbl.set_text(
+                    "Tüm güncellemeler kuruldu! Çekirdek/sistem değişiklikleri için yeniden başlatabilirsiniz."
+                    if self.tr
+                    else "All updates installed! Reboot to apply kernel or boot updates."
+                )
+                self.reboot_btn.show()
+            else:
+                self.reboot_btn.hide()
+                self.status_lbl.set_text(
+                    "Tüm güncellemeler kuruldu — yeniden başlatmaya gerek yok, hemen kullanıma hazır!"
+                    if self.tr
+                    else "All updates installed — ready to use immediately (no reboot required)!"
+                )
             if os.path.exists("/usr/bin/kagura-play-sound"):
                 subprocess.Popen(["/usr/bin/kagura-play-sound", "notify"])
         else:
