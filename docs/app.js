@@ -330,9 +330,25 @@
         var noteEl = byId(prefix + "-build-note");
 
         if (!rel) {
-            if (pill) {
-                pill.className = "status-pill status-building";
-                pill.innerHTML = '<span data-tr>GitHub Actions\'da Derleniyor...</span><span data-en>Building on GitHub Actions...</span>';
+            if (prefix === "net") {
+                if (pill) {
+                    pill.className = "status-pill status-building";
+                    pill.innerHTML = '<span data-tr>Kapalı Testte • Yakında</span><span data-en>Private Testing • Coming Soon</span>';
+                }
+                if (sizeEl) {
+                    sizeEl.textContent = "~465 MB (CD-R <700 MB)";
+                }
+                if (noteEl) {
+                    noteEl.innerHTML = '<span data-tr>NetInstall sürümü şu anda kapalı test aşamasındadır; doğrulama tamamlandığında indirmeye açılacaktır.</span><span data-en>NetInstall is currently in private testing and will unlock for public download once verified.</span>';
+                }
+            } else {
+                if (pill) {
+                    pill.className = "status-pill status-building";
+                    pill.innerHTML = '<span data-tr>GitHub Actions\'da Derleniyor...</span><span data-en>Building on GitHub Actions...</span>';
+                }
+                if (noteEl) {
+                    noteEl.innerHTML = '<span data-tr>ISO dosyası henüz yayınlanmadı; derleme bittiğinde indirme bağlantısı otomatik açılacaktır.</span><span data-en>ISO asset is currently building; the download button will unlock automatically once published.</span>';
+                }
             }
             if (btn) {
                 btn.removeAttribute("href");
@@ -342,9 +358,6 @@
             if (shaBtn) {
                 shaBtn.removeAttribute("href");
                 shaBtn.classList.add("btn-disabled");
-            }
-            if (noteEl) {
-                noteEl.innerHTML = '<span data-tr>ISO dosyası henüz yayınlanmadı; derleme bittiğinde indirme bağlantısı otomatik açılacaktır.</span><span data-en>ISO asset is currently building; the download button will unlock automatically once published.</span>';
             }
             return;
         }

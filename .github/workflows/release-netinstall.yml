@@ -60,15 +60,19 @@ jobs:
           TITLE="KaguraLinux NetInstall ${RELEASE_TAG#netinstall-} (Osakitasann)"
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             if [ -f "${NOTES_FILE}" ]; then
-              gh release edit "${RELEASE_TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}"
+              gh release edit "${RELEASE_TAG}" --draft --title "${TITLE}" --notes-file "${NOTES_FILE}"
+            else
+              gh release edit "${RELEASE_TAG}" --draft --title "${TITLE}"
             fi
           else
             if [ -f "${NOTES_FILE}" ]; then
               gh release create "${RELEASE_TAG}" \
+                --draft \
                 --title "${TITLE}" \
                 --notes-file "${NOTES_FILE}"
             else
               gh release create "${RELEASE_TAG}" \
+                --draft \
                 --title "${TITLE}" \
                 --generate-notes
             fi
