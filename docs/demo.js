@@ -198,7 +198,7 @@
             if (low === "help") {
                 reply = "Available commands: fastfetch, uname -a, whoami, apt list, ls, clear";
             } else if (low === "fastfetch" || low === "neofetch") {
-                reply = "OS: KaguraLinux 1.2.1 (Osakitasann) x86_64\nDE: Xfce 4.20 + Chicago95\nWM: Xfwm4 (Compositing OFF)\nMemory: 382 MiB / 2048 MiB\nCreator: Hamza Baybars Boyraz (Hazeyn0644)";
+                reply = "OS: KaguraLinux 1.3.0 (Osakitasann) x86_64\nDE: Xfce 4.20 + Chicago95\nWM: Xfwm4 (Compositing OFF)\nMemory: 382 MiB / 2048 MiB\nCreator: Hamza Baybars Boyraz (Hazeyn0644)";
             } else if (low === "uname -a") {
                 reply = "Linux osakitasann 6.12.0-amd64 #1 SMP Debian 13 (Trixie) x86_64 GNU/Linux";
             } else if (low === "whoami") {

@@ -551,7 +551,7 @@
             "[ OK ] zram (zstd) & earlyoom initialized",
             "[ OK ] Xfce4 + Chicago95 (use_compositing=false)",
             "$ fastfetch --short",
-            "OS: KaguraLinux 1.2.1 (Osakitasann) x86_64",
+            "OS: KaguraLinux 1.3.0 (Osakitasann) x86_64",
             "Kernel: Linux 6.12 LTS (Hybrid BIOS + UEFI)",
             "Memory: 382 MiB / 2048 MiB (18%)",
             "Tools: KaguStore (61+ apps), KaguPaint, KaguMines",
