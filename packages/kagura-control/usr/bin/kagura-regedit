@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Launcher for KaguReg (Win98 regedit.exe-style xfconf editor)."""
+
+import os
+import sys
+
+LIB_DIR = "/usr/lib/kagura-control"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
+from regedit_app import run_regedit  # noqa: E402
+
+if __name__ == "__main__":
+    run_regedit(selftest=(os.environ.get("KAGURA_SELFTEST") == "1"))

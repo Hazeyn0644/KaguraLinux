@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Privileged user and permissions helper for KaguCenter (executed via pkexec)."""
+
+import grp
+import json
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+
+USERNAME_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,30}$")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+ACCOUNTS_ICONS_DIR = "/var/lib/AccountsService/icons"
+SAFE_EXTRA_GROUPS = ("audio", "video", "plugdev", "netdev")
+
+
+def _sudo_members() -> set[str]:
+    members: set[str] = set()
+    try:
+        members.update(grp.getgrnam("sudo").gr_mem)
+    except KeyError:
+        pass
+    # Also count users whose primary group is sudo (rare)
+    try:
+        sudo_gid = grp.getgrnam("sudo").gr_gid
+        for p in pwd.getpwall():
+            if p.pw_gid == sudo_gid:
+                members.add(p.pw_name)
+    except KeyError:
+        pass
+    return members
+
+
+def _human_users() -> list[pwd.struct_passwd]:
+    return sorted(
+        [p for p in pwd.getpwall() if 1000 <= p.pw_uid < 65534 and p.pw_shell not in ("/usr/sbin/nologin", "/bin/false")],
+        key=lambda p: p.pw_uid,
+    )
+
+
+def _caller_username() -> str:
+    raw = os.environ.get("PKEXEC_UID")
+    if raw and raw.isdigit():
+        try:
+            return pwd.getpwuid(int(raw)).pw_name
+        except KeyError:
+            pass
+    return ""
+
+
+def _validate_user_exists(username: str) -> pwd.struct_passwd:
+    if not USERNAME_RE.match(username):
+        raise ValueError(f"Invalid username: {username}")
+    try:
+        pw = pwd.getpwnam(username)
+    except KeyError as exc:
+        raise ValueError(f"User not found: {username}") from exc
+    if pw.pw_uid < 1000 or pw.pw_uid >= 65534:
+        raise ValueError("Refusing to modify system/root account")
+    return pw
+
+
+def _existing_groups(names: tuple[str, ...]) -> list[str]:
+    found: list[str] = []
+    for name in names:
+        try:
+            grp.getgrnam(name)
+            found.append(name)
+        except KeyError:
+            continue
+    return found
+
+
+def cmd_list() -> None:
+    admins = _sudo_members()
+    rows = []
+    for p in _human_users():
+        fullname = p.pw_gecos.split(",", 1)[0].strip() or p.pw_name
+        acc_icon = os.path.join(ACCOUNTS_ICONS_DIR, p.pw_name)
+        face = os.path.join(p.pw_dir, ".face")
+        avatar = acc_icon if os.path.isfile(acc_icon) else (face if os.path.isfile(face) else "")
+        rows.append(
+            {
+                "username": p.pw_name,
+                "uid": p.pw_uid,
+                "fullname": fullname,
+                "home": p.pw_dir,
+                "is_admin": p.pw_name in admins,
+                "avatar": avatar,
+            }
+        )
+    print(json.dumps(rows, ensure_ascii=False))
+
+
+def cmd_add_user(username: str, fullname: str, role: str) -> None:
+    if not USERNAME_RE.match(username):
+        raise ValueError("Invalid username (must start with a-z/_ and use a-z, 0-9, -, _)")
+    try:
+        pwd.getpwnam(username)
+        raise ValueError(f"User '{username}' already exists")
+    except KeyError:
+        pass
+
+    password = sys.stdin.readline().rstrip("\r\n")
+    if not password:
+        raise ValueError("Password cannot be empty")
+
+    safe_gecos = fullname.replace(":", "").replace(",", "").strip() or username
+    groups = _existing_groups(SAFE_EXTRA_GROUPS)
+    if role == "admin":
+        groups += _existing_groups(("sudo", "adm"))
+
+    cmd = ["useradd", "-m", "-s", "/bin/bash", "-c", safe_gecos]
+    if groups:
+        cmd += ["-G", ",".join(dict.fromkeys(groups))]
+    cmd.append(username)
+    subprocess.run(cmd, check=True)
+    subprocess.run(["chpasswd"], input=f"{username}:{password}\n", text=True, check=True)
+
+
+def cmd_set_role(username: str, role: str) -> None:
+    _validate_user_exists(username)
+    if role not in ("admin", "standard"):
+        raise ValueError(f"Invalid role: {role}")
+
+    admins = _sudo_members()
+    if role == "standard":
+        if username in admins and len(admins) <= 1:
+            raise ValueError("Cannot demote the last remaining administrator (sudo) user")
+        if username in admins:
+            subprocess.run(["gpasswd", "-d", username, "sudo"], check=True)
+    else:
+        subprocess.run(["usermod", "-aG", "sudo", username], check=True)
+
+
+def cmd_set_password(username: str) -> None:
+    _validate_user_exists(username)
+    password = sys.stdin.readline().rstrip("\r\n")
+    if not password:
+        raise ValueError("Password cannot be empty")
+    subprocess.run(["chpasswd"], input=f"{username}:{password}\n", text=True, check=True)
+
+
+def cmd_set_fullname(username: str, fullname: str) -> None:
+    _validate_user_exists(username)
+    safe_gecos = fullname.replace(":", "").replace(",", "").strip() or username
+    subprocess.run(["usermod", "-c", safe_gecos, username], check=True)
+
+
+def cmd_set_avatar(username: str, png_path: str) -> None:
+    pw = _validate_user_exists(username)
+    if not os.path.isfile(png_path):
+        raise ValueError("Avatar PNG file does not exist")
+    with open(png_path, "rb") as f:
+        header = f.read(8)
+    if header != PNG_MAGIC:
+        raise ValueError("Avatar file must be a valid PNG image")
+
+    face = os.path.join(pw.pw_dir, ".face")
+    shutil.copyfile(png_path, face)
+    os.chmod(face, 0o644)
+    os.chown(face, pw.pw_uid, pw.pw_gid)
+
+    if os.path.isdir("/var/lib/AccountsService"):
+        os.makedirs(ACCOUNTS_ICONS_DIR, exist_ok=True)
+        dest = os.path.join(ACCOUNTS_ICONS_DIR, username)
+        shutil.copyfile(png_path, dest)
+        os.chmod(dest, 0o644)
+
+
+def cmd_delete_user(username: str, remove_home: bool) -> None:
+    _validate_user_exists(username)
+    caller = _caller_username()
+    if caller and caller == username:
+        raise ValueError("Cannot delete the currently logged-in user")
+    admins = _sudo_members()
+    if username in admins and len(admins) <= 1:
+        raise ValueError("Cannot delete the last remaining administrator (sudo) user")
+
+    cmd = ["userdel"]
+    if remove_home:
+        cmd.append("-r")
+    cmd.append(username)
+    subprocess.run(cmd, check=True)
+    acc_icon = os.path.join(ACCOUNTS_ICONS_DIR, username)
+    if os.path.exists(acc_icon):
+        try:
+            os.remove(acc_icon)
+        except OSError:
+            pass
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("Usage: user-helper <list|add-user|set-role|set-password|set-fullname|set-avatar|delete-user> ...", file=sys.stderr)
+        return 2
+    action = sys.argv[1]
+    try:
+        if action == "list":
+            cmd_list()
+        elif action == "add-user" and len(sys.argv) >= 5:
+            cmd_add_user(sys.argv[2], sys.argv[3], sys.argv[4])
+        elif action == "set-role" and len(sys.argv) >= 4:
+            cmd_set_role(sys.argv[2], sys.argv[3])
+        elif action == "set-password" and len(sys.argv) >= 3:
+            cmd_set_password(sys.argv[2])
+        elif action == "set-fullname" and len(sys.argv) >= 4:
+            cmd_set_fullname(sys.argv[2], sys.argv[3])
+        elif action == "set-avatar" and len(sys.argv) >= 4:
+            cmd_set_avatar(sys.argv[2], sys.argv[3])
+        elif action == "delete-user" and len(sys.argv) >= 3:
+            cmd_delete_user(sys.argv[2], "--remove-home" in sys.argv[3:])
+        else:
+            print(f"Invalid arguments for '{action}'", file=sys.stderr)
+            return 2
+    except Exception as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

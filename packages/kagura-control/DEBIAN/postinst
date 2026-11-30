@@ -1,0 +1,45 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+  # Provision Kagu98-Active Win98 horizontal gradient theme for /etc/skel and existing users
+  if [ -d /usr/share/themes/Chicago95/xfwm4 ] && command -v python3 >/dev/null 2>&1; then
+    if [ ! -f /etc/skel/.config/kaguralinux/appearance.json ]; then
+      PYTHONPATH=/usr/lib/kagura-control python3 -c \
+        "from theme_engine import apply_scheme; apply_scheme('win98_std', gradient=True, target_home='/etc/skel')" || true
+    fi
+    SKEL_XFWM="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+    if [ -f "$SKEL_XFWM" ]; then
+      sed -i 's|<property name="theme" type="string" value="Chicago95"/>|<property name="theme" type="string" value="Kagu98-Active"/>|g' "$SKEL_XFWM" || true
+    fi
+
+    for homedir in /home/*; do
+      [ -d "$homedir" ] || continue
+      user="$(basename "$homedir")"
+      uid="$(id -u "$user" 2>/dev/null || true)"
+      gid="$(id -g "$user" 2>/dev/null || true)"
+      if [ ! -f "${homedir}/.config/kaguralinux/appearance.json" ]; then
+        PYTHONPATH=/usr/lib/kagura-control python3 -c \
+          "from theme_engine import apply_scheme; apply_scheme('win98_std', gradient=True, target_home='${homedir}')" || true
+        if [ -n "$uid" ] && [ -n "$gid" ]; then
+          chown -R "${uid}:${gid}" "${homedir}/.themes" "${homedir}/.local" "${homedir}/.config/kaguralinux" 2>/dev/null || true
+        fi
+        user_xfwm="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+        if [ -f "$user_xfwm" ]; then
+          sed -i 's|<property name="theme" type="string" value="Chicago95"/>|<property name="theme" type="string" value="Kagu98-Active"/>|g' "$user_xfwm" || true
+          [ -n "$uid" ] && [ -n "$gid" ] && chown "${uid}:${gid}" "$user_xfwm" 2>/dev/null || true
+        fi
+        if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
+          su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfwm4 -p /general/theme -s Kagu98-Active" || true
+        fi
+      fi
+    done
+  fi
+
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+    update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

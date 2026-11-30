@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  remove|abort-install|disappear)
+    dpkg-divert --package kagura-control --remove --rename \
+      --divert /usr/bin/xfce4-settings-manager.xfce /usr/bin/xfce4-settings-manager || true
+    dpkg-divert --package kagura-control --remove --rename \
+      --divert /usr/bin/xfce4-settings-editor.xfce /usr/bin/xfce4-settings-editor || true
+    dpkg-divert --package kagura-control --remove --rename \
+      --divert /usr/bin/xfce4-session-logout.xfce /usr/bin/xfce4-session-logout || true
+    if command -v update-desktop-database >/dev/null 2>&1; then
+      update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+      update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
+    fi
+    ;;
+esac
+
+exit 0

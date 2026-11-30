@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ "$#" -gt 0 ] && [ -x /usr/bin/xfce4-session-logout.xfce ]; then
+  exec /usr/bin/xfce4-session-logout.xfce "$@"
+fi
+exec /usr/bin/kagura-logout

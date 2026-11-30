@@ -1,91 +1,43 @@
 #!/usr/bin/env python3
-"""KaguraLinux Control Panel (Authentic Windows 95 Explorer Icon Grid + Sub-Dialogs)."""
+"""KaguCenter — Unified Windows 98 Control Panel for KaguraLinux."""
 
+import argparse
 import os
-import subprocess
+import sys
 import gi
 
+LIB_DIR = "/usr/lib/kagura-control"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GdkPixbuf, Gtk
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
-BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
-SOUND_FLAG = os.path.expanduser("~/.config/kaguralinux/sounds_enabled")
-WALLPAPERS = (
-    ("Bulutlar — Varsayılan (Sağ Üst)", "Clouds — Default (Top Right)", "/usr/share/backgrounds/kaguralinux/kagura-clouds-default.jpg"),
-    ("Bulutlar — Merkez Logo", "Clouds — Center Logo", "/usr/share/backgrounds/kaguralinux/kagura-clouds-center.jpg"),
-    ("Bulutlar — Büyük Logo", "Clouds — Large Logo", "/usr/share/backgrounds/kaguralinux/kagura-clouds-large.jpg"),
-    ("Bulutlar — Sağ Alt", "Clouds — Bottom Right", "/usr/share/backgrounds/kaguralinux/kagura-clouds-bottom-right.jpg"),
+from common import BADGE_PATH, apply_win98_css, is_turkish, launch, load_icon  # noqa: E402
+from display_dialog import show_display_dialog  # noqa: E402
+from settings_dialogs import (  # noqa: E402
+    show_a11y_drives_dialog,
+    show_keyboard_dialog,
+    show_mouse_dialog,
+    show_perf_dialog,
+    show_power_dialog,
+    show_sounds_dialog,
+    show_startup_defaults_dialog,
+    show_wm_panel_dialog,
 )
-
-WIN95_CSS = b"""
-#kagura-cp-view {
-    background-color: #ffffff;
-    color: #000000;
-}
-#kagura-cp-view:selected {
-    background-color: #000080;
-    color: #ffffff;
-}
-#kagura-cp-status {
-    border: 1px solid #808080;
-    padding: 4px 8px;
-}
-"""
+from users_dialog import show_users_dialog  # noqa: E402
 
 
-def is_turkish() -> bool:
-    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
-    if not lang and os.path.exists("/etc/default/locale"):
-        try:
-            with open("/etc/default/locale", "r", encoding="utf-8") as f:
-                for line in f:
-                    if line.startswith("LANG="):
-                        lang = line.split("=", 1)[1].strip().strip('"')
-                        break
-        except OSError:
-            pass
-    return lang.lower().startswith("tr")
+class KaguCenterWindow(Gtk.Window):
+    """Windows 98-style unified Control Panel replacing Xfce Settings Manager."""
 
-
-def launch(cmd: list[str]) -> None:
-    try:
-        subprocess.Popen(cmd, start_new_session=True)
-    except Exception:
-        pass
-
-
-def run_output(cmd: list[str]) -> str:
-    try:
-        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
-    except Exception:
-        return ""
-
-
-def load_icon_32(theme: Gtk.IconTheme, names: tuple[str, ...]) -> GdkPixbuf.Pixbuf:
-    for name in names:
-        try:
-            pix = theme.load_icon(name, 32, Gtk.IconLookupFlags.FORCE_SIZE)
-            if pix is not None:
-                return pix
-        except Exception:
-            continue
-    if os.path.exists(BADGE_PATH):
-        try:
-            return GdkPixbuf.Pixbuf.new_from_file_at_scale(BADGE_PATH, 32, 32, True)
-        except Exception:
-            pass
-    return GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 32, 32)
-
-
-class KaguraControlPanel(Gtk.Window):
-    """Windows 95-style Explorer Control Panel for KaguraLinux."""
-
-    def __init__(self):
+    def __init__(self) -> None:
         self.tr = is_turkish()
         super().__init__(
             title="KaguCenter — Denetim Masası" if self.tr else "KaguCenter — Control Panel"
         )
-        self.set_default_size(580, 440)
+        self.set_default_size(640, 480)
         self.set_position(Gtk.WindowPosition.CENTER)
         if os.path.exists(BADGE_PATH):
             try:
@@ -93,11 +45,7 @@ class KaguraControlPanel(Gtk.Window):
             except Exception:
                 pass
 
-        provider = Gtk.CssProvider()
-        provider.load_from_data(WIN95_CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        apply_win98_css()
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add(root)
@@ -110,10 +58,10 @@ class KaguraControlPanel(Gtk.Window):
         self.icon_view.set_name("kagura-cp-view")
         self.icon_view.set_text_column(0)
         self.icon_view.set_pixbuf_column(1)
-        self.icon_view.set_item_width(96)
-        self.icon_view.set_column_spacing(12)
+        self.icon_view.set_item_width(104)
+        self.icon_view.set_column_spacing(10)
         self.icon_view.set_row_spacing(12)
-        self.icon_view.set_margin(10)
+        self.icon_view.set_margin(12)
         self.icon_view.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self.icon_view.connect("selection-changed", self._on_selection_changed)
         self.icon_view.connect("item-activated", self._on_item_activated)
@@ -167,7 +115,7 @@ class KaguraControlPanel(Gtk.Window):
 
         help_item = Gtk.MenuItem(label="Yardım" if self.tr else "Help")
         help_menu = Gtk.Menu()
-        about_mi = Gtk.MenuItem(label="KaguraLinux Hakkında" if self.tr else "About KaguraLinux")
+        about_mi = Gtk.MenuItem(label="KaguAbout (Sistem Özellikleri)" if self.tr else "About KaguraLinux (KaguAbout)")
         about_mi.connect("activate", lambda *_: launch(["/usr/bin/kagura-about"]))
         help_menu.append(about_mi)
         help_item.set_submenu(help_menu)
@@ -182,120 +130,128 @@ class KaguraControlPanel(Gtk.Window):
         theme = Gtk.IconTheme.get_default()
         applets = (
             (
-                "display_props",
-                "Görüntü" if self.tr else "Display",
-                ("preferences-desktop-wallpaper", "preferences-desktop-display", "video-display"),
-                "Bulut duvar kağıtlarını, arka plan rengini ve ekran görünümünü değiştirir."
+                "display",
+                "Görüntü &\nTemalar" if self.tr else "Display &\nThemes",
+                ("preferences-desktop-display", "preferences-desktop-wallpaper", "video-display"),
+                "Win98 renk şemaları, gradyan pencere başlıkları, duvar kağıtları, efektler ve çözünürlük."
                 if self.tr
-                else "Changes Clouds wallpapers, background color, and display appearance.",
+                else "Win98 color schemes, gradient titlebars, wallpapers, visual effects, and resolution.",
             ),
             (
-                "sounds_props",
-                "Sesler" if self.tr else "Sounds",
-                ("preferences-desktop-sound", "multimedia-volume-control", "audio-volume-high"),
-                "90'lar açılış ve sistem bildirim seslerini açıp kapatır veya test eder."
+                "users",
+                "Kullanıcılar\nve Parolalar" if self.tr else "Users and\nPasswords",
+                ("system-users", "avatar-default", "preferences-desktop-user"),
+                "Kullanıcı hesapları, profil resimleri, parolalar ve Super User / Normal User izinleri."
                 if self.tr
-                else "Configures 90s startup chimes, system alerts, and sound playback.",
+                else "Manage user accounts, profile pictures, passwords, and Super User / Normal User roles.",
             ),
             (
-                "keyboard_props",
+                "mouse",
+                "Fare &\nİmleçler" if self.tr else "Mouse &\nTouchpad",
+                ("input-mouse", "preferences-desktop-peripherals"),
+                "Sol/sağ el fare düğmesi, imleç hızı, çift tıklama testi, touchpad ve Win98 kum saati imleci."
+                if self.tr
+                else "Mouse handedness, speed, double-click test, touchpad tapping, and cursor themes.",
+            ),
+            (
+                "keyboard",
                 "Klavye" if self.tr else "Keyboard",
-                ("preferences-desktop-keyboard", "input-keyboard"),
-                "TR-Q ve EN-US klavye düzeni ile yazım ayarlarını değiştirir."
+                ("input-keyboard", "preferences-desktop-keyboard"),
+                "TR-Q, TR-F ve EN-US klavye düzeni ile tuş yineleme hızı ayarları."
                 if self.tr
-                else "Changes TR-Q / US keyboard layout and repeat settings.",
+                else "Configures TR-Q, TR-F, US keyboard layout and key repeat settings.",
             ),
             (
-                "perf_props",
-                "Performans" if self.tr else "Performance",
+                "sounds",
+                "Sesler ve\nÇoklu Ortam" if self.tr else "Sounds &\nMultimedia",
+                ("preferences-desktop-sound", "multimedia-volume-control", "audio-volume-high"),
+                "90'lar açılış/bildirim sesleri, ana ses düzeyi ve PipeWire/PulseAudio mikseri."
+                if self.tr
+                else "90s system chimes, master volume control, and PipeWire/PulseAudio mixer.",
+            ),
+            (
+                "power",
+                "Güç\nYönetimi" if self.tr else "Power\nOptions",
+                ("xfpm-ac-adapter", "battery", "preferences-system-power"),
+                "Monitör kapanma süresi, sistem uyku modu ve dizüstü kapak eylemleri."
+                if self.tr
+                else "Monitor standby timers, sleep settings, and laptop lid actions.",
+            ),
+            (
+                "wm_panel",
+                "Görev Çubuğu\nve Pencere" if self.tr else "Taskbar &\nWindows",
+                ("preferences-system-windows", "xfce4-panel", "preferences-desktop"),
+                "Görev çubuğu boyutu, saat biçimi, çalışma alanları, pencere odaklama ve bildirimler."
+                if self.tr
+                else "Taskbar height, clock format, workspaces, window focus, and notifications.",
+            ),
+            (
+                "startup",
+                "Başlangıç &\nVarsayılanlar" if self.tr else "Startup &\nDefaults",
+                ("preferences-desktop-default-applications", "system-run", "application-x-executable"),
+                "Açılışta çalışan programları ve varsayılan tarayıcı/dosya yöneticisini düzenler."
+                if self.tr
+                else "Manages startup autostart programs and default browser/file manager/terminal.",
+            ),
+            (
+                "a11y",
+                "Erişilebilirlik\n& Sürücüler" if self.tr else "Accessibility\n& Drives",
+                ("preferences-desktop-accessibility", "drive-removable-media", "media-removable"),
+                "Yapışkan tuşlar, DPI yazı ölçeği ve USB/çıkarılabilir disk otomatik bağlama ayarları."
+                if self.tr
+                else "Sticky keys, display DPI scaling, and removable USB auto-mount preferences.",
+            ),
+            (
+                "perf",
+                "Performans\n(zram)" if self.tr else "Performance\n(zram)",
                 ("utilities-system-monitor", "applications-system"),
-                "zram, earlyoom ve Xfce pencere birleştirici (compositing) ayarlarını yönetir."
+                "zram, earlyoom ve pencere birleştirici (compositing) performans ayarlarını yönetir."
                 if self.tr
-                else "Manages zram, earlyoom, and Xfce window compositing performance.",
+                else "Manages zram, earlyoom, and Xfce compositing performance.",
             ),
             (
-                "cmd:about",
-                "Sistem" if self.tr else "System",
-                ("computer", "preferences-system"),
-                "Sistem bilgilerini, çekirdek sürümünü ve donanım özetini gösterir."
+                "cmd:network",
+                "Ağ\nBağlantıları" if self.tr else "Network\nConnections",
+                ("preferences-system-network", "network-workgroup"),
+                "Wi-Fi, kablolu Ethernet ve VPN ağ bağlantılarını yapılandırır."
                 if self.tr
-                else "Provides system information, kernel release, and hardware details.",
-            ),
-            (
-                "cmd:updater",
-                "Güncelleme" if self.tr else "Updates",
-                ("system-software-update", "software-update-available"),
-                "KagUpdater ile KaguraLinux ve Debian güvenlik güncellemelerini denetler ve kurar."
-                if self.tr
-                else "Checks and installs KaguraLinux & Debian system updates with KagUpdater.",
+                else "Configures Wi-Fi, wired Ethernet, and VPN network connections.",
             ),
             (
                 "cmd:store",
-                "Program Ekle/\nKaldır" if self.tr else "Add/Remove\nPrograms",
+                "KaguStore\n(Programlar)" if self.tr else "KaguStore\n(Add/Remove)",
                 ("system-software-install", "synaptic"),
                 "KaguStore Uygulama Merkezi ile yeni yazılımlar kurar veya kaldırır."
                 if self.tr
                 else "Installs or removes apps using the curated KaguStore Software Center.",
             ),
             (
-                "cmd:appearance",
-                "Görünüm" if self.tr else "Themes",
-                ("preferences-desktop-theme", "preferences-desktop-icons"),
-                "Chicago95 tema, yazı tipi ve simge seti ayarlarını düzenler."
+                "cmd:updater",
+                "KagUpdater\n(Güncelleme)" if self.tr else "KagUpdater\n(Updates)",
+                ("system-software-update", "software-update-available"),
+                "KagUpdater ile KaguraLinux ve Debian güvenlik güncellemelerini denetler."
                 if self.tr
-                else "Customizes Chicago95 GTK theme, fonts, and icon sets.",
+                else "Checks and installs KaguraLinux & Debian system updates with KagUpdater.",
             ),
             (
-                "cmd:monitor",
-                "Ekran" if self.tr else "Monitors",
-                ("preferences-desktop-display", "video-display"),
-                "Ekran çözünürlüğünü, yenileme hızını ve çoklu ekranı ayarlar."
+                "cmd:about",
+                "KaguAbout\n(Sistem)" if self.tr else "KaguAbout\n(System)",
+                ("computer", "preferences-system"),
+                "KaguAbout ile sistem sürümünü, çekirdeği ve donanım özetini gösterir."
                 if self.tr
-                else "Changes monitor resolution, refresh rate, and multi-display layout.",
+                else "Displays OS identity, kernel release, and hardware details in KaguAbout.",
             ),
             (
-                "cmd:mouse",
-                "Fare" if self.tr else "Mouse",
-                ("preferences-desktop-peripherals", "input-mouse"),
-                "Fare hızı, düğme düzeni ve imleç ayarlarını yapılandırır."
+                "cmd:regedit",
+                "KaguReg\n(Kayıt Defteri)" if self.tr else "KaguReg\n(Registry)",
+                ("preferences-other", "applications-development", "text-x-script"),
+                "KaguReg — Win98 Regedit tarzında gelişmiş xfconf ayar ağacını düzenler."
                 if self.tr
-                else "Changes mouse speed, button configuration, and cursor behavior.",
-            ),
-            (
-                "cmd:network",
-                "Ağ" if self.tr else "Network",
-                ("preferences-system-network", "network-workgroup"),
-                "Wi-Fi, Ethernet ve VPN ağ bağlantılarını yönetir."
-                if self.tr
-                else "Configures Wi-Fi, wired Ethernet, and VPN network connections.",
-            ),
-            (
-                "cmd:power",
-                "Güç" if self.tr else "Power",
-                ("xfpm-ac-adapter", "battery", "preferences-system-power"),
-                "Pil tasarrufu, ekran kapanma süresi ve güç düğmesi ayarları."
-                if self.tr
-                else "Changes battery power management and sleep settings.",
-            ),
-            (
-                "cmd:audio",
-                "Çoklu Ortam" if self.tr else "Multimedia",
-                ("audio-card", "multimedia-volume-control"),
-                "Ses çıkış aygıtlarını ve mikrofon düzeylerini ayarlar (PulseAudio/PipeWire)."
-                if self.tr
-                else "Configures audio output devices, mixer channels, and microphones.",
-            ),
-            (
-                "cmd:settings",
-                "Tüm Ayarlar" if self.tr else "All Settings",
-                ("preferences-desktop", "preferences-system"),
-                "Xfce'nin tüm sistem ve masaüstü ayar yöneticisini açar."
-                if self.tr
-                else "Opens the complete Xfce Settings Manager.",
+                else "KaguReg — Win98 Regedit-style advanced xfconf property editor.",
             ),
         )
         for key, label, icons, desc in applets:
-            self.store.append([label, load_icon_32(theme, icons), key, desc])
+            self.store.append([label, load_icon(theme, icons, 32), key, desc])
 
     def _on_selection_changed(self, view: Gtk.IconView) -> None:
         items = view.get_selected_items()
@@ -316,246 +272,51 @@ class KaguraControlPanel(Gtk.Window):
             "cmd:about": ["/usr/bin/kagura-about"],
             "cmd:updater": ["/usr/bin/kagura-updater"],
             "cmd:store": ["/usr/bin/kagura-store"],
-            "cmd:appearance": ["xfce4-appearance-settings"],
-            "cmd:monitor": ["xfce4-display-settings"],
-            "cmd:mouse": ["xfce4-mouse-settings"],
             "cmd:network": ["nm-connection-editor"],
-            "cmd:power": ["xfce4-power-manager-settings"],
-            "cmd:audio": ["pavucontrol"],
-            "cmd:settings": ["xfce4-settings-manager"],
+            "cmd:regedit": ["/usr/bin/kagura-regedit"],
         }
         if key in cmds:
             launch(cmds[key])
             return
-        if key == "display_props":
-            self._show_display_dialog()
-        elif key == "sounds_props":
-            self._show_sounds_dialog()
-        elif key == "keyboard_props":
-            self._show_keyboard_dialog()
-        elif key == "perf_props":
-            self._show_perf_dialog()
-
-    def _apply_wallpaper(self, image_path: str | None) -> None:
-        props = [
-            line for line in run_output(["xfconf-query", "-c", "xfce4-desktop", "-l"]).splitlines()
-            if line.endswith("/image-style")
-        ]
-        if not props:
-            props = ["/backdrop/screen0/monitor0/workspace0/image-style"]
-        for prop in props:
-            base = prop.rsplit("/", 1)[0]
-            if image_path:
-                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", f"{base}/last-image", "-n", "-t", "string", "-s", image_path], check=False)
-                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-n", "-t", "int", "-s", "5"], check=False)
-            else:
-                subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-n", "-t", "int", "-s", "0"], check=False)
-
-    def _show_display_dialog(self) -> None:
-        dlg = Gtk.Dialog(
-            title="Görüntü Özellikleri" if self.tr else "Display Properties",
-            transient_for=self,
-            flags=Gtk.DialogFlags.MODAL,
-        )
-        dlg.add_button("Tamam" if self.tr else "OK", Gtk.ResponseType.OK)
-        dlg.set_default_size(400, 290)
-        area = dlg.get_content_area()
-        area.set_spacing(8)
-        area.set_border_width(12)
-
-        lbl = Gtk.Label(
-            label="Masaüstü arka planını seçin:" if self.tr else "Select desktop background:"
-        )
-        lbl.set_xalign(0.0)
-        area.pack_start(lbl, False, False, 0)
-
-        for label_tr, label_en, path in WALLPAPERS:
-            btn = Gtk.Button(label=label_tr if self.tr else label_en)
-            btn.connect("clicked", lambda *_, p=path: self._apply_wallpaper(p))
-            area.pack_start(btn, False, False, 0)
-
-        teal_btn = Gtk.Button(
-            label="Klasik Windows 95 Düz Camgöbeği (#008080)"
-            if self.tr
-            else "Classic Windows 95 Solid Teal (#008080)"
-        )
-        teal_btn.connect("clicked", lambda *_: self._apply_wallpaper(None))
-        area.pack_start(teal_btn, False, False, 2)
-
-        xf_btn = Gtk.Button(label="Gelişmiş Masaüstü Ayarları..." if self.tr else "Advanced Desktop Settings...")
-        xf_btn.connect("clicked", lambda *_: launch(["xfdesktop-settings"]))
-        area.pack_start(xf_btn, False, False, 2)
-
-        dlg.show_all()
-        dlg.run()
-        dlg.destroy()
-
-    def _sounds_enabled(self) -> bool:
-        try:
-            with open(SOUND_FLAG, "r", encoding="utf-8") as f:
-                return f.read().strip() != "0"
-        except OSError:
-            return True
-
-    def _on_sound_toggled(self, cb: Gtk.CheckButton) -> None:
-        os.makedirs(os.path.dirname(SOUND_FLAG), exist_ok=True)
-        with open(SOUND_FLAG, "w", encoding="utf-8") as f:
-            f.write("1\n" if cb.get_active() else "0\n")
-
-    def _show_sounds_dialog(self) -> None:
-        dlg = Gtk.Dialog(
-            title="Ses Özellikleri" if self.tr else "Sounds Properties",
-            transient_for=self,
-            flags=Gtk.DialogFlags.MODAL,
-        )
-        dlg.add_button("Tamam" if self.tr else "OK", Gtk.ResponseType.OK)
-        dlg.set_default_size(400, 240)
-        area = dlg.get_content_area()
-        area.set_spacing(10)
-        area.set_border_width(12)
-
-        cb = Gtk.CheckButton(
-            label="Açılış ve sistem bildirim seslerini etkinleştir (kagura-sounds)"
-            if self.tr
-            else "Enable startup and system notification sounds (kagura-sounds)"
-        )
-        cb.set_active(self._sounds_enabled())
-        cb.connect("toggled", self._on_sound_toggled)
-        area.pack_start(cb, False, False, 0)
-
-        grid = Gtk.Grid(column_spacing=8, row_spacing=8)
-        sounds = (
-            ("Açılış Sesi" if self.tr else "Startup Sound", "startup"),
-            ("Kapanış Sesi" if self.tr else "Shutdown Sound", "shutdown"),
-            ("Bildirim Sesi" if self.tr else "Notify Sound", "notify"),
-            ("Uyarı / Hata Sesi" if self.tr else "Alert Sound", "error"),
-        )
-        for idx, (text, key) in enumerate(sounds):
-            btn = Gtk.Button(label=text)
-            btn.set_size_request(175, 32)
-            btn.connect("clicked", lambda *_, s=key: launch(["/usr/bin/kagura-play-sound", s]))
-            grid.attach(btn, idx % 2, idx // 2, 1, 1)
-        area.pack_start(grid, False, False, 0)
-
-        dlg.show_all()
-        dlg.run()
-        dlg.destroy()
-
-    def _show_keyboard_dialog(self) -> None:
-        dlg = Gtk.Dialog(
-            title="Klavye Özellikleri" if self.tr else "Keyboard Properties",
-            transient_for=self,
-            flags=Gtk.DialogFlags.MODAL,
-        )
-        dlg.add_button("Tamam" if self.tr else "OK", Gtk.ResponseType.OK)
-        dlg.set_default_size(360, 210)
-        area = dlg.get_content_area()
-        area.set_spacing(10)
-        area.set_border_width(12)
-
-        tr_btn = Gtk.Button(label="Türkçe Q Klavye (tr)")
-        tr_btn.connect("clicked", lambda *_: launch(["setxkbmap", "tr"]))
-        us_btn = Gtk.Button(label="English US Keyboard (us)")
-        us_btn.connect("clicked", lambda *_: launch(["setxkbmap", "us"]))
-        adv_btn = Gtk.Button(label="Xfce Klavye Ayarları..." if self.tr else "Xfce Keyboard Settings...")
-        adv_btn.connect("clicked", lambda *_: launch(["xfce4-keyboard-settings"]))
-
-        area.pack_start(tr_btn, False, False, 0)
-        area.pack_start(us_btn, False, False, 0)
-        area.pack_start(adv_btn, False, False, 4)
-
-        dlg.show_all()
-        dlg.run()
-        dlg.destroy()
-
-    def _show_perf_dialog(self) -> None:
-        dlg = Gtk.Dialog(
-            title="Performans Özellikleri" if self.tr else "Performance Properties",
-            transient_for=self,
-            flags=Gtk.DialogFlags.MODAL,
-        )
-        dlg.add_button("Tamam" if self.tr else "OK", Gtk.ResponseType.OK)
-        dlg.set_default_size(420, 220)
-        area = dlg.get_content_area()
-        area.set_spacing(10)
-        area.set_border_width(12)
-
-        zram = "Aktif" if "zram" in run_output(["cat", "/proc/swaps"]) else ("Pasif" if self.tr else "Inactive")
-        if not self.tr and zram == "Aktif":
-            zram = "Active"
-        earlyoom = run_output(["systemctl", "is-active", "earlyoom"]) or "unknown"
-
-        info = Gtk.Label()
-        info.set_xalign(0.0)
-        info.set_line_wrap(True)
-        info.set_markup(
-            f"<b>zram Swap:</b> {zram}\n"
-            f"<b>earlyoom:</b> {earlyoom}\n\n"
-            + (
-                "Düşük RAM (&lt;450 MB) ve Core 2 Duo akıcılığı için pencere birleştirici varsayılan olarak kapalıdır."
-                if self.tr
-                else "Window compositing is disabled by default for &lt;450 MB idle RAM and Core 2 Duo speed."
-            )
-        )
-        area.pack_start(info, False, False, 0)
-
-        comp_val = run_output(["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing"])
-        comp_cb = Gtk.CheckButton(
-            label="Xfce Pencere Birleştiriciyi (Compositing / Gölge) Etkinleştir"
-            if self.tr
-            else "Enable Xfce Window Compositing (Shadows / Transparency)"
-        )
-        comp_cb.set_active(comp_val.lower() == "true")
-        comp_cb.connect("toggled", self._on_compositing_toggled)
-        area.pack_start(comp_cb, False, False, 4)
-
-        optin_path = os.path.expanduser("~/.config/kaguralinux/telemetry_optin")
-        optin_active = False
-        try:
-            with open(optin_path, "r", encoding="utf-8") as f:
-                optin_active = f.read().strip() == "1"
-        except OSError:
-            pass
-        optin_cb = Gtk.CheckButton(
-            label="Anonim aktif kurulum sayacına katıl (isteğe bağlı, kişisel veri yok)"
-            if self.tr
-            else "Join anonymous active installation counter (optional, zero personal data)"
-        )
-        optin_cb.set_active(optin_active)
-        optin_cb.connect("toggled", self._on_telemetry_toggled)
-        area.pack_start(optin_cb, False, False, 2)
-
-        dlg.show_all()
-        dlg.run()
-        dlg.destroy()
-
-    def _on_telemetry_toggled(self, btn: Gtk.CheckButton) -> None:
-        optin_path = os.path.expanduser("~/.config/kaguralinux/telemetry_optin")
-        os.makedirs(os.path.dirname(optin_path), exist_ok=True)
-        if btn.get_active():
-            with open(optin_path, "w", encoding="utf-8") as f:
-                f.write("1\n")
-            launch(["/usr/bin/kagura-active-ping"])
-        elif os.path.exists(optin_path):
-            os.remove(optin_path)
-
-    def _on_compositing_toggled(self, btn: Gtk.CheckButton) -> None:
-        val = "true" if btn.get_active() else "false"
-        subprocess.run(
-            ["xfconf-query", "-c", "xfwm4", "-p", "/general/show_popup_shadow", "-n", "-t", "bool", "-s", "false"],
-            check=False,
-        )
-        subprocess.run(
-            ["xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-n", "-t", "bool", "-s", val],
-            check=False,
-        )
-        launch(["xfce4-panel", "-r"])
+        handlers = {
+            "display": show_display_dialog,
+            "users": show_users_dialog,
+            "mouse": show_mouse_dialog,
+            "keyboard": show_keyboard_dialog,
+            "sounds": show_sounds_dialog,
+            "power": show_power_dialog,
+            "wm_panel": show_wm_panel_dialog,
+            "startup": show_startup_defaults_dialog,
+            "a11y": show_a11y_drives_dialog,
+            "perf": show_perf_dialog,
+        }
+        fn = handlers.get(key)
+        if fn:
+            fn(self, self.tr)
 
 
 def main() -> None:
-    win = KaguraControlPanel()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--applet", default="")
+    args, _ = parser.parse_known_args()
+
+    selftest = os.environ.get("KAGURA_SELFTEST") == "1"
+    tr_flag = is_turkish()
+
+    if args.applet == "display":
+        apply_win98_css()
+        show_display_dialog(None, tr_flag, selftest=selftest)
+        return
+    if args.applet == "users":
+        apply_win98_css()
+        show_users_dialog(None, tr_flag, selftest=selftest)
+        return
+
+    win = KaguCenterWindow()
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    if selftest:
+        GLib.timeout_add(350, lambda: (Gtk.main_quit(), False)[1])
     Gtk.main()
 
 

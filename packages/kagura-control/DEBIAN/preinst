@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "install" ] || [ "$1" = "upgrade" ]; then
+  dpkg-divert --package kagura-control --add --rename \
+    --divert /usr/bin/xfce4-settings-manager.xfce /usr/bin/xfce4-settings-manager
+  dpkg-divert --package kagura-control --add --rename \
+    --divert /usr/bin/xfce4-settings-editor.xfce /usr/bin/xfce4-settings-editor
+  dpkg-divert --package kagura-control --add --rename \
+    --divert /usr/bin/xfce4-session-logout.xfce /usr/bin/xfce4-session-logout
+fi
+
+exit 0

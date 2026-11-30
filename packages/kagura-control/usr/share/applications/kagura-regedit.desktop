@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguReg (Registry Editor)
+Name[tr]=KaguReg (Kayıt ve Ayar Düzenleyici)
+GenericName=Registry & Settings Editor
+GenericName[tr]=Kayıt Defteri Düzenleyicisi
+Comment=Windows 98 Regedit-style xfconf configuration editor
+Comment[tr]=Windows 98 Regedit tarzında sistem ayarları düzenleyicisi
+Exec=/usr/bin/kagura-regedit
+Icon=preferences-other
+Terminal=false
+Categories=System;Settings;
+Keywords=regedit;kagureg;xfconf;registry;settings;kaguralinux;
+StartupNotify=true

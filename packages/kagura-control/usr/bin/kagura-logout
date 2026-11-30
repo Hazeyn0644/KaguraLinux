@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Launcher for KaguExit (Win98 dithered Shut Down dialog)."""
+
+import os
+import sys
+
+LIB_DIR = "/usr/lib/kagura-control"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
+from logout_app import run_logout  # noqa: E402
+
+if __name__ == "__main__":
+    run_logout(selftest=(os.environ.get("KAGURA_SELFTEST") == "1"))

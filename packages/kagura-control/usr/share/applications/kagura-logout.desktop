@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Shut Down KaguraLinux (KaguExit)
+Name[tr]=KaguraLinux'u Kapat (KaguExit)
+Comment=Classic Windows 98 shutdown, restart, lock, and log off dialog
+Comment[tr]=Klasik Windows 98 kapatma, yeniden başlatma ve oturum kilitleme penceresi
+Exec=/usr/bin/kagura-logout
+Icon=system-shutdown
+Terminal=false
+Categories=System;
+Keywords=shutdown;logout;exit;kaguexit;lock;restart;kaguralinux;
+StartupNotify=true
