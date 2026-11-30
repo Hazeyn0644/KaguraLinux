@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""KaguLogon LightDM Greeter — Windows 98 logon screen for KaguraLinux."""
+
+import os
+import pwd
+import sys
+import gi
+
+LIB_DIR = "/usr/lib/kagura-greeter"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+from logon_ui import LogonWindow, is_turkish  # noqa: E402
+
+
+def _default_human_user() -> str:
+    try:
+        humans = sorted(
+            [p for p in pwd.getpwall() if 1000 <= p.pw_uid < 65534 and p.pw_shell not in ("/usr/sbin/nologin", "/bin/false")],
+            key=lambda p: p.pw_uid,
+        )
+        if humans:
+            return humans[0].pw_name
+    except Exception:
+        pass
+    return "kagura"
+
+
+def main() -> None:
+    selftest = os.environ.get("KAGURA_SELFTEST") == "1"
+    if selftest:
+        ui = LogonWindow(mode="greeter", initial_user=_default_human_user(), selftest=True)
+        ui.backdrop.connect("destroy", Gtk.main_quit)
+        ui.show()
+        Gtk.main()
+        return
+
+    gi.require_version("LightDM", "1")
+    from gi.repository import LightDM  # noqa: E402
+
+    greeter = LightDM.Greeter()
+    state = {"password": "", "submitting": False}
+    tr = is_turkish()
+
+    try:
+        greeter.connect_to_daemon_sync()
+    except Exception as exc:
+        print(f"kagura-greeter: failed to connect to LightDM daemon: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    hint_user = greeter.get_select_user_hint() or ""
+    if not hint_user:
+        try:
+            ul = LightDM.UserList.get_instance().get_users()
+            if ul:
+                hint_user = ul[0].get_name()
+        except Exception:
+            pass
+    if not hint_user:
+        hint_user = _default_human_user()
+
+    def handle_power(act: str) -> None:
+        try:
+            if act == "shutdown" and LightDM.get_can_shutdown():
+                LightDM.shutdown()
+            elif act == "restart" and LightDM.get_can_restart():
+                LightDM.restart()
+            elif act == "suspend" and LightDM.get_can_suspend():
+                LightDM.suspend()
+        except Exception:
+            pass
+
+    def handle_submit(user: str, password: str) -> None:
+        state["password"] = password
+        state["submitting"] = True
+        try:
+            if greeter.get_in_authentication():
+                greeter.cancel_authentication()
+            greeter.authenticate(user)
+        except Exception as exc:
+            state["submitting"] = False
+            ui.set_error(str(exc))
+
+    ui = LogonWindow(
+        mode="greeter",
+        initial_user=hint_user,
+        on_submit=handle_submit,
+        on_power=handle_power,
+    )
+
+    def on_show_prompt(_g, _text: str, ptype) -> None:
+        if ptype == LightDM.PromptType.SECRET:
+            greeter.respond(state["password"])
+        else:
+            greeter.respond(ui.user_entry.get_text().strip())
+
+    def on_show_message(_g, text: str, _mtype) -> None:
+        ui.status_lbl.set_text(text)
+
+    def on_auth_complete(_g) -> None:
+        state["password"] = ""
+        if greeter.get_is_authenticated():
+            session = greeter.get_default_session_hint() or ""
+            sessions = LightDM.get_sessions()
+            valid_keys = [s.get_key() for s in sessions]
+            if not session or (valid_keys and session not in valid_keys):
+                if "xfce" in valid_keys:
+                    session = "xfce"
+                elif valid_keys:
+                    session = valid_keys[0]
+                else:
+                    session = "xfce"
+            try:
+                if not greeter.start_session_sync(session):
+                    ui.set_error("Oturum başlatılamadı." if tr else "Failed to start desktop session.")
+            except Exception as exc:
+                ui.set_error(str(exc))
+        else:
+            if state["submitting"]:
+                ui.set_error("Kullanıcı adı veya parola hatalı." if tr else "Incorrect user name or password.")
+            else:
+                ui.set_busy(False)
+        state["submitting"] = False
+
+    greeter.connect("show-prompt", on_show_prompt)
+    greeter.connect("show-message", on_show_message)
+    greeter.connect("authentication-complete", on_auth_complete)
+
+    ui.backdrop.connect("destroy", Gtk.main_quit)
+    ui.show()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=KaguLogon (Windows 98)
+Comment=Windows 98-style LightDM Greeter for KaguraLinux
+Exec=/usr/sbin/kagura-greeter
+Type=Application
+X-Ubuntu-Gettext-Domain=lightdm

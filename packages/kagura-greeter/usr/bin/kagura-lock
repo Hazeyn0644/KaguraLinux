@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""KaguLogon Screen Locker — Authentic Windows 98 session lock screen using PAM."""
+
+import fcntl
+import getpass
+import os
+import sys
+import threading
+import gi
+
+LIB_DIR = "/usr/lib/kagura-greeter"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from logon_ui import LogonWindow, is_turkish  # noqa: E402
+
+
+def _acquire_lockfile():
+    uid = os.getuid()
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}"
+    lock_dir = runtime if os.path.isdir(runtime) else "/tmp"
+    lock_path = os.path.join(lock_dir, f"kagura-lock-{uid}.lock")
+    fh = open(lock_path, "w", encoding="utf-8")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.close()
+        return None
+    fh.write(str(os.getpid()) + "\n")
+    fh.flush()
+    return fh
+
+
+def main() -> None:
+    selftest = os.environ.get("KAGURA_SELFTEST") == "1"
+    lock_fh = None
+    if not selftest:
+        lock_fh = _acquire_lockfile()
+        if lock_fh is None:
+            return
+
+    username = getpass.getuser()
+    tr = is_turkish()
+    grabbed_seat = {"seat": None, "tries": 0}
+
+    def release_grab() -> None:
+        seat = grabbed_seat["seat"]
+        if seat:
+            try:
+                seat.ungrab()
+            except Exception:
+                pass
+            grabbed_seat["seat"] = None
+
+    def try_grab_seat() -> bool:
+        win = ui.backdrop.get_window()
+        disp = Gdk.Display.get_default()
+        if not win or not disp:
+            return False
+        seat = disp.get_default_seat()
+        if not seat:
+            return False
+        status = seat.grab(win, Gdk.SeatCapabilities.ALL, True, None, None, None)
+        if status == Gdk.GrabStatus.SUCCESS:
+            grabbed_seat["seat"] = seat
+            return False
+        grabbed_seat["tries"] += 1
+        return grabbed_seat["tries"] < 6
+
+    def handle_submit(user: str, password: str) -> None:
+        import pam
+
+        def worker() -> None:
+            ok = False
+            try:
+                ok = bool(pam.authenticate(user, password))
+            except Exception:
+                ok = False
+
+            def finish() -> bool:
+                if ok:
+                    release_grab()
+                    Gtk.main_quit()
+                else:
+                    ui.set_error("Parola hatalı." if tr else "Incorrect password.")
+                return False
+
+            GLib.idle_add(finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    ui = LogonWindow(
+        mode="lock",
+        initial_user=username,
+        on_submit=handle_submit,
+        selftest=selftest,
+    )
+
+    if not selftest:
+        ui.backdrop.connect("map-event", lambda *_: (GLib.timeout_add(80, try_grab_seat), False)[1])
+        ui.backdrop.connect("delete-event", lambda *_: True)
+
+    ui.backdrop.connect("destroy", lambda *_: (release_grab(), Gtk.main_quit()))
+    ui.show()
+    Gtk.main()
+    if lock_fh:
+        try:
+            fcntl.flock(lock_fh, fcntl.LOCK_UN)
+            lock_fh.close()
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()

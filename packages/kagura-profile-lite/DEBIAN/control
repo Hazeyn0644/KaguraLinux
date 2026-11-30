@@ -1,9 +1,9 @@
 Package: kagura-profile-lite
-Version: 1.2.1
+Version: 1.3.0
 Section: metapackages
 Priority: optional
 Architecture: all
-Depends: kaguralinux-base, kagura-about, kagura-control, kagura-updater, kagura-welcome, xfce4, zram-tools, earlyoom, firefox-esr, lightdm, lightdm-gtk-greeter, network-manager-gnome, xfce4-terminal, mousepad, synaptic
+Depends: kaguralinux-base, kagura-about, kagura-control, kagura-updater, kagura-welcome, kagura-greeter, xfce4, zram-tools, earlyoom, firefox-esr, lightdm, lightdm-gtk-greeter, network-manager-gnome, xfce4-terminal, mousepad, synaptic
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
 Description: KaguraLinux Performance (Lite) desktop profile metapackage
  Minimal 90s Windows & Y2K desktop profile tuned for Core 2 Duo and 2 GB RAM

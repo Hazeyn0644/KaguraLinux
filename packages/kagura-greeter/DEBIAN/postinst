@@ -1,0 +1,55 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+  if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/xgreeters/kagura-greeter.desktop ]; then
+    update-alternatives --install /usr/share/xgreeters/lightdm-greeter.desktop lightdm-greeter /usr/share/xgreeters/kagura-greeter.desktop 95 || true
+  fi
+
+  # Configure Xfce LockCommand to /usr/bin/kagura-lock for /etc/skel and all existing users
+  configure_session_xml() {
+    xml_file="$1"
+    mkdir -p "$(dirname "$xml_file")"
+    if [ ! -f "$xml_file" ]; then
+      cat <<'EOF' > "$xml_file"
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-session" version="1.0">
+  <property name="general" type="empty">
+    <property name="LockCommand" type="string" value="/usr/bin/kagura-lock"/>
+  </property>
+</channel>
+EOF
+    elif ! grep -q 'LockCommand' "$xml_file"; then
+      if grep -q '<property name="general"' "$xml_file"; then
+        sed -i 's|<property name="general"[^>]*>|&\n    <property name="LockCommand" type="string" value="/usr/bin/kagura-lock"/>|' "$xml_file" || true
+      else
+        sed -i 's|</channel>|  <property name="general" type="empty">\n    <property name="LockCommand" type="string" value="/usr/bin/kagura-lock"/>\n  </property>\n</channel>|' "$xml_file" || true
+      fi
+    else
+      sed -i 's|<property name="LockCommand" type="string" value="[^"]*"/>|<property name="LockCommand" type="string" value="/usr/bin/kagura-lock"/>|g' "$xml_file" || true
+    fi
+  }
+
+  configure_session_xml "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml"
+
+  for homedir in /home/*; do
+    [ -d "$homedir" ] || continue
+    user="$(basename "$homedir")"
+    uid="$(id -u "$user" 2>/dev/null || true)"
+    gid="$(id -g "$user" 2>/dev/null || true)"
+    xml="${homedir}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml"
+    configure_session_xml "$xml"
+    if [ -n "$uid" ] && [ -n "$gid" ]; then
+      chown -R "${uid}:${gid}" "${homedir}/.config/xfce4" 2>/dev/null || true
+    fi
+    if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-session -p /general/LockCommand -n -t string -s /usr/bin/kagura-lock" || true
+    fi
+  done
+
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

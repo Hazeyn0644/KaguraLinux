@@ -58,7 +58,7 @@ def _execute_power_action(action: str) -> None:
     elif action == "suspend":
         subprocess.Popen(["systemctl", "suspend"], start_new_session=True)
     elif action == "lock":
-        for cmd in (["light-locker-command", "-l"], ["dm-tool", "lock"], ["xflock4"]):
+        for cmd in (["/usr/bin/kagura-lock"], ["light-locker-command", "-l"], ["dm-tool", "lock"], ["xflock4"]):
             if subprocess.run(["which", cmd[0]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
                 subprocess.Popen(cmd, start_new_session=True)
                 break

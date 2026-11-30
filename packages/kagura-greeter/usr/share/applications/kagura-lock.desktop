@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Lock Screen (KaguLogon)
+Name[tr]=Ekranı Kilitle (KaguLogon)
+Comment=Lock current desktop session with Windows 98 screen
+Comment[tr]=Masaüstünü klasik Windows 98 ekranıyla kilitle
+Exec=/usr/bin/kagura-lock
+Icon=system-lock-screen
+Terminal=false
+Categories=System;
+Keywords=lock;screen;kagulogon;kagulock;kaguralinux;
+StartupNotify=false

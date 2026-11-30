@@ -26,6 +26,7 @@ jobs:
           sh -n packages/kaguralinux-base/DEBIAN/postinst
           sh -n packages/kaguralinux-base/usr/lib/kaguralinux/apply-identity
           sh -n packages/kagura-control/DEBIAN/preinst packages/kagura-control/DEBIAN/postinst packages/kagura-control/DEBIAN/postrm
+          sh -n packages/kagura-greeter/DEBIAN/postinst packages/kagura-greeter/DEBIAN/prerm
 
       - name: Compile check Python applications
         run: |
@@ -35,6 +36,7 @@ jobs:
           python3 -m py_compile packages/kagura-updater/usr/bin/kagura-updater
           python3 -m py_compile packages/kagura-classic-apps/usr/bin/kagura-mines packages/kagura-classic-apps/usr/bin/kagura-paint
           python3 -m py_compile packages/kagura-control/usr/lib/kagura-control/*.py packages/kagura-control/usr/lib/kagura-control/user-helper packages/kagura-control/usr/bin/kagura-control packages/kagura-control/usr/bin/kagura-regedit packages/kagura-control/usr/bin/kagura-logout
+          python3 -m py_compile packages/kagura-greeter/usr/lib/kagura-greeter/*.py packages/kagura-greeter/usr/sbin/kagura-greeter packages/kagura-greeter/usr/bin/kagura-lock
 
       - name: Test .deb package builds
         run: |
