@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=KaguraMines
-Name[tr]=Kagura Mayın Tarlası
+Name=KaguMines
+Name[tr]=KaguMines (Mayın Tarlası)
 GenericName=Minesweeper Game
 GenericName[tr]=Mayın Tarlası Oyunu
 Comment=Classic Windows 95-style Minesweeper for KaguraLinux

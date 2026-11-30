@@ -1,10 +1,10 @@
 Package: kagura-store
-Version: 1.2.3
+Version: 1.2.4
 Section: admin
 Priority: optional
 Architecture: all
 Depends: python3, python3-gi, gir1.2-gtk-3.0, pkexec, apt, curl
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
-Description: 90s Windows-style curated Software Center for KaguraLinux
+Description: KaguStore — 90s Windows-style curated Software Center for KaguraLinux
  Provides a lightweight GTK 3 package storefront organized by category with
  one-click APT installation/removal, Flatpak + Flathub setup, and Synaptic integration.

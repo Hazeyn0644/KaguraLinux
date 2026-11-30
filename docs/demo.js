@@ -204,7 +204,7 @@
             } else if (low === "whoami") {
                 reply = "kagura";
             } else if (low === "apt list") {
-                reply = "kagura-store/trixie 1.2.1 all (61 curated apps + Flathub)\nkagura-classic-apps/trixie 1.2.1 all (Paint + Mines)\nkagura-updater/trixie 1.2.0 all\nkagura-control/trixie 1.2.0 all\nkagura-about/trixie 1.2.0 all";
+                reply = "kagura-store/trixie 1.2.4 all (KaguStore: 61+ apps + Flathub + AppImage)\nkagura-updater/trixie 1.2.3 all (KagUpdater)\nkagura-control/trixie 1.2.2 all (KaguCenter)\nkagura-about/trixie 1.2.2 all (KaguAbout)\nkagura-welcome/trixie 1.2.2 all (KaguWelcome)\nkagura-classic-apps/trixie 1.2.2 all (KaguPaint + KaguMines)";
             } else if (low === "ls") {
                 reply = "Desktop  Documents  Downloads  KaguSearch  Pictures";
             } else {

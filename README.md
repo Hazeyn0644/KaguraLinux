@@ -27,13 +27,13 @@
 - **Hybrid BIOS & UEFI Boot**: Boots on Legacy BIOS (ISOLINUX) and UEFI (`amd64` / `ia32` GRUB2) with custom KaguraLinux Plymouth & GRUB branding.
 - **Authentic Retro Stack**: Xfce + Chicago95, Windows 2000 single bottom taskbar, Audacious (classic Winamp skin mode), Firefox ESR (Y2K `userChrome.css` + offline Web 1.0 start page), lightweight media/PDF tools (`atril`, `mpv`, `galculator`), and Calamares installer.
 - **Native KaguraLinux Tools (`.deb`)**:
-  - `kagura-welcome`: Live language selector (TR/EN) + installer launcher in Live mode; onboarding, Synaptic, and community wizard once installed.
-  - `kagura-about`: Windows 2000-style *System Properties* hardware & OS dialog.
-  - `kagura-updater`: Windows 2000-style graphical Update Manager + zero-overhead one-shot login update checker.
-  - `kagura-control`: Windows 95/98-style Control Panel for wallpapers, retro sounds, keyboard layout, and `zram`/compositing performance toggles.
+  - **KaguWelcome** (`kagura-welcome`): Live language selector (TR/EN) + installer launcher in Live mode; onboarding, Synaptic, and community wizard once installed.
+  - **KaguAbout** (`kagura-about`): Windows 2000-style *System Properties* hardware & OS dialog.
+  - **KagUpdater** (`kagura-updater`): Windows 2000-style graphical Update Manager + zero-overhead one-shot login update checker.
+  - **KaguCenter** (`kagura-control`): Windows 95/98-style Control Panel for wallpapers, retro sounds, keyboard layout, and `zram`/compositing performance toggles.
+  - **KaguStore** (`kagura-store`): Curated 90s Explorer-style Software Center with one-click APT, Flatpak/Flathub, and AppImage support.
+  - **KaguMines** & **KaguPaint** (`kagura-classic-apps`): Pure Python/GTK3 Win95 Minesweeper and raster Paint editor.
   - `kagura-sounds`: Royalty-free synthesized 90s startup, shutdown, and alert chimes.
-  - `kagura-store`: Curated 90s Explorer-style Software Center with one-click APT and Flatpak/Flathub support.
-  - `kagura-classic-apps`: Pure Python/GTK3 **KaguraMines** (Win95 Minesweeper) and **KaguraPaint**.
   - `kagura-profile-{lite,standard,modern}`: Hardware-tailored profile metapackages for Core 2 Duo to modern PCs.
 - **Bilingual**: Full Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US) support.
 
@@ -41,10 +41,10 @@
 
 ## Screenshots / Ekran Görüntüleri
 
-| Desktop & Start Menu / Masaüstü & Başlat Menüsü | Control Panel & Updater / Denetim Masası & Güncelleme |
+| Desktop & Start Menu / Masaüstü & Başlat Menüsü | KaguCenter & KagUpdater / Denetim Masası & Güncelleme |
 | :---: | :---: |
-| <img src="docs/assets/screenshots/desktop-start.jpg" alt="Desktop and Start Menu" width="420"> | <img src="docs/assets/screenshots/control-updater.jpg" alt="Control Panel and Update Manager" width="420"> |
-| **Firefox ESR & KaguSearch (Web 1.0)** | **System Properties / Sistem Özellikleri (`kagura-about`)** |
+| <img src="docs/assets/screenshots/desktop-start.jpg" alt="Desktop and Start Menu" width="420"> | <img src="docs/assets/screenshots/control-updater.jpg" alt="KaguCenter and KagUpdater" width="420"> |
+| **Firefox ESR & KaguSearch (Web 1.0)** | **KaguAbout — System Properties / Sistem Özellikleri** |
 | <img src="docs/assets/screenshots/kagusearch.png" alt="Firefox ESR and KaguSearch" width="420"> | <img src="docs/assets/screenshots/system-properties.jpg" alt="System Properties dialog" width="420"> |
 
 ---

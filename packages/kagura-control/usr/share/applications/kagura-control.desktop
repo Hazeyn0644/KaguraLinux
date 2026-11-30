@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=KaguraLinux Control Panel
-Name[tr]=KaguraLinux Denetim Masası
+Name=KaguCenter (Control Panel)
+Name[tr]=KaguCenter (Denetim Masası)
 GenericName=System Control Panel
 GenericName[tr]=Sistem Denetim Masası
 Comment=Manage wallpapers, sounds, keyboard, and performance settings
@@ -11,4 +11,5 @@ Exec=/usr/bin/kagura-control
 Icon=/usr/share/pixmaps/kaguralinux-badge.png
 Terminal=false
 Categories=Settings;System;
+Keywords=control;kagucenter;settings;kaguralinux;
 StartupNotify=true

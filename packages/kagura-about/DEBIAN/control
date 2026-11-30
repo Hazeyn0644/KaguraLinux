@@ -1,10 +1,10 @@
 Package: kagura-about
-Version: 1.2.1
+Version: 1.2.2
 Section: utils
 Priority: optional
 Architecture: all
 Depends: python3, python3-gi, gir1.2-gtk-3.0, pciutils
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
-Description: Windows 2000-style System Properties dialog for KaguraLinux
+Description: KaguAbout — Windows 2000-style System Properties dialog for KaguraLinux
  Displays OS identity, CPU, memory, zram, hardware, and network details
  using GTK 3 with native Chicago95 theme integration.

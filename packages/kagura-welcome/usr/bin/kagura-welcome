@@ -64,7 +64,7 @@ class KaguraWelcome(Gtk.Window):
         self.live = is_live_session()
         self.tr = detect_turkish()
         super().__init__(
-            title="KaguraLinux Hoş Geldiniz" if self.tr else "Welcome to KaguraLinux"
+            title="KaguWelcome — KaguraLinux Hoş Geldiniz" if self.tr else "KaguWelcome — Welcome to KaguraLinux"
         )
         self.set_default_size(580, 420)
         self.set_resizable(False)
@@ -135,7 +135,7 @@ class KaguraWelcome(Gtk.Window):
 
     def _refresh_chrome_labels(self) -> None:
         pretty_name = html.escape(read_pretty_name())
-        self.set_title("KaguraLinux Hoş Geldiniz" if self.tr else "Welcome to KaguraLinux")
+        self.set_title("KaguWelcome — KaguraLinux Hoş Geldiniz" if self.tr else "KaguWelcome — Welcome to KaguraLinux")
         self.header_title.set_markup(
             f"<big><b>{pretty_name}</b></big>\n"
             + (
@@ -258,7 +258,7 @@ class KaguraWelcome(Gtk.Window):
         btn_row.pack_start(install_btn, False, False, 0)
 
         about_btn = Gtk.Button(
-            label="Sistem Özellikleri" if self.tr else "System Properties"
+            label="KaguAbout (Sistem Özellikleri)" if self.tr else "KaguAbout (System Properties)"
         )
         about_btn.set_size_request(160, 38)
         about_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-about"]))
@@ -327,7 +327,7 @@ class KaguraWelcome(Gtk.Window):
         box.pack_start(lbl, False, False, 0)
 
         about_btn = Gtk.Button(
-            label="Sistem Özellikleri" if self.tr else "System Properties"
+            label="KaguAbout (Sistem Özellikleri)" if self.tr else "KaguAbout (System Properties)"
         )
         about_btn.set_size_request(180, 34)
         about_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-about"]))
@@ -356,7 +356,7 @@ class KaguraWelcome(Gtk.Window):
 
         grid = Gtk.Grid(column_spacing=10, row_spacing=10)
         actions = [
-            ("KaguraLinux Denetim Masası" if self.tr else "KaguraLinux Control Panel", ["/usr/bin/kagura-control"]),
+            ("KaguCenter (Denetim Masası)" if self.tr else "KaguCenter (Control Panel)", ["/usr/bin/kagura-control"]),
             ("Görünüm & Tema" if self.tr else "Appearance & Theme", ["xfce4-appearance-settings"]),
             ("Masaüstü & Arka Plan" if self.tr else "Desktop & Wallpaper", ["xfdesktop-settings"]),
             ("Görev Çubuğu & Klavye" if self.tr else "Taskbar & Keyboard", ["xfce4-keyboard-settings"]),
@@ -392,18 +392,18 @@ class KaguraWelcome(Gtk.Window):
 
         btn_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         store_btn = Gtk.Button(
-            label="Kagura Uygulama Merkezi (kagura-store)"
+            label="KaguStore — Uygulama Merkezi"
             if self.tr
-            else "Kagura Software Center (kagura-store)"
+            else "KaguStore — Software Center"
         )
         store_btn.set_size_request(280, 34)
         store_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-store"]))
         btn_box.pack_start(store_btn, False, False, 0)
 
         upd_btn = Gtk.Button(
-            label="Güncelleme Yöneticisi (kagura-updater)"
+            label="KagUpdater — Güncelleme Yöneticisi"
             if self.tr
-            else "Update Manager (kagura-updater)"
+            else "KagUpdater — Update Manager"
         )
         upd_btn.set_size_request(280, 34)
         upd_btn.connect("clicked", lambda *_: launch(["/usr/bin/kagura-updater"]))

@@ -83,7 +83,7 @@ class KaguraControlPanel(Gtk.Window):
     def __init__(self):
         self.tr = is_turkish()
         super().__init__(
-            title="Denetim Masası" if self.tr else "Control Panel"
+            title="KaguCenter — Denetim Masası" if self.tr else "KaguCenter — Control Panel"
         )
         self.set_default_size(580, 440)
         self.set_position(Gtk.WindowPosition.CENTER)
@@ -225,17 +225,17 @@ class KaguraControlPanel(Gtk.Window):
                 "cmd:updater",
                 "Güncelleme" if self.tr else "Updates",
                 ("system-software-update", "software-update-available"),
-                "KaguraLinux ve Debian güvenlik güncellemelerini denetler ve kurar."
+                "KagUpdater ile KaguraLinux ve Debian güvenlik güncellemelerini denetler ve kurar."
                 if self.tr
-                else "Checks and installs KaguraLinux & Debian system updates.",
+                else "Checks and installs KaguraLinux & Debian system updates with KagUpdater.",
             ),
             (
                 "cmd:store",
                 "Program Ekle/\nKaldır" if self.tr else "Add/Remove\nPrograms",
                 ("system-software-install", "synaptic"),
-                "Kagura Uygulama Merkezi ile yeni yazılımlar kurar veya kaldırır."
+                "KaguStore Uygulama Merkezi ile yeni yazılımlar kurar veya kaldırır."
                 if self.tr
-                else "Installs or removes apps using the curated Kagura Software Center.",
+                else "Installs or removes apps using the curated KaguStore Software Center.",
             ),
             (
                 "cmd:appearance",

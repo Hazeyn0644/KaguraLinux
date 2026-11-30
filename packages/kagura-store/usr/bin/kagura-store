@@ -260,7 +260,7 @@ class KaguraStore(Gtk.Window):
     def __init__(self) -> None:
         self.tr = is_turkish()
         super().__init__(
-            title="Kagura Uygulama Merkezi" if self.tr else "Kagura Software Center"
+            title="KaguStore — Uygulama Merkezi" if self.tr else "KaguStore — Software Center"
         )
         self.set_default_size(840, 560)
         self.set_position(Gtk.WindowPosition.CENTER)

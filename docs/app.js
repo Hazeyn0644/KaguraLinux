@@ -554,7 +554,7 @@
             "OS: KaguraLinux 1.2.1 (Osakitasann) x86_64",
             "Kernel: Linux 6.12 LTS (Hybrid BIOS + UEFI)",
             "Memory: 382 MiB / 2048 MiB (18%)",
-            "Tools: kagura-store (61 apps), KaguraPaint, Mines",
+            "Tools: KaguStore (61+ apps), KaguPaint, KaguMines",
             "Creator: Hamza Baybars Boyraz (Hazeyn0644)"
         ];
         var fullText = lines.join("\n");
@@ -598,8 +598,8 @@
             } else if (ram === "4gb") {
                 title = isTr ? "Önerilen Profil: Standard (Önerilen) — ~420 MB RAM" : "Recommended Profile: Standard (Recommended) — ~420 MB RAM";
                 desc = isTr
-                    ? "Günlük Linux kullanımı: kagura-store (61+ uygulama), Audacious Winamp, KaguraMines, KaguraPaint, LibreOffice/ofis temeli."
-                    : "Daily Linux workstation: kagura-store (61+ apps), Winamp Audacious, KaguraMines, KaguraPaint & media tools.";
+                    ? "Günlük Linux kullanımı: KaguStore (61+ uygulama), Audacious Winamp, KaguMines, KaguPaint, LibreOffice/ofis temeli."
+                    : "Daily Linux workstation: KaguStore (61+ apps), Winamp Audacious, KaguMines, KaguPaint & media tools.";
             } else {
                 title = isTr ? "Önerilen Profil: Modern (Akıcı Masaüstü) — 8+ GB RAM" : "Recommended Profile: Modern (Smooth Desktop) — 8+ GB RAM";
                 desc = isTr

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=KaguraLinux Welcome
+Name=KaguWelcome
 Exec=env KAGURA_WELCOME_AUTOSTART=1 /usr/bin/kagura-welcome
 Icon=/usr/share/pixmaps/kaguralinux-badge.png
 Terminal=false

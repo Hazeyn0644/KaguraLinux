@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=KaguraPaint
-Name[tr]=Kagura Boyama
+Name=KaguPaint
+Name[tr]=KaguPaint (Boyama)
 GenericName=Raster Image Editor
 GenericName[tr]=Klasik Çizim Aracı
 Comment=Classic Windows 95-style Paint editor for KaguraLinux

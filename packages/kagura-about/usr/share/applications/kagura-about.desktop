@@ -1,12 +1,12 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=System Properties
-Name[tr]=Sistem Özellikleri
+Name=KaguAbout (System Properties)
+Name[tr]=KaguAbout (Sistem Özellikleri)
 Comment=View KaguraLinux system and hardware information
 Comment[tr]=KaguraLinux sistem ve donanım bilgilerini görüntüle
 Exec=/usr/bin/kagura-about
 Icon=/usr/share/pixmaps/kaguralinux-badge.png
 Terminal=false
 Categories=System;Settings;
-Keywords=system;about;hardware;kaguralinux;
+Keywords=system;about;kaguabout;hardware;kaguralinux;

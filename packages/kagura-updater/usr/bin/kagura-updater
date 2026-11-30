@@ -140,7 +140,7 @@ class KaguraUpdater(Gtk.Window):
     def __init__(self):
         self.tr = is_turkish()
         super().__init__(
-            title="KaguraLinux Güncelleme Yöneticisi" if self.tr else "KaguraLinux Update Manager"
+            title="KagUpdater — Güncelleme Yöneticisi" if self.tr else "KagUpdater — Update Manager"
         )
         self.set_default_size(600, 470)
         self.set_border_width(10)
@@ -169,9 +169,9 @@ class KaguraUpdater(Gtk.Window):
         title_lbl.set_xalign(0.0)
         pretty = html.escape(read_pretty_name())
         sub = (
-            "Resmi KaguraLinux & Debian APT güncelleme aracı"
+            "KagUpdater • Resmi KaguraLinux & Debian APT güncelleme aracı"
             if self.tr
-            else "Official KaguraLinux & Debian APT update utility"
+            else "KagUpdater • Official KaguraLinux & Debian APT update utility"
         )
         title_lbl.set_markup(f"<big><b>{pretty}</b></big>\n{sub}")
         header.pack_start(title_lbl, True, True, 0)

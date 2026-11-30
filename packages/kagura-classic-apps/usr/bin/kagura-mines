@@ -191,7 +191,7 @@ class KaguraMines(Gtk.Window):
     def __init__(self) -> None:
         self.tr = is_turkish()
         super().__init__(
-            title="Kagura Mayın Tarlası" if self.tr else "KaguraMines"
+            title="KaguMines — Mayın Tarlası" if self.tr else "KaguMines"
         )
         self.set_resizable(False)
         self.set_position(Gtk.WindowPosition.CENTER)
@@ -498,7 +498,7 @@ class KaguraMines(Gtk.Window):
             flags=Gtk.DialogFlags.MODAL,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.OK,
-            text="Kagura Mayın Tarlası" if self.tr else "KaguraMines",
+            text="KaguMines",
         )
         dlg.format_secondary_text(
             "KaguraLinux için klasik Windows 95 tarzı Mayın Tarlası.\nGeliştirici: Hamza Baybars Boyraz (Hazeyn0644)"

@@ -99,8 +99,8 @@
 
     <div class="ticker-strip">
       <span class="ticker-tag">SIMULATOR</span>
-      <span data-tr>Pencereleri sürükleyin, <strong>Start</strong> menüsünü açın, <strong>KaguraMines</strong> oynayın veya Uçbirimde <code>fastfetch</code> yazın!</span>
-      <span data-en>Drag windows, click <strong>Start</strong>, play <strong>KaguraMines</strong>, change wallpaper in Control Panel, or type <code>fastfetch</code> in Terminal!</span>
+      <span data-tr>Pencereleri sürükleyin, <strong>Start</strong> menüsünü açın, <strong>KaguMines</strong> oynayın veya Uçbirimde <code>fastfetch</code> yazın!</span>
+      <span data-en>Drag windows, click <strong>Start</strong>, play <strong>KaguMines</strong>, change wallpaper in KaguCenter, or type <code>fastfetch</code> in Terminal!</span>
     </div>
 
     <!-- Simulated KaguraLinux Win95 Desktop -->
@@ -117,11 +117,11 @@
         </button>
         <button class="desk-icon" type="button" data-open-win="win-mines">
           <span class="desk-glyph">*</span>
-          <span>KaguraMines</span>
+          <span>KaguMines</span>
         </button>
         <button class="desk-icon" type="button" data-open-win="win-control">
           <span class="desk-glyph">UI</span>
-          <span data-tr>Denetim</span><span data-en>Control</span>
+          <span>KaguCenter</span>
         </button>
         <button class="desk-icon" type="button" data-open-win="win-search">
           <span class="desk-glyph">e</span>
@@ -134,11 +134,11 @@
         <span>KaguraLinux 1.2.1</span>
       </div>
 
-      <!-- Window 1: System Properties (kagura-about) -->
+      <!-- Window 1: System Properties (KaguAbout) -->
       <section id="win-about" class="win95-win active" style="left:110px;top:24px;width:360px">
         <div class="win95-titlebar">
-          <span data-tr>Sistem Özellikleri — kagura-about</span>
-          <span data-en>System Properties — kagura-about</span>
+          <span data-tr>KaguAbout — Sistem Özellikleri</span>
+          <span data-en>KaguAbout — System Properties</span>
           <div class="win95-wbtns">
             <button type="button" data-min-win="win-about">_</button>
             <button type="button" data-close-win="win-about">X</button>
@@ -187,10 +187,10 @@ Memory: 382 MiB / 2048 MiB
         </div>
       </section>
 
-      <!-- Window 3: Playable 9x9 KaguraMines -->
+      <!-- Window 3: Playable 9x9 KaguMines -->
       <section id="win-mines" class="win95-win hidden" style="left:320px;top:40px;width:270px">
         <div class="win95-titlebar">
-          <span>KaguraMines (9x9)</span>
+          <span>KaguMines (9x9)</span>
           <div class="win95-wbtns">
             <button type="button" data-min-win="win-mines">_</button>
             <button type="button" data-close-win="win-mines">X</button>
@@ -206,11 +206,11 @@ Memory: 382 MiB / 2048 MiB
         </div>
       </section>
 
-      <!-- Window 4: Control Panel (Wallpaper Switcher) -->
+      <!-- Window 4: KaguCenter (Wallpaper Switcher) -->
       <section id="win-control" class="win95-win hidden" style="left:160px;top:90px;width:330px">
         <div class="win95-titlebar">
-          <span data-tr>Kagura Denetim Masası</span>
-          <span data-en>Kagura Control Panel</span>
+          <span data-tr>KaguCenter — Denetim Masası</span>
+          <span data-en>KaguCenter — Control Panel</span>
           <div class="win95-wbtns">
             <button type="button" data-min-win="win-control">_</button>
             <button type="button" data-close-win="win-control">X</button>
@@ -251,9 +251,9 @@ Memory: 382 MiB / 2048 MiB
         <div class="start-sidebar"><span>KaguraLinux</span></div>
         <div class="start-items">
           <button class="start-item" type="button" data-open-win="win-term">&gt;_ <span data-tr>Uçbirim Öykünücüsü</span><span data-en>Terminal Emulator</span></button>
-          <button class="start-item" type="button" data-open-win="win-mines">&#128163; KaguraMines (9x9)</button>
-          <button class="start-item" type="button" data-open-win="win-control">&#9881; <span data-tr>Denetim Masası</span><span data-en>Control Panel</span></button>
-          <button class="start-item" type="button" data-open-win="win-about">&#128187; <span data-tr>Sistem Özellikleri</span><span data-en>System Properties</span></button>
+          <button class="start-item" type="button" data-open-win="win-mines">&#128163; KaguMines (9x9)</button>
+          <button class="start-item" type="button" data-open-win="win-control">&#9881; <span data-tr>KaguCenter (Denetim Masası)</span><span data-en>KaguCenter (Control Panel)</span></button>
+          <button class="start-item" type="button" data-open-win="win-about">&#128187; <span data-tr>KaguAbout (Sistem Özellikleri)</span><span data-en>KaguAbout (System Properties)</span></button>
           <button class="start-item" type="button" data-open-win="win-search">&#127760; KaguSearch Portal</button>
           <div class="start-sep"></div>
           <a class="start-item" href="download.html">&#128190; <span data-tr>ISO İndir...</span><span data-en>Download ISO...</span></a>

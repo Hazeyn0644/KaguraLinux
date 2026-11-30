@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KaguraPaint — Authentic Windows 95-style Raster Paint Editor for KaguraLinux."""
+"""KaguPaint — Authentic Windows 95-style Raster Paint Editor for KaguraLinux."""
 
 from __future__ import annotations
 
@@ -195,14 +195,14 @@ def make_tool_icon(tid: str) -> Gtk.Image:
     return Gtk.Image.new_from_pixbuf(pix)
 
 
-class KaguraPaint(Gtk.Window):
+class KaguPaint(Gtk.Window):
     """Lightweight Windows 95 Paint clone built with GTK 3 and Cairo."""
 
     def __init__(self) -> None:
         self.tr = is_turkish()
         self.current_file: str | None = None
         super().__init__(
-            title="Adsız - KaguraPaint" if self.tr else "Untitled - KaguraPaint"
+            title="Adsız - KaguPaint" if self.tr else "Untitled - KaguPaint"
         )
         self.set_default_size(960, 660)
         self.set_position(Gtk.WindowPosition.CENTER)
@@ -618,7 +618,7 @@ class KaguraPaint(Gtk.Window):
 
     def _on_new(self, *_) -> None:
         self.current_file = None
-        self.set_title("Adsız - KaguraPaint" if self.tr else "Untitled - KaguraPaint")
+        self.set_title("Adsız - KaguPaint" if self.tr else "Untitled - KaguPaint")
         self._clear_surface(self.bg_hex, save_undo=True)
 
     def _on_open(self, *_) -> None:
@@ -641,7 +641,7 @@ class KaguraPaint(Gtk.Window):
                 cr.set_source_surface(loaded, 0, 0)
                 cr.paint()
                 self.current_file = path
-                self.set_title(f"{os.path.basename(path)} - KaguraPaint")
+                self.set_title(f"{os.path.basename(path)} - KaguPaint")
                 self.area.queue_draw()
             except Exception as exc:
                 err = Gtk.MessageDialog(
@@ -679,7 +679,7 @@ class KaguraPaint(Gtk.Window):
                 path += ".png"
             self.surface.write_to_png(path)
             self.current_file = path
-            self.set_title(f"{os.path.basename(path)} - KaguraPaint")
+            self.set_title(f"{os.path.basename(path)} - KaguPaint")
         dlg.destroy()
 
     def _show_about(self, *_) -> None:
@@ -688,7 +688,7 @@ class KaguraPaint(Gtk.Window):
             flags=Gtk.DialogFlags.MODAL,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.OK,
-            text="KaguraPaint",
+            text="KaguPaint",
         )
         dlg.format_secondary_text(
             "KaguraLinux için klasik Windows 95 tarzı hafif çizim aracı.\nGeliştirici: Hamza Baybars Boyraz (Hazeyn0644)"
@@ -700,7 +700,7 @@ class KaguraPaint(Gtk.Window):
 
 
 def main() -> None:
-    win = KaguraPaint()
+    win = KaguPaint()
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
     Gtk.main()
