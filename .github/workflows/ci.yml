@@ -25,18 +25,25 @@ jobs:
           sh -n config/hooks/live/*.hook.*
           sh -n packages/kaguralinux-base/DEBIAN/postinst
           sh -n packages/kaguralinux-base/usr/lib/kaguralinux/apply-identity
+          sh -n packages/kagura-control/DEBIAN/preinst packages/kagura-control/DEBIAN/postinst packages/kagura-control/DEBIAN/postrm
 
       - name: Compile check Python applications
         run: |
           python3 -m py_compile packages/kagura-about/usr/bin/kagura-about
           python3 -m py_compile packages/kagura-welcome/usr/bin/kagura-welcome
+          python3 -m py_compile packages/kagura-store/usr/bin/kagura-store
+          python3 -m py_compile packages/kagura-updater/usr/bin/kagura-updater
+          python3 -m py_compile packages/kagura-classic-apps/usr/bin/kagura-mines packages/kagura-classic-apps/usr/bin/kagura-paint
+          python3 -m py_compile packages/kagura-control/usr/lib/kagura-control/*.py packages/kagura-control/usr/lib/kagura-control/user-helper packages/kagura-control/usr/bin/kagura-control packages/kagura-control/usr/bin/kagura-regedit packages/kagura-control/usr/bin/kagura-logout
 
       - name: Test .deb package builds
         run: |
           mkdir -p /tmp/deb-test-out
           for pkg in packages/*; do
             [ -d "$pkg/DEBIAN" ] || continue
-            chmod 0755 "$pkg/DEBIAN/postinst" 2>/dev/null || true
+            for m in postinst preinst postrm prerm; do
+              [ -f "$pkg/DEBIAN/$m" ] && chmod 0755 "$pkg/DEBIAN/$m"
+            done
             dpkg-deb --build --root-owner-group "$pkg" /tmp/deb-test-out
           done
           ls -lh /tmp/deb-test-out
