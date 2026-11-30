@@ -158,7 +158,7 @@ def show_users_dialog(parent: Gtk.Window | None, turkish: bool, selftest: bool =
         transient_for=parent,
         flags=Gtk.DialogFlags.MODAL if parent else 0,
     )
-    dlg.set_default_size(580, 470)
+    dlg.set_default_size(580, 500)
     dlg.add_button("Kapat" if turkish else "Close", Gtk.ResponseType.CLOSE)
 
     area = dlg.get_content_area()

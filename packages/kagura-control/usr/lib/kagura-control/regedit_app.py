@@ -15,7 +15,7 @@ def _list_channels() -> list[str]:
     chans: list[str] = []
     for line in out.splitlines():
         s = line.strip()
-        if s and s != "Channels:" and not s.startswith("/"):
+        if s and not s.endswith(":") and not s.startswith("/"):
             chans.append(s)
     return sorted(chans)
 

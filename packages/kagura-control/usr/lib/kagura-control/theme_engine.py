@@ -334,7 +334,7 @@ def _write_fallback_xfwm4_base(xfwm_dir: str, face_hex: str) -> None:
                     )
 
 
-def load_appearance_state() -> dict:
+def load_appearance_state(target_home: str | None = None) -> dict:
     default = {
         "scheme_id": "win98_std",
         "gradient": True,
@@ -342,8 +342,13 @@ def load_appearance_state() -> dict:
         "active_2": "#1084d0",
         "title_font": run_output(["xfconf-query", "-c", "xfwm4", "-p", "/general/title_font"]) or "Sans Bold 9",
     }
+    state_path = (
+        os.path.join(target_home, ".config/kaguralinux/appearance.json")
+        if target_home
+        else APPEARANCE_STATE
+    )
     try:
-        with open(APPEARANCE_STATE, "r", encoding="utf-8") as f:
+        with open(state_path, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict):
                 default.update(data)
@@ -432,18 +437,22 @@ def apply_scheme(
         except OSError:
             pass
 
-    # Active title slices: tile 2/3/4/5 carry the horizontal Win98 gradient
-    _write_title_xpm(os.path.join(xfwm_dir, "title-1-active.xpm"), 8, c1, c1, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-2-active.xpm"), 24, c1, _lerp_hex(c1, c2, 0.35), face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-3-active.xpm"), 64, c1, c2, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-4-active.xpm"), 64, c1, c2, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-5-active.xpm"), 16, _lerp_hex(c1, c2, 0.75), c2, face, face)
+    # Full-width stretchable 256px horizontal gradient pixmaps (xfwm4 title-active-stretch / title-inactive-stretch)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-active-stretch.xpm"), 256, c1, c2, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-inactive-stretch.xpm"), 256, in1, in2, face, face)
 
-    _write_title_xpm(os.path.join(xfwm_dir, "title-1-inactive.xpm"), 8, in1, in1, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-2-inactive.xpm"), 24, in1, _lerp_hex(in1, in2, 0.35), face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-3-inactive.xpm"), 64, in1, in2, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-4-inactive.xpm"), 64, in1, in2, face, face)
-    _write_title_xpm(os.path.join(xfwm_dir, "title-5-inactive.xpm"), 16, _lerp_hex(in1, in2, 0.75), in2, face, face)
+    # Clean endpoint solid fallback tiles (title-1..5)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-1-active.xpm"), 5, c1, c1, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-2-active.xpm"), 5, c1, c1, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-3-active.xpm"), 5, _lerp_hex(c1, c2, 0.5), _lerp_hex(c1, c2, 0.5), face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-4-active.xpm"), 5, c2, c2, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-5-active.xpm"), 5, c2, c2, face, face)
+
+    _write_title_xpm(os.path.join(xfwm_dir, "title-1-inactive.xpm"), 5, in1, in1, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-2-inactive.xpm"), 5, in1, in1, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-3-inactive.xpm"), 5, _lerp_hex(in1, in2, 0.5), _lerp_hex(in1, in2, 0.5), face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-4-inactive.xpm"), 5, in2, in2, face, face)
+    _write_title_xpm(os.path.join(xfwm_dir, "title-5-inactive.xpm"), 5, in2, in2, face, face)
 
     themerc = (
         f"# KaguraLinux 1.3 Kagu98 Active Theme ({scheme['id']})\n"
