@@ -14,7 +14,7 @@
 ## Aesthetic & Software Constraints
 - **Visual Direction**: 1990s Windows + Y2K / Skeuomorphism / Web 1.0 aesthetic.
 - **Desktop Stack**: Xfce + Chicago95 base, Audacious (classic Winamp skin), Firefox ESR (classic/Y2K `userChrome.css` + Web 1.0 welcome page), and Calamares themed as a 90s Setup Wizard.
-- **App Naming Convention (`Kagu*` / `KagU*`)**: User-facing native tools use `Kagu*` branding (single `U` when blending with `U`-initial words): **KaguStore** (`kagura-store`), **KaguCenter** (`kagura-control`), **KagUpdater** (`kagura-updater`), **KaguWelcome** (`kagura-welcome`), **KaguAbout** (`kagura-about`), **KaguMines** & **KaguPaint** (`kagura-classic-apps`), **KaguSearch** (and planned `KaguWalls`, `KagUSB`, `KaguRadio`), while keeping Debian package names `kagura-*` and `/usr/bin/kagura-*` paths unchanged for APT upgrade compatibility.
+- **App Naming Convention (`Kagu*` / `KagU*`)**: User-facing native tools use `Kagu*` branding (single `U` when blending with `U`-initial words): **KaguStore** (`kagura-store`), **KaguCenter**, **KaguReg** & **KaguExit** (`kagura-control`), **KaguMon** (`kagura-monitor`), **KaguGuard** (`kagura-guard`, optional in KaguStore), **KaguLogon** (`kagura-greeter`), **KagUpdater** (`kagura-updater`), **KaguWelcome** (`kagura-welcome`), **KaguAbout** (`kagura-about`), **KaguMines** & **KaguPaint** (`kagura-classic-apps`), **KaguSearch** (and planned `KaguWalls`, `KagUSB`, `KaguRadio`), while keeping Debian package names `kagura-*` and `/usr/bin/kagura-*` paths unchanged for APT upgrade compatibility.
 - **Build Environment**: Reproducible containerized Debian `live-build` workflow (macOS host via OrbStack/Docker + UTM verification).
 
 ## Release & Versioning Policy (2-Layer Decoupled Model)

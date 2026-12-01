@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=KaguGuard (File Integrity Shield)
+Name[tr]=KaguGuard (Dosya Bütünlük Kalkanı)
+GenericName=Real-Time File Integrity & Permission Monitor
+GenericName[tr]=Gerçek Zamanlı Dosya Bütünlük, İzin ve Yedekleme Sistemi
+Comment=Zero-polling inotify VFS monitor with inode/octal permission alerts and SHA-256 backups
+Comment[tr]=inotify tabanlı gerçek zamanlı olay yakalama, chmod 777 izin alarmı ve SHA-256 yedekleme
+Exec=/usr/bin/kagura-guard
+Icon=security-high
+Terminal=false
+Categories=System;Security;Monitor;GTK;
+StartupNotify=true

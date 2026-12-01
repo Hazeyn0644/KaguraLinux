@@ -360,6 +360,24 @@
     "desc_en": "Terminal multiplexer for persistent split-pane sessions."
   },
   {
+    "id": "kagura-guard",
+    "package": "kagura-guard",
+    "source": "apt",
+    "category": "system",
+    "name": "KaguGuard (Dosya Bütünlük Kalkanı)",
+    "desc_tr": "Linux inotify + SHA-256 gerçek zamanlı dosya olay yakalama, chmod 777 izin alarmı ve fırtına korumalı yedekleme aracı.",
+    "desc_en": "Zero-polling Linux inotify + SHA-256 file integrity monitor, chmod 777 permission alert, and storm-safe backup shield."
+  },
+  {
+    "id": "kagura-monitor",
+    "package": "kagura-monitor",
+    "source": "apt",
+    "category": "system",
+    "name": "KaguMon (Performans İzleyici)",
+    "desc_tr": "Görev Yöneticisi Performans sekmesi dilinde CPU/GPU/RAM/Swap/Disk/Ağ izleyici, 5 renk eşiği ve canlı stres testi.",
+    "desc_en": "Classic Win98 Task Manager Performance monitor with 5-stage alert thresholds, thermal sensors, and live CPU stress test."
+  },
+  {
     "id": "gparted",
     "package": "gparted",
     "source": "apt",

@@ -204,7 +204,7 @@
             } else if (low === "whoami") {
                 reply = "kagura";
             } else if (low === "apt list") {
-                reply = "kagura-store/trixie 1.2.4 all (KaguStore: 61+ apps + Flathub + AppImage)\nkagura-updater/trixie 1.2.3 all (KagUpdater)\nkagura-control/trixie 1.2.2 all (KaguCenter)\nkagura-about/trixie 1.2.2 all (KaguAbout)\nkagura-welcome/trixie 1.2.2 all (KaguWelcome)\nkagura-classic-apps/trixie 1.2.2 all (KaguPaint + KaguMines)";
+                reply = "kagura-control/trixie 1.3.3 all (KaguCenter 2.0 + Win98 Gradients + KaguReg + KaguExit)\nkagura-monitor/trixie 1.3.0 all (KaguMon — Hardware Performance & Stress Monitor)\nkagura-greeter/trixie 1.3.0 all (KaguLogon — Win98 Login & PAM Lock)\nkagura-store/trixie 1.2.5 all (KaguStore: 63+ apps + Flathub + AppImage)\nkagura-guard/trixie 1.3.0 all (KaguGuard — Optional inotify + SHA-256 Shield)\nkagura-updater/trixie 1.2.3 all (KagUpdater)\nkagura-classic-apps/trixie 1.2.2 all (KaguPaint + KaguMines)";
             } else if (low === "ls") {
                 reply = "Desktop  Documents  Downloads  KaguSearch  Pictures";
             } else {

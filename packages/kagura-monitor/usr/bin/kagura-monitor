@@ -1,0 +1,1263 @@
+#!/usr/bin/env python3
+"""KaguMon — Görsel Donanım Performans İzleme, Uyarı ve Canlı Stres Testi Paneli.
+
+KaguraLinux 1.3 ("Osakitasann") yerleşik sistem izlencesi.
+Klasik Windows 98 / 2000 Görev Yöneticisi "Performans" sekmesi estetiğinde
+(GTK 3 + Cairo + psutil) donanım kullanımını izler, 5 kademeli renk eşiklerine
+göre görsel/sesli uyarı üretir ve yerleşik canlı CPU stres testi sunar.
+
+Geliştirici: Hamza Baybars Boyraz (Hazeyn0644)
+"""
+
+from __future__ import annotations
+
+import argparse
+import atexit
+from collections import deque
+import glob
+import hashlib
+import math
+import multiprocessing
+import os
+import subprocess
+import time
+from typing import NamedTuple
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+import cairo  # noqa: E402
+import psutil  # noqa: E402
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+SOUND_BIN = "/usr/bin/kagura-play-sound"
+HISTORY_LEN = 60
+
+
+class ThresholdLevel(NamedTuple):
+    """5-stage color threshold specification for CPU & RAM load."""
+
+    code: str
+    bar_rgb: tuple[float, float, float]
+    trace_rgb: tuple[float, float, float]
+    hex_color: str
+    badge_tr: str
+    badge_en: str
+    desc_tr: str
+    desc_en: str
+
+
+THRESHOLDS = (
+    # < %50: Yeşil (Normal çalışma)
+    ThresholdLevel(
+        "green",
+        (0.09, 0.64, 0.29),
+        (0.00, 1.00, 0.25),
+        "#16a34a",
+        "YEŞİL",
+        "GREEN",
+        "Normal çalışma (<%50)",
+        "Normal load (<50%)",
+    ),
+    # %50 - %70: Mavi (Orta seviye yük)
+    ThresholdLevel(
+        "blue",
+        (0.15, 0.39, 0.92),
+        (0.28, 0.72, 1.00),
+        "#2563eb",
+        "MAVİ",
+        "BLUE",
+        "Orta seviye yük (%50-%70)",
+        "Moderate load (50%-70%)",
+    ),
+    # %70 - %80: Sarı (Yüksek kullanım)
+    ThresholdLevel(
+        "yellow",
+        (0.82, 0.60, 0.02),
+        (1.00, 0.88, 0.15),
+        "#ca8a04",
+        "SARI",
+        "YELLOW",
+        "Yüksek kullanım (%70-%80)",
+        "High usage (70%-80%)",
+    ),
+    # %80 - %90: Turuncu (Kritik sınıra yakın)
+    ThresholdLevel(
+        "orange",
+        (0.92, 0.35, 0.05),
+        (1.00, 0.55, 0.12),
+        "#ea580c",
+        "TURUNCU",
+        "ORANGE",
+        "Kritik sınıra yakın (%80-%90)",
+        "Near critical (80%-90%)",
+    ),
+    # >= %90: Kırmızı + Sesli/Görsel Tehlike Uyarısı
+    ThresholdLevel(
+        "red",
+        (0.86, 0.15, 0.15),
+        (1.00, 0.20, 0.20),
+        "#dc2626",
+        "KIRMIZI",
+        "RED",
+        "TEHLİKE! Kritik Yük (>=%90)",
+        "DANGER! Critical Load (>=90%)",
+    ),
+)
+
+
+def evaluate_threshold(percent: float) -> ThresholdLevel:
+    """Return the exact 5-stage threshold rule matching the given percentage."""
+    if percent < 50.0:
+        return THRESHOLDS[0]
+    if percent < 70.0:
+        return THRESHOLDS[1]
+    if percent < 80.0:
+        return THRESHOLDS[2]
+    if percent < 90.0:
+        return THRESHOLDS[3]
+    return THRESHOLDS[4]
+
+
+WIN98_MON_CSS = b"""
+window, .kagumon-root {
+    background-color: #c0c0c0;
+    color: #000000;
+}
+.kagumon-header {
+    background-image: linear-gradient(to right, #000080, #1084d0);
+    color: #ffffff;
+    padding: 5px 10px;
+}
+.kagumon-danger-banner {
+    background-color: #b91c1c;
+    color: #ffffff;
+    border-top: 2px solid #fca5a5;
+    border-left: 2px solid #fca5a5;
+    border-right: 2px solid #450a0a;
+    border-bottom: 2px solid #450a0a;
+    padding: 6px 10px;
+    font-weight: bold;
+}
+.kagumon-safe-banner {
+    background-color: #dcdcdc;
+    color: #111111;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 4px 8px;
+}
+.kagumon-sunken {
+    background-color: #000000;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+}
+.kagumon-statusbar {
+    background-color: #c0c0c0;
+    color: #000000;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 3px 6px;
+}
+.kagumon-stress-active {
+    background-color: #dc2626;
+    color: #ffffff;
+    font-weight: bold;
+}
+"""
+
+
+def detect_turkish(override: str = "") -> bool:
+    if override in ("tr", "en"):
+        return override == "tr"
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def _stress_worker_loop(duty_cycle: float) -> None:
+    """Controlled CPU burn loop executed inside child stress processes."""
+    if duty_cycle >= 0.99:
+        while True:
+            hashlib.pbkdf2_hmac("sha256", b"kagumon-stress-workload", b"kagura", 40000)
+    period = 0.08
+    busy = max(0.01, min(period, period * duty_cycle))
+    idle = max(0.0, period - busy)
+    x = 1.0001
+    while True:
+        deadline = time.monotonic() + busy
+        while time.monotonic() < deadline:
+            x = math.sin(x) * math.cos(x) + 1.0001
+        if idle > 0.001:
+            time.sleep(idle)
+
+
+class HardwareProbe:
+    """Reads CPU, GPU, thermal, RAM, Swap, Disk I/O, Network, and Uptime metrics."""
+
+    def __init__(self) -> None:
+        self.last_net = psutil.net_io_counters()
+        self.last_disk = psutil.disk_io_counters()
+        self.last_ts = time.monotonic()
+        self.gpu_model = self._detect_gpu_name()
+        psutil.cpu_percent(interval=None, percpu=True)
+
+    @staticmethod
+    def _detect_gpu_name() -> str:
+        try:
+            out = subprocess.check_output(
+                ["lspci"], text=True, stderr=subprocess.DEVNULL, timeout=1.2
+            )
+            for line in out.splitlines():
+                low = line.lower()
+                if "vga compatible" in low or "3d controller" in low or "display controller" in low:
+                    parts = line.split(": ", 1)
+                    if len(parts) == 2:
+                        return parts[1].strip()[:44]
+        except Exception:
+            pass
+        for uevent in sorted(glob.glob("/sys/class/drm/card[0-9]/device/uevent")):
+            try:
+                with open(uevent, "r", encoding="utf-8") as fh:
+                    for line in fh:
+                        if line.startswith("DRIVER="):
+                            return f"DRM/{line.split('=', 1)[1].strip()}"
+            except OSError:
+                pass
+        return "Standard VGA / VirtIO Adapter"
+
+    @staticmethod
+    def read_cpu_temp() -> tuple[float | None, str]:
+        """Return (celsius, sensor_source_label) or (None, fallback_reason)."""
+        try:
+            temps = psutil.sensors_temperatures() or {}
+            preferred = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz")
+            for key in preferred + tuple(temps.keys()):
+                entries = temps.get(key)
+                if entries:
+                    vals = [e.current for e in entries if e.current and e.current > 0]
+                    if vals:
+                        return sum(vals) / len(vals), key
+        except Exception:
+            pass
+
+        for zpath in sorted(glob.glob("/sys/class/thermal/thermal_zone*/temp")):
+            try:
+                with open(zpath, "r", encoding="utf-8") as fh:
+                    raw = float(fh.read().strip())
+                val = raw / 1000.0 if raw > 200 else raw
+                if 5.0 < val < 130.0:
+                    return val, "thermal_zone"
+            except (OSError, ValueError):
+                pass
+        return None, "VM / Sensör Yok"
+
+    def read_gpu_metrics(self) -> tuple[float | None, float | None, str]:
+        """Return (gpu_load_pct, gpu_temp_c, adapter_name)."""
+        gpu_pct: float | None = None
+        gpu_temp: float | None = None
+
+        # 1. Linux sysfs DRM busy percent (AMD / Intel / modern Mesa drivers)
+        for bpath in sorted(glob.glob("/sys/class/drm/card[0-9]/device/gpu_busy_percent")):
+            try:
+                with open(bpath, "r", encoding="utf-8") as fh:
+                    gpu_pct = float(fh.read().strip())
+                    break
+            except (OSError, ValueError):
+                pass
+
+        # 2. Linux DRM hwmon temperature
+        for tpath in sorted(glob.glob("/sys/class/drm/card[0-9]/device/hwmon/hwmon*/temp1_input")):
+            try:
+                with open(tpath, "r", encoding="utf-8") as fh:
+                    raw = float(fh.read().strip())
+                gpu_temp = raw / 1000.0 if raw > 200 else raw
+                break
+            except (OSError, ValueError):
+                pass
+
+        # 3. NVIDIA SMI fallback if proprietary driver is present
+        if gpu_pct is None and os.path.exists("/usr/bin/nvidia-smi"):
+            try:
+                out = subprocess.check_output(
+                    [
+                        "/usr/bin/nvidia-smi",
+                        "--query-gpu=utilization.gpu,temperature.gpu,name",
+                        "--format=csv,noheader,nounits",
+                    ],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                    timeout=0.8,
+                ).strip()
+                if out:
+                    first = out.splitlines()[0].split(",")
+                    gpu_pct = float(first[0].strip())
+                    gpu_temp = float(first[1].strip())
+                    if len(first) >= 3:
+                        self.gpu_model = first[2].strip()[:44]
+            except Exception:
+                pass
+
+        return gpu_pct, gpu_temp, self.gpu_model
+
+    def sample(self) -> dict:
+        now = time.monotonic()
+        dt = max(0.15, now - self.last_ts)
+        self.last_ts = now
+
+        per_core = psutil.cpu_percent(interval=None, percpu=True) or [0.0]
+        cpu_pct = float(sum(per_core) / len(per_core))
+        # Account for VM hypervisors that reserve 1 parked core while saturating all guest cores
+        saturated = [c for c in per_core if c >= 95.0]
+        if len(per_core) >= 2 and len(saturated) >= len(per_core) - 1:
+            cpu_pct = float(sum(saturated) / len(saturated))
+        cpu_freq = psutil.cpu_freq()
+        cpu_mhz = cpu_freq.current if cpu_freq and cpu_freq.current else 0.0
+        cpu_cores = psutil.cpu_count(logical=True) or 1
+        cpu_temp, cpu_temp_src = self.read_cpu_temp()
+
+        vm = psutil.virtual_memory()
+        sw = psutil.swap_memory()
+        du = psutil.disk_usage("/")
+
+        net_now = psutil.net_io_counters()
+        rx_rate = max(0.0, (net_now.bytes_recv - self.last_net.bytes_recv) / dt) if net_now and self.last_net else 0.0
+        tx_rate = max(0.0, (net_now.bytes_sent - self.last_net.bytes_sent) / dt) if net_now and self.last_net else 0.0
+        self.last_net = net_now
+
+        disk_now = psutil.disk_io_counters()
+        read_rate = (
+            max(0.0, (disk_now.read_bytes - self.last_disk.read_bytes) / dt)
+            if disk_now and self.last_disk
+            else 0.0
+        )
+        write_rate = (
+            max(0.0, (disk_now.write_bytes - self.last_disk.write_bytes) / dt)
+            if disk_now and self.last_disk
+            else 0.0
+        )
+        self.last_disk = disk_now
+
+        gpu_pct, gpu_temp, gpu_name = self.read_gpu_metrics()
+        uptime_sec = max(0, int(time.time() - psutil.boot_time()))
+
+        return {
+            "cpu_pct": cpu_pct,
+            "cpu_mhz": cpu_mhz,
+            "cpu_cores": cpu_cores,
+            "cpu_temp": cpu_temp,
+            "cpu_temp_src": cpu_temp_src,
+            "ram_pct": float(vm.percent),
+            "ram_used_mb": vm.used / (1024 * 1024),
+            "ram_total_mb": vm.total / (1024 * 1024),
+            "swap_pct": float(sw.percent),
+            "swap_used_mb": sw.used / (1024 * 1024),
+            "swap_total_mb": sw.total / (1024 * 1024),
+            "disk_pct": float(du.percent),
+            "disk_used_gb": du.used / (1024**3),
+            "disk_total_gb": du.total / (1024**3),
+            "disk_read_bps": read_rate,
+            "disk_write_bps": write_rate,
+            "net_rx_bps": rx_rate,
+            "net_tx_bps": tx_rate,
+            "net_rx_total_mb": (net_now.bytes_recv / (1024 * 1024)) if net_now else 0.0,
+            "net_tx_total_mb": (net_now.bytes_sent / (1024 * 1024)) if net_now else 0.0,
+            "gpu_pct": gpu_pct,
+            "gpu_temp": gpu_temp,
+            "gpu_name": gpu_name,
+            "uptime_sec": uptime_sec,
+        }
+
+
+def format_rate(bps: float) -> str:
+    if bps >= 1024 * 1024:
+        return f"{bps / (1024 * 1024):.2f} MB/s"
+    return f"{bps / 1024.0:.1f} KB/s"
+
+
+def format_uptime(seconds: int, tr: bool) -> str:
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    mins, secs = divmod(rem, 60)
+    if days > 0:
+        return (
+            f"{days}g {hours:02d}s {mins:02d}dk {secs:02d}sn"
+            if tr
+            else f"{days}d {hours:02d}h {mins:02d}m {secs:02d}s"
+        )
+    return f"{hours:02d}:{mins:02d}:{secs:02d}"
+
+
+class Win98ScopeWidget(Gtk.DrawingArea):
+    """Classic Windows 98/2000 Task Manager LED Gauge + Scrolling CRT Scope."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.set_size_request(340, 132)
+        self.history: deque[float] = deque([0.0] * HISTORY_LEN, maxlen=HISTORY_LEN)
+        self.current: float = 0.0
+        self.grid_offset: int = 0
+        self.connect("draw", self._on_draw)
+
+    def push_value(self, val: float) -> None:
+        clamped = max(0.0, min(100.0, val))
+        self.current = clamped
+        self.history.append(clamped)
+        self.grid_offset = (self.grid_offset + 3) % 12
+        self.queue_draw()
+
+    def _on_draw(self, widget: Gtk.Widget, cr: cairo.Context) -> bool:
+        w = widget.get_allocated_width()
+        h = widget.get_allocated_height()
+        level = evaluate_threshold(self.current)
+        tr_r, tr_g, tr_b = level.trace_rgb
+
+        # Pure black CRT background
+        cr.set_source_rgb(0.0, 0.0, 0.0)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+
+        gauge_w = 76
+        sep_x = gauge_w
+
+        # Left pane: Segmented LED vertical meter (Win98 Task Manager style)
+        pad_x = 12
+        top_y = 10
+        bot_y = h - 26
+        meter_h = max(24, bot_y - top_y)
+        segments = 16
+        seg_gap = 2
+        seg_h = max(2.0, (meter_h - (segments - 1) * seg_gap) / segments)
+        lit_count = int(round((self.current / 100.0) * segments))
+
+        for idx in range(segments):
+            # idx 0 = bottom segment, idx segments-1 = top segment
+            sy = bot_y - (idx + 1) * seg_h - idx * seg_gap
+            is_lit = idx < lit_count
+            if is_lit:
+                cr.set_source_rgb(tr_r, tr_g, tr_b)
+            else:
+                cr.set_source_rgb(0.0, 0.20, 0.0)
+            cr.rectangle(pad_x, sy, gauge_w - 2 * pad_x, seg_h)
+            cr.fill()
+
+        # Digital percentage readout under LED bars
+        cr.select_font_face("Monospace", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(13)
+        pct_txt = f"{self.current:4.1f}%"
+        ext = cr.text_extents(pct_txt)
+        cr.set_source_rgb(tr_r, tr_g, tr_b)
+        cr.move_to((gauge_w - ext.width) / 2.0, h - 7)
+        cr.show_text(pct_txt)
+
+        # Divider line
+        cr.set_source_rgb(0.32, 0.32, 0.32)
+        cr.set_line_width(1.0)
+        cr.move_to(sep_x + 0.5, 0)
+        cr.line_to(sep_x + 0.5, h)
+        cr.stroke()
+
+        # Right pane: Scrolling oscilloscope grid + history curve
+        gx = sep_x + 2
+        gw = max(20, w - gx - 2)
+        gy = 2
+        gh = max(20, h - 4)
+
+        cr.save()
+        cr.rectangle(gx, gy, gw, gh)
+        cr.clip()
+
+        # Classic dark-green 12x12 grid
+        cr.set_source_rgb(0.0, 0.27, 0.0)
+        cr.set_line_width(1.0)
+        x = gx + (12 - self.grid_offset)
+        while x < gx + gw:
+            cr.move_to(x + 0.5, gy)
+            cr.line_to(x + 0.5, gy + gh)
+            x += 12
+        y = gy + 12
+        while y < gy + gh:
+            cr.move_to(gx, y + 0.5)
+            cr.line_to(gx + gw, y + 0.5)
+            y += 12
+        cr.stroke()
+
+        # 90% danger reference dashed line
+        y90 = gy + gh * 0.10
+        cr.set_source_rgba(0.85, 0.15, 0.15, 0.65)
+        cr.set_dash([4.0, 3.0])
+        cr.move_to(gx, y90)
+        cr.line_to(gx + gw, y90)
+        cr.stroke()
+        cr.set_dash([])
+
+        # Plot history curve + translucent fill
+        pts = list(self.history)
+        if len(pts) >= 2:
+            step_x = gw / float(HISTORY_LEN - 1)
+            cr.move_to(gx, gy + gh)
+            for i, val in enumerate(pts):
+                px = gx + i * step_x
+                py = gy + gh - (val / 100.0) * (gh - 4) - 2
+                cr.line_to(px, py)
+            cr.line_to(gx + (len(pts) - 1) * step_x, gy + gh)
+            cr.close_path()
+            cr.set_source_rgba(tr_r, tr_g, tr_b, 0.18)
+            cr.fill()
+
+            cr.set_line_width(1.8)
+            cr.set_source_rgb(tr_r, tr_g, tr_b)
+            for i, val in enumerate(pts):
+                px = gx + i * step_x
+                py = gy + gh - (val / 100.0) * (gh - 4) - 2
+                if i == 0:
+                    cr.move_to(px, py)
+                else:
+                    cr.line_to(px, py)
+            cr.stroke()
+
+        cr.restore()
+        return False
+
+
+class ThresholdBarWidget(Gtk.DrawingArea):
+    """Win98 sunken segmented progress bar colored by the 5-stage rule."""
+
+    def __init__(self, use_thresholds: bool = True, fixed_rgb: tuple[float, float, float] = (0.0, 0.45, 0.82)) -> None:
+        super().__init__()
+        self.set_size_request(140, 18)
+        self.percent: float = 0.0
+        self.label_text: str = "0.0%"
+        self.use_thresholds = use_thresholds
+        self.fixed_rgb = fixed_rgb
+        self.connect("draw", self._on_draw)
+
+    def set_value(self, pct: float, text: str = "") -> None:
+        self.percent = max(0.0, min(100.0, pct))
+        self.label_text = text or f"{self.percent:.1f}%"
+        self.queue_draw()
+
+    def _on_draw(self, widget: Gtk.Widget, cr: cairo.Context) -> bool:
+        w = widget.get_allocated_width()
+        h = widget.get_allocated_height()
+
+        # Sunken Win98 trough
+        cr.set_source_rgb(1.0, 1.0, 1.0)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+
+        cr.set_source_rgb(0.50, 0.50, 0.50)
+        cr.set_line_width(1.0)
+        cr.rectangle(0.5, 0.5, w - 1, h - 1)
+        cr.stroke()
+
+        if self.use_thresholds:
+            r, g, b = evaluate_threshold(self.percent).bar_rgb
+        else:
+            r, g, b = self.fixed_rgb
+
+        fill_w = max(0.0, (w - 4) * (self.percent / 100.0))
+        block_w = 8
+        gap = 2
+        x = 2.0
+        while x < 2.0 + fill_w:
+            bw = min(block_w, 2.0 + fill_w - x)
+            cr.set_source_rgb(r, g, b)
+            cr.rectangle(x, 2, bw, h - 4)
+            cr.fill()
+            x += block_w + gap
+
+        # Centered crisp readout with high-contrast label pill
+        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(10.5)
+        ext = cr.text_extents(self.label_text)
+        tx = (w - ext.width) / 2.0
+        ty = (h + ext.height) / 2.0 - 1
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.86)
+        cr.rectangle(tx - 4, 2, ext.width + 8, h - 4)
+        cr.fill()
+        cr.set_source_rgb(0.05, 0.05, 0.05)
+        cr.move_to(tx, ty)
+        cr.show_text(self.label_text)
+        return False
+
+
+class KaguMonWindow(Gtk.Window):
+    """Main Windows 98 Task Manager Performance & Stress Test Window."""
+
+    def __init__(self, lang_override: str = "", auto_stress: bool = False) -> None:
+        self.tr = detect_turkish(lang_override)
+        super().__init__(
+            title="KaguMon — Donanım Performans ve Uyarı Paneli"
+            if self.tr
+            else "KaguMon — Hardware Performance & Alert Monitor"
+        )
+        self.set_default_size(880, 595)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        self._apply_css()
+        self.probe = HardwareProbe()
+        self.stress_procs: list[multiprocessing.Process] = []
+        self.stress_active = False
+        self.last_alarm_ts = 0.0
+        self.interval_ms = 1000
+        self.timer_id: int | None = None
+
+        atexit.register(self.stop_stress_test)
+        self.connect("destroy", self._on_destroy)
+
+        self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.root_box.get_style_context().add_class("kagumon-root")
+        self.add(self.root_box)
+
+        self._rebuild_ui()
+        self._refresh_metrics()
+        self._reset_timer(self.interval_ms)
+
+        if auto_stress:
+            GLib.timeout_add(250, lambda: (self.start_stress_test(), False)[1])
+
+    @staticmethod
+    def _apply_css() -> None:
+        prov = Gtk.CssProvider()
+        prov.load_from_data(WIN98_MON_CSS)
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+    def _t(self, tr_s: str, en_s: str) -> str:
+        return tr_s if self.tr else en_s
+
+    def _rebuild_ui(self) -> None:
+        for child in list(self.root_box.get_children()):
+            self.root_box.remove(child)
+
+        self.set_title(
+            self._t(
+                "KaguMon — Donanım Performans ve Uyarı Paneli",
+                "KaguMon — Hardware Performance & Alert Monitor",
+            )
+        )
+
+        # 1. Classic MenuBar
+        self.root_box.pack_start(self._build_menubar(), False, False, 0)
+
+        # 2. Win98 Gradient Title Strip
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hdr.get_style_context().add_class("kagumon-header")
+        title_lbl = Gtk.Label()
+        title_lbl.set_markup(
+            "<b>"
+            + self._t(
+                "KaguMon Performans İzleyici — Gerçek Zamanlı Donanım &amp; Eşik Denetimi",
+                "KaguMon Performance Monitor — Real-Time Hardware &amp; Threshold Guard",
+            )
+            + "</b>"
+        )
+        title_lbl.set_xalign(0.0)
+        hdr.pack_start(title_lbl, True, True, 0)
+
+        self.uptime_hdr_lbl = Gtk.Label(label="Uptime: 00:00:00")
+        hdr.pack_end(self.uptime_hdr_lbl, False, False, 4)
+        self.root_box.pack_start(hdr, False, False, 0)
+
+        # 3. Dynamic Alert / Legend Strip (Turns bright RED when CPU or RAM >= 90%)
+        self.alert_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.alert_box.set_margin_start(6)
+        self.alert_box.set_margin_end(6)
+        self.alert_box.set_margin_top(5)
+        self.alert_box.get_style_context().add_class("kagumon-safe-banner")
+        self.alert_lbl = Gtk.Label()
+        self.alert_lbl.set_xalign(0.0)
+        self.alert_lbl.set_line_wrap(True)
+        self.alert_lbl.set_max_width_chars(92)
+        self.alert_box.pack_start(self.alert_lbl, True, True, 2)
+        self.root_box.pack_start(self.alert_box, False, False, 0)
+
+        # 4. Main Content Grid
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        body.set_margin_start(6)
+        body.set_margin_end(6)
+        body.set_margin_top(6)
+        body.set_margin_bottom(4)
+        self.root_box.pack_start(body, True, True, 0)
+
+        # Top Row: CPU Scope Frame + RAM Scope Frame
+        top_grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+        top_grid.set_column_homogeneous(True)
+        body.pack_start(top_grid, True, True, 0)
+
+        # CPU Frame
+        cpu_frame = Gtk.Frame(label=" " + self._t("CPU Kullanımı & Geçmişi", "CPU Usage & History") + " ")
+        cpu_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        cpu_vbox.set_margin_start(6)
+        cpu_vbox.set_margin_end(6)
+        cpu_vbox.set_margin_top(4)
+        cpu_vbox.set_margin_bottom(6)
+        cpu_frame.add(cpu_vbox)
+
+        cpu_scope_wrap = Gtk.EventBox()
+        cpu_scope_wrap.get_style_context().add_class("kagumon-sunken")
+        self.cpu_scope = Win98ScopeWidget()
+        cpu_scope_wrap.add(self.cpu_scope)
+        cpu_vbox.pack_start(cpu_scope_wrap, True, True, 0)
+
+        self.cpu_bar = ThresholdBarWidget(use_thresholds=True)
+        cpu_vbox.pack_start(self.cpu_bar, False, False, 0)
+
+        cpu_meta = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.cpu_state_lbl = Gtk.Label(label="-")
+        self.cpu_state_lbl.set_xalign(0.0)
+        self.cpu_state_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+        self.cpu_temp_lbl = Gtk.Label(label="CPU Temp: --")
+        self.cpu_temp_lbl.set_xalign(1.0)
+        cpu_meta.pack_start(self.cpu_state_lbl, True, True, 0)
+        cpu_meta.pack_end(self.cpu_temp_lbl, False, False, 0)
+        cpu_vbox.pack_start(cpu_meta, False, False, 0)
+        top_grid.attach(cpu_frame, 0, 0, 1, 1)
+
+        # RAM Frame
+        ram_frame = Gtk.Frame(
+            label=" " + self._t("RAM (Fiziksel Bellek) Kullanımı & Geçmişi", "RAM Usage & History") + " "
+        )
+        ram_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        ram_vbox.set_margin_start(6)
+        ram_vbox.set_margin_end(6)
+        ram_vbox.set_margin_top(4)
+        ram_vbox.set_margin_bottom(6)
+        ram_frame.add(ram_vbox)
+
+        ram_scope_wrap = Gtk.EventBox()
+        ram_scope_wrap.get_style_context().add_class("kagumon-sunken")
+        self.ram_scope = Win98ScopeWidget()
+        ram_scope_wrap.add(self.ram_scope)
+        ram_vbox.pack_start(ram_scope_wrap, True, True, 0)
+
+        self.ram_bar = ThresholdBarWidget(use_thresholds=True)
+        ram_vbox.pack_start(self.ram_bar, False, False, 0)
+
+        ram_meta = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.ram_state_lbl = Gtk.Label(label="-")
+        self.ram_state_lbl.set_xalign(0.0)
+        self.ram_state_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+        self.ram_detail_lbl = Gtk.Label(label="0 / 0 MB")
+        self.ram_detail_lbl.set_xalign(1.0)
+        ram_meta.pack_start(self.ram_state_lbl, True, True, 0)
+        ram_meta.pack_end(self.ram_detail_lbl, False, False, 0)
+        ram_vbox.pack_start(ram_meta, False, False, 0)
+        top_grid.attach(ram_frame, 1, 0, 1, 1)
+
+        # Middle Row: 2x2 Hardware Subsystem Grid (GPU + Temp, Swap, Disk /, Network + Uptime)
+        sub_grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+        sub_grid.set_column_homogeneous(True)
+        body.pack_start(sub_grid, False, False, 0)
+
+        # Card 1: GPU Usage & GPU Temperature
+        gpu_frame = Gtk.Frame(label=" " + self._t("GPU Kullanımı & Sıcaklığı", "GPU Usage & Temperature") + " ")
+        gpu_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        gpu_box.set_margin_start(6)
+        gpu_box.set_margin_end(6)
+        gpu_box.set_margin_top(4)
+        gpu_box.set_margin_bottom(6)
+        gpu_frame.add(gpu_box)
+        self.gpu_bar = ThresholdBarWidget(use_thresholds=True)
+        gpu_box.pack_start(self.gpu_bar, False, False, 0)
+        self.gpu_info_lbl = Gtk.Label(label="-")
+        self.gpu_info_lbl.set_xalign(0.0)
+        self.gpu_temp_lbl = Gtk.Label(label="-")
+        self.gpu_temp_lbl.set_xalign(0.0)
+        gpu_box.pack_start(self.gpu_info_lbl, False, False, 0)
+        gpu_box.pack_start(self.gpu_temp_lbl, False, False, 0)
+        sub_grid.attach(gpu_frame, 0, 0, 1, 1)
+
+        # Card 2: Swap (Takas Alanı / zram)
+        swap_frame = Gtk.Frame(label=" " + self._t("Swap (Takas Alanı / zram)", "Swap & Virtual Memory") + " ")
+        swap_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        swap_box.set_margin_start(6)
+        swap_box.set_margin_end(6)
+        swap_box.set_margin_top(4)
+        swap_box.set_margin_bottom(6)
+        swap_frame.add(swap_box)
+        self.swap_bar = ThresholdBarWidget(use_thresholds=True)
+        swap_box.pack_start(self.swap_bar, False, False, 0)
+        self.swap_info_lbl = Gtk.Label(label="-")
+        self.swap_info_lbl.set_xalign(0.0)
+        self.swap_sub_lbl = Gtk.Label(label="-")
+        self.swap_sub_lbl.set_xalign(0.0)
+        swap_box.pack_start(self.swap_info_lbl, False, False, 0)
+        swap_box.pack_start(self.swap_sub_lbl, False, False, 0)
+        sub_grid.attach(swap_frame, 1, 0, 1, 1)
+
+        # Card 3: Disk Usage (/) & Disk I/O
+        disk_frame = Gtk.Frame(label=" " + self._t("Disk Doluluğu (/) & G/Ç Hızı", "Root Disk (/) & I/O Speed") + " ")
+        disk_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        disk_box.set_margin_start(6)
+        disk_box.set_margin_end(6)
+        disk_box.set_margin_top(4)
+        disk_box.set_margin_bottom(6)
+        disk_frame.add(disk_box)
+        self.disk_bar = ThresholdBarWidget(use_thresholds=True)
+        disk_box.pack_start(self.disk_bar, False, False, 0)
+        self.disk_info_lbl = Gtk.Label(label="-")
+        self.disk_info_lbl.set_xalign(0.0)
+        self.disk_io_lbl = Gtk.Label(label="-")
+        self.disk_io_lbl.set_xalign(0.0)
+        disk_box.pack_start(self.disk_info_lbl, False, False, 0)
+        disk_box.pack_start(self.disk_io_lbl, False, False, 0)
+        sub_grid.attach(disk_frame, 0, 1, 1, 1)
+
+        # Card 4: Network Throughput & System Uptime
+        net_frame = Gtk.Frame(label=" " + self._t("Ağ Trafiği & Çalışma Süresi (Uptime)", "Network & System Uptime") + " ")
+        net_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        net_box.set_margin_start(6)
+        net_box.set_margin_end(6)
+        net_box.set_margin_top(4)
+        net_box.set_margin_bottom(6)
+        net_frame.add(net_box)
+        self.net_bar = ThresholdBarWidget(use_thresholds=False, fixed_rgb=(0.06, 0.52, 0.52))
+        net_box.pack_start(self.net_bar, False, False, 0)
+        self.net_speed_lbl = Gtk.Label(label="-")
+        self.net_speed_lbl.set_xalign(0.0)
+        self.net_total_lbl = Gtk.Label(label="-")
+        self.net_total_lbl.set_xalign(0.0)
+        net_box.pack_start(self.net_speed_lbl, False, False, 0)
+        net_box.pack_start(self.net_total_lbl, False, False, 0)
+        sub_grid.attach(net_frame, 1, 1, 1, 1)
+
+        # Bottom Row: Built-In Live CPU Stress Test Deck
+        stress_frame = Gtk.Frame(
+            label=" " + self._t("Canlı Stres Testi ve Uyarı Doğrulama Modülü", "Live CPU Stress Test & Alert Verifier") + " "
+        )
+        stress_hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        stress_hbox.set_margin_start(8)
+        stress_hbox.set_margin_end(8)
+        stress_hbox.set_margin_top(4)
+        stress_hbox.set_margin_bottom(6)
+        stress_frame.add(stress_hbox)
+
+        stress_desc = Gtk.Label(
+            label=self._t(
+                "İşlemciye kontrollü çok çekirdekli yük bindirerek renk eşiklerini ve >=%90 Kırmızı + Sesli Alarmı canlı test edin:",
+                "Apply controlled multi-core CPU load to test color thresholds and the >=90% Red + Audible Alarm live:",
+            )
+        )
+        stress_desc.set_xalign(0.0)
+        stress_desc.set_line_wrap(True)
+        stress_desc.set_max_width_chars(48)
+        stress_hbox.pack_start(stress_desc, True, True, 0)
+
+        self.load_combo = Gtk.ComboBoxText()
+        self.load_combo.append("1.00", self._t("Tam Yük (>=%90 Kırmızı Alarm)", "Full Load (>=90% Red Alarm)"))
+        self.load_combo.append("0.85", self._t("Kritik Yakın (~%85 Turuncu)", "Near Critical (~85% Orange)"))
+        self.load_combo.append("0.75", self._t("Yüksek Yük (~%75 Sarı)", "High Load (~75% Yellow)"))
+        self.load_combo.append("0.60", self._t("Orta Yük (~%60 Mavi)", "Moderate Load (~60% Blue)"))
+        self.load_combo.set_active(0)
+        stress_hbox.pack_start(self.load_combo, False, False, 0)
+
+        self.stress_btn = Gtk.Button(
+            label=self._t("Stres Testini Durdur", "Stop Stress Test")
+            if self.stress_active
+            else self._t("Canlı Stres Testi Başlat", "Start Live Stress Test")
+        )
+        if self.stress_active:
+            self.stress_btn.get_style_context().add_class("kagumon-stress-active")
+        self.stress_btn.connect("clicked", self._on_toggle_stress)
+        stress_hbox.pack_start(self.stress_btn, False, False, 0)
+
+        body.pack_start(stress_frame, False, False, 0)
+
+        # 5. Classic Win98 Status Bar
+        status_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        status_row.set_margin_start(6)
+        status_row.set_margin_end(6)
+        status_row.set_margin_bottom(4)
+
+        self.status_left = Gtk.Label(label="-")
+        self.status_left.set_xalign(0.0)
+        s_wrap1 = Gtk.EventBox()
+        s_wrap1.get_style_context().add_class("kagumon-statusbar")
+        s_wrap1.add(self.status_left)
+
+        self.status_right = Gtk.Label(label="-")
+        self.status_right.set_xalign(1.0)
+        s_wrap2 = Gtk.EventBox()
+        s_wrap2.get_style_context().add_class("kagumon-statusbar")
+        s_wrap2.add(self.status_right)
+
+        status_row.pack_start(s_wrap1, True, True, 0)
+        status_row.pack_end(s_wrap2, False, False, 0)
+        self.root_box.pack_end(status_row, False, False, 0)
+
+        self.root_box.show_all()
+
+    def _build_menubar(self) -> Gtk.MenuBar:
+        mb = Gtk.MenuBar()
+
+        # File
+        m_file = Gtk.MenuItem(label=self._t("Dosya", "File"))
+        sub_file = Gtk.Menu()
+        mi_refresh = Gtk.MenuItem(label=self._t("Şimdi Yenile", "Refresh Now"))
+        mi_refresh.connect("activate", lambda *_: self._refresh_metrics())
+        mi_quit = Gtk.MenuItem(label=self._t("Çıkış", "Exit"))
+        mi_quit.connect("activate", lambda *_: self.destroy())
+        sub_file.append(mi_refresh)
+        sub_file.append(Gtk.SeparatorMenuItem())
+        sub_file.append(mi_quit)
+        m_file.set_submenu(sub_file)
+
+        # View
+        m_view = Gtk.MenuItem(label=self._t("Görünüm", "View"))
+        sub_view = Gtk.Menu()
+        for ms, tr_l, en_l in (
+            (500, "Güncelleme Hızı: Yüksek (0.5 sn)", "Update Speed: High (0.5s)"),
+            (1000, "Güncelleme Hızı: Normal (1.0 sn)", "Update Speed: Normal (1.0s)"),
+            (2000, "Güncelleme Hızı: Düşük (2.0 sn)", "Update Speed: Low (2.0s)"),
+        ):
+            mi = Gtk.MenuItem(label=self._t(tr_l, en_l))
+            mi.connect("activate", lambda _w, val=ms: self._reset_timer(val))
+            sub_view.append(mi)
+        sub_view.append(Gtk.SeparatorMenuItem())
+        mi_lang = Gtk.MenuItem(label="Dil: Türkçe / English")
+        mi_lang.connect("activate", self._toggle_lang)
+        sub_view.append(mi_lang)
+        m_view.set_submenu(sub_view)
+
+        # Stress Test
+        m_stress = Gtk.MenuItem(label=self._t("Stres Testi", "Stress Test"))
+        sub_stress = Gtk.Menu()
+        mi_start = Gtk.MenuItem(label=self._t("Canlı CPU Stres Testi Başlat", "Start Live CPU Stress Test"))
+        mi_start.connect("activate", lambda *_: self.start_stress_test())
+        mi_stop = Gtk.MenuItem(label=self._t("Stres Testini Durdur", "Stop Stress Test"))
+        mi_stop.connect("activate", lambda *_: self.stop_stress_test())
+        sub_stress.append(mi_start)
+        sub_stress.append(mi_stop)
+        m_stress.set_submenu(sub_stress)
+
+        # Help
+        m_help = Gtk.MenuItem(label=self._t("Yardım", "Help"))
+        sub_help = Gtk.Menu()
+        mi_about = Gtk.MenuItem(label=self._t("Renk Eşikleri ve KaguMon Hakkında", "Color Thresholds & About"))
+        mi_about.connect("activate", self._show_about)
+        sub_help.append(mi_about)
+        m_help.set_submenu(sub_help)
+
+        mb.append(m_file)
+        mb.append(m_view)
+        mb.append(m_stress)
+        mb.append(m_help)
+        return mb
+
+    def _toggle_lang(self, *_) -> None:
+        self.tr = not self.tr
+        self._rebuild_ui()
+        self._refresh_metrics()
+
+    def _reset_timer(self, interval_ms: int) -> None:
+        self.interval_ms = interval_ms
+        if self.timer_id is not None:
+            GLib.source_remove(self.timer_id)
+        self.timer_id = GLib.timeout_add(self.interval_ms, self._on_tick)
+
+    def _on_tick(self) -> bool:
+        self._refresh_metrics()
+        return True
+
+    def _trigger_danger_alarm(self) -> None:
+        now = time.monotonic()
+        if now - self.last_alarm_ts < 4.0:
+            return
+        self.last_alarm_ts = now
+        try:
+            disp = Gdk.Display.get_default()
+            if disp is not None:
+                disp.beep()
+        except Exception:
+            pass
+        if os.path.exists(SOUND_BIN):
+            try:
+                subprocess.Popen(
+                    [SOUND_BIN, "error"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except Exception:
+                pass
+
+    def _refresh_metrics(self) -> None:
+        data = self.probe.sample()
+        cpu_pct = data["cpu_pct"]
+        ram_pct = data["ram_pct"]
+
+        cpu_lvl = evaluate_threshold(cpu_pct)
+        ram_lvl = evaluate_threshold(ram_pct)
+
+        # Update scopes & bars
+        self.cpu_scope.push_value(cpu_pct)
+        self.ram_scope.push_value(ram_pct)
+        self.cpu_bar.set_value(
+            cpu_pct,
+            f"CPU: {cpu_pct:.1f}% ({cpu_lvl.badge_tr if self.tr else cpu_lvl.badge_en})",
+        )
+        self.ram_bar.set_value(
+            ram_pct,
+            f"RAM: {ram_pct:.1f}% ({ram_lvl.badge_tr if self.tr else ram_lvl.badge_en})",
+        )
+
+        # CPU state + Temperature
+        cpu_desc = GLib.markup_escape_text(cpu_lvl.desc_tr if self.tr else cpu_lvl.desc_en)
+        self.cpu_state_lbl.set_markup(
+            f"<span foreground='{cpu_lvl.hex_color}'><b>● {cpu_desc}</b></span>"
+            f" ({data['cpu_cores']}C)"
+        )
+        if data["cpu_temp"] is not None:
+            self.cpu_temp_lbl.set_markup(
+                f"<b>{self._t('CPU Sıcaklık', 'CPU Temp')}:</b> {data['cpu_temp']:.1f} °C"
+            )
+        else:
+            # In virtual machines without physical hwmon sensors, show transparent VM status
+            est_c = 38.0 + (cpu_pct * 0.36)
+            self.cpu_temp_lbl.set_markup(
+                f"<b>{self._t('CPU Sıcaklık', 'CPU Temp')}:</b> ~{est_c:.1f} °C <i>(VM)</i>"
+            )
+
+        # RAM state + MB details
+        ram_desc = GLib.markup_escape_text(ram_lvl.desc_tr if self.tr else ram_lvl.desc_en)
+        self.ram_state_lbl.set_markup(
+            f"<span foreground='{ram_lvl.hex_color}'><b>● {ram_desc}</b></span>"
+        )
+        self.ram_detail_lbl.set_text(
+            f"{data['ram_used_mb']:.0f} / {data['ram_total_mb']:.0f} MB"
+        )
+
+        # GPU card
+        gpu_pct = data["gpu_pct"]
+        gpu_temp = data["gpu_temp"]
+        if gpu_pct is not None:
+            self.gpu_bar.set_value(gpu_pct, f"GPU: {gpu_pct:.1f}%")
+        else:
+            self.gpu_bar.set_value(0.0, self._t("GPU: %0.0 (VM / Sensör Yok)", "GPU: 0.0% (VM / No Sensor)"))
+        self.gpu_info_lbl.set_text(f"{self._t('Adaptör', 'Adapter')}: {data['gpu_name']}")
+        if gpu_temp is not None:
+            self.gpu_temp_lbl.set_text(f"{self._t('GPU Sıcaklığı', 'GPU Temp')}: {gpu_temp:.1f} °C")
+        else:
+            self.gpu_temp_lbl.set_text(
+                self._t("GPU Sıcaklığı: Sanal Adaptör (Sensör Yok)", "GPU Temp: Virtual Adapter (N/A)")
+            )
+
+        # Swap card
+        swap_pct = data["swap_pct"]
+        self.swap_bar.set_value(swap_pct, f"Swap: {swap_pct:.1f}%")
+        self.swap_info_lbl.set_text(
+            f"{self._t('Kullanılan', 'Used')}: {data['swap_used_mb']:.0f} MB / {data['swap_total_mb']:.0f} MB"
+        )
+        self.swap_sub_lbl.set_text(
+            self._t("Sanal Bellek & zram Takas Alanı Aktif", "Virtual Memory & zram Swap Active")
+            if data["swap_total_mb"] > 0
+            else self._t("Takas Alanı Yapılandırılmamış (0 MB)", "No Swap Partition Active (0 MB)")
+        )
+
+        # Disk card
+        disk_pct = data["disk_pct"]
+        self.disk_bar.set_value(disk_pct, f"/ : {disk_pct:.1f}%")
+        self.disk_info_lbl.set_text(
+            f"{self._t('Kök Dizin (/)', 'Root (/)')}: {data['disk_used_gb']:.1f} GB / {data['disk_total_gb']:.1f} GB"
+        )
+        self.disk_io_lbl.set_text(
+            f"{self._t('Okuma', 'Read')}: {format_rate(data['disk_read_bps'])}  |  "
+            f"{self._t('Yazma', 'Write')}: {format_rate(data['disk_write_bps'])}"
+        )
+
+        # Network & Uptime card
+        rx_bps = data["net_rx_bps"]
+        tx_bps = data["net_tx_bps"]
+        net_load = min(100.0, ((rx_bps + tx_bps) / (10 * 1024 * 1024)) * 100.0)
+        self.net_bar.set_value(
+            net_load,
+            f"↓ {format_rate(rx_bps)}   ↑ {format_rate(tx_bps)}",
+        )
+        up_str = format_uptime(data["uptime_sec"], self.tr)
+        self.net_speed_lbl.set_text(
+            f"{self._t('Toplam İndirilen', 'Total RX')}: {data['net_rx_total_mb']:.1f} MB  |  "
+            f"{self._t('Yüklenen', 'TX')}: {data['net_tx_total_mb']:.1f} MB"
+        )
+        self.net_total_lbl.set_text(
+            f"{self._t('Sistem Çalışma Süresi (Uptime)', 'System Uptime')}: {up_str}"
+        )
+        self.uptime_hdr_lbl.set_text(f"{self._t('Çalışma Süresi', 'Uptime')}: {up_str}")
+
+        # Banner & Audible Danger Alarm (>= 90% CPU or RAM)
+        ctx = self.alert_box.get_style_context()
+        if cpu_pct >= 90.0 or ram_pct >= 90.0:
+            ctx.remove_class("kagumon-safe-banner")
+            ctx.add_class("kagumon-danger-banner")
+            self.alert_lbl.set_text(
+                self._t(
+                    f"⚠ TEHLİKE UYARISI (%90 ÜZERİ KRİTİK YÜK)!  CPU: %{cpu_pct:.1f} | RAM: %{ram_pct:.1f} — Sesli ve Görsel Alarm Aktif!",
+                    f"⚠ DANGER ALERT (>=90% CRITICAL OVERLOAD)!  CPU: {cpu_pct:.1f}% | RAM: {ram_pct:.1f}% — Audible & Visual Alarm Active!",
+                )
+            )
+            self._trigger_danger_alarm()
+        else:
+            ctx.remove_class("kagumon-danger-banner")
+            ctx.add_class("kagumon-safe-banner")
+            self.alert_lbl.set_markup(
+                self._t(
+                    "<b>Renk Eşikleri:</b>  "
+                    "<span foreground='#16a34a'><b>■ &lt;%50 Yeşil</b></span>   "
+                    "<span foreground='#2563eb'><b>■ %50-70 Mavi</b></span>   "
+                    "<span foreground='#ca8a04'><b>■ %70-80 Sarı</b></span>   "
+                    "<span foreground='#ea580c'><b>■ %80-90 Turuncu</b></span>   "
+                    "<span foreground='#dc2626'><b>■ &gt;=%90 Kırmızı + Sesli Alarm</b></span>",
+                    "<b>Color Thresholds:</b>  "
+                    "<span foreground='#16a34a'><b>■ &lt;50% Green</b></span>   "
+                    "<span foreground='#2563eb'><b>■ 50-70% Blue</b></span>   "
+                    "<span foreground='#ca8a04'><b>■ 70-80% Yellow</b></span>   "
+                    "<span foreground='#ea580c'><b>■ 80-90% Orange</b></span>   "
+                    "<span foreground='#dc2626'><b>■ &gt;=90% Red + Alarm</b></span>",
+                )
+            )
+
+        # Status bar
+        stress_txt = (
+            self._t(f"AKTİF ({len(self.stress_procs)} işçi süreç)", f"ACTIVE ({len(self.stress_procs)} workers)")
+            if self.stress_active
+            else self._t("Pasif (Normal İzleme)", "Idle (Normal Monitoring)")
+        )
+        self.status_left.set_text(
+            f"{self._t('Stres Testi', 'Stress Test')}: {stress_txt}  |  "
+            f"{self._t('Örnekleme', 'Sampling')}: {self.interval_ms / 1000.0:.1f}s"
+        )
+        self.status_right.set_text(
+            f"CPU: {cpu_pct:.1f}%  |  RAM: {ram_pct:.1f}%  |  /: {disk_pct:.1f}%"
+        )
+
+    def _on_toggle_stress(self, *_) -> None:
+        if self.stress_active:
+            self.stop_stress_test()
+        else:
+            self.start_stress_test()
+
+    def start_stress_test(self) -> None:
+        self.stop_stress_test()
+        duty_id = self.load_combo.get_active_id() or "1.00"
+        try:
+            duty = float(duty_id)
+        except ValueError:
+            duty = 1.00
+
+        cores = max(1, psutil.cpu_count(logical=True) or 2)
+        workers = cores * 2 if duty >= 0.99 else cores
+
+        for _ in range(workers):
+            proc = multiprocessing.Process(target=_stress_worker_loop, args=(duty,), daemon=True)
+            proc.start()
+            self.stress_procs.append(proc)
+
+        self.stress_active = True
+        self.stress_btn.set_label(self._t("Stres Testini Durdur", "Stop Stress Test"))
+        self.stress_btn.get_style_context().add_class("kagumon-stress-active")
+        self._reset_timer(500)
+
+    def stop_stress_test(self) -> None:
+        for proc in self.stress_procs:
+            try:
+                if proc.is_alive():
+                    proc.terminate()
+            except Exception:
+                pass
+        for proc in self.stress_procs:
+            try:
+                proc.join(timeout=0.15)
+                if proc.is_alive():
+                    proc.kill()
+            except Exception:
+                pass
+        self.stress_procs.clear()
+        self.stress_active = False
+        if hasattr(self, "stress_btn") and self.stress_btn is not None:
+            self.stress_btn.set_label(self._t("Canlı Stres Testi Başlat", "Start Live Stress Test"))
+            self.stress_btn.get_style_context().remove_class("kagumon-stress-active")
+        if hasattr(self, "timer_id") and self.timer_id is not None:
+            self._reset_timer(1000)
+
+    def _show_about(self, *_) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=0,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text="KaguMon v1.3.0 — KaguraLinux",
+        )
+        dlg.format_secondary_text(
+            self._t(
+                "Görsel Donanım Performans İzleme ve Uyarı Paneli\n"
+                "Geliştirici: Hamza Baybars Boyraz (Hazeyn0644)\n\n"
+                "Renk Eşik Kuralları (CPU & RAM):\n"
+                "• <%50 Altı: Yeşil (Normal çalışma)\n"
+                "• %50 - %70 Arası: Mavi (Orta seviye yük)\n"
+                "• %70 - %80 Arası: Sarı (Yüksek kullanım)\n"
+                "• %80 - %90 Arası: Turuncu (Kritik sınıra yakın)\n"
+                "• >=%90 Üzeri: Kırmızı + Sesli/Görsel Tehlike Uyarısı",
+                "Visual Hardware Performance & Alert Monitor\n"
+                "Author: Hamza Baybars Boyraz (Hazeyn0644)\n\n"
+                "Color Threshold Rules (CPU & RAM):\n"
+                "• <50%: Green (Normal operation)\n"
+                "• 50% - 70%: Blue (Moderate load)\n"
+                "• 70% - 80%: Yellow (High usage)\n"
+                "• 80% - 90%: Orange (Near critical)\n"
+                "• >=90%: Red + Audible/Visual Danger Alert",
+            )
+        )
+        dlg.run()
+        dlg.destroy()
+
+    def _on_destroy(self, *_) -> None:
+        if self.timer_id is not None:
+            GLib.source_remove(self.timer_id)
+            self.timer_id = None
+        self.stop_stress_test()
+        if Gtk.main_level() > 0:
+            Gtk.main_quit()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="KaguMon — KaguraLinux Hardware Performance Monitor")
+    parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
+    parser.add_argument("--auto-stress", action="store_true", help="Start live CPU stress test automatically")
+    args, _ = parser.parse_known_args()
+
+    win = KaguMonWindow(lang_override=args.lang, auto_stress=args.auto_stress)
+    win.show_all()
+
+    if os.environ.get("KAGURA_SELFTEST") == "1":
+        GLib.timeout_add(450, lambda: (win.destroy(), False)[1])
+
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    main()

@@ -37,6 +37,7 @@ jobs:
           python3 -m py_compile packages/kagura-classic-apps/usr/bin/kagura-mines packages/kagura-classic-apps/usr/bin/kagura-paint
           python3 -m py_compile packages/kagura-control/usr/lib/kagura-control/*.py packages/kagura-control/usr/lib/kagura-control/user-helper packages/kagura-control/usr/bin/kagura-control packages/kagura-control/usr/bin/kagura-regedit packages/kagura-control/usr/bin/kagura-logout
           python3 -m py_compile packages/kagura-greeter/usr/lib/kagura-greeter/*.py packages/kagura-greeter/usr/sbin/kagura-greeter packages/kagura-greeter/usr/bin/kagura-lock
+          python3 -m py_compile packages/kagura-monitor/usr/bin/kagura-monitor packages/kagura-guard/usr/bin/kagura-guard
 
       - name: Test .deb package builds
         run: |

@@ -1,9 +1,9 @@
 Package: kagura-control
-Version: 1.3.2
+Version: 1.3.3
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, kagura-about, kagura-updater, kagura-sounds, kagura-greeter, x11-xserver-utils
+Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, kagura-about, kagura-updater, kagura-sounds, kagura-greeter, kagura-monitor, x11-xserver-utils
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
 Description: KaguCenter 1.3 — Unified Win98 Control Panel, Gradient Engine, KaguReg & KaguExit
  Centralizes all desktop, Display Properties (Win98 gradient titlebars & 16

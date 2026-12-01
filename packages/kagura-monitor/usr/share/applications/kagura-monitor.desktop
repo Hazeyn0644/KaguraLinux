@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=KaguMon (Performance Monitor)
+Name[tr]=KaguMon (Performans İzleyici)
+GenericName=Hardware Performance Monitor
+GenericName[tr]=Donanım Performans ve Stres İzleyici
+Comment=Track CPU, GPU, RAM, Swap, Disk, Network, Temperatures, and run Live Stress Tests
+Comment[tr]=CPU, GPU, RAM, Swap, Disk, Ağ, Sıcaklık ve Canlı Stres Testi paneli
+Exec=/usr/bin/kagura-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;GTK;
+StartupNotify=true

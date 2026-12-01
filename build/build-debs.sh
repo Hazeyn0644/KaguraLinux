@@ -59,7 +59,7 @@ docker run --rm --platform linux/amd64 \
 
 for deb in "${DEB_OUT_DIR}"/*.deb; do
   case "$(basename "${deb}")" in
-    kagura-profile-*.deb)
+    kagura-profile-*.deb|kagura-guard_*.deb)
       continue
       ;;
   esac

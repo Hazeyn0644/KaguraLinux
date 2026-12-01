@@ -13,3 +13,6 @@ config/packages.chroot/*.deb
 .DS_Store
 __pycache__/
 *.pyc
+
+# Local homework / presentation outputs (do not push)
+odev/

@@ -1,0 +1,1048 @@
+#!/usr/bin/env python3
+"""KaguGuard — Gerçek Zamanlı Dosya Bütünlük, İzin ve Yedekleme Sistemi.
+
+KaguraLinux ("Osakitasann") isteğe bağlı güvenlik paketi (KaguStore).
+Linux çekirdeği VFS katmanındaki inotify mekanizmasını (python3-watchdog)
+kullanarak sıfır yoklama (zero-polling) ile gerçek zamanlı dosya olaylarını
+yakalar, inode ve sekizli (octal) erişim izinlerini denetler (chmod 777
+alarmı), SHA-256 bütünlük karşılaştırmasıyla "Yedek Fırtınası"na yol açmadan
+zaman damgalı yedek alır ve kalıcı denetim logu tutar.
+
+Modüller:
+  1. Gerçek Zamanlı Olay Yakalama (inotify / watchdog)
+  2. Inode ve Sekizli İzin Denetimi (os.stat -> st_ino, st_mode)
+  3. SHA-256 Bütünlük Kontrolü & Yedek Fırtınası Korumalı Yedekleme (hashlib)
+  4. Görsel ve Kalıcı Denetim Logu (Audit Log)
+
+Geliştirici: Hamza Baybars Boyraz (Hazeyn0644)
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime
+import hashlib
+import os
+import shutil
+import stat
+import subprocess
+import time
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
+import cairo  # noqa: E402
+from watchdog.events import FileSystemEvent, FileSystemEventHandler  # noqa: E402
+from watchdog.observers import Observer  # noqa: E402
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+SOUND_BIN = "/usr/bin/kagura-play-sound"
+
+
+@dataclass
+class FileBaseline:
+    """In-memory baseline record for an observed file."""
+
+    path: str
+    inode: int
+    mode_octal: str
+    raw_mode: int
+    size: int
+    sha256: str
+
+
+WIN98_GUARD_CSS = b"""
+window, .kaguguard-root {
+    background-color: #c0c0c0;
+    color: #000000;
+}
+.kaguguard-header {
+    background-image: linear-gradient(to right, #000080, #1084d0);
+    color: #ffffff;
+    padding: 5px 10px;
+}
+.kaguguard-safe-banner {
+    background-color: #dcfce7;
+    color: #14532d;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    padding: 5px 10px;
+    font-weight: bold;
+}
+.kaguguard-alarm-banner {
+    background-color: #b91c1c;
+    color: #ffffff;
+    border-top: 2px solid #fca5a5;
+    border-left: 2px solid #fca5a5;
+    border-right: 2px solid #450a0a;
+    border-bottom: 2px solid #450a0a;
+    padding: 6px 10px;
+    font-weight: bold;
+}
+.kaguguard-statusbar {
+    background-color: #c0c0c0;
+    color: #000000;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 3px 6px;
+}
+"""
+
+
+def detect_turkish(override: str = "") -> bool:
+    if override in ("tr", "en"):
+        return override == "tr"
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def is_temp_or_hidden(filepath: str) -> bool:
+    """Filter editor swap/temp files (.swp, ~, .goutputstream) to avoid noise."""
+    name = os.path.basename(filepath)
+    if not name:
+        return True
+    if name.startswith(".") or name.endswith("~") or name.startswith("#"):
+        return True
+    lowered = name.lower()
+    if lowered.endswith((".swp", ".swo", ".swx", ".tmp", ".part", ".bak")):
+        return True
+    return False
+
+
+def compute_sha256(filepath: str) -> str:
+    """Calculate full SHA-256 cryptographic digest of a file in 64 KB blocks."""
+    digest = hashlib.sha256()
+    with open(filepath, "rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def inspect_file(filepath: str) -> FileBaseline | None:
+    """Read inode, octal permissions, file size, and SHA-256 digest safely."""
+    try:
+        st = os.stat(filepath)
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        imode = stat.S_IMODE(st.st_mode)
+        mode_oct = f"0{imode:03o}"
+        sha = compute_sha256(filepath)
+        return FileBaseline(
+            path=os.path.abspath(filepath),
+            inode=int(st.st_ino),
+            mode_octal=mode_oct,
+            raw_mode=imode,
+            size=int(st.st_size),
+            sha256=sha,
+        )
+    except (OSError, PermissionError):
+        return None
+
+
+def is_insecure_permission(imode: int) -> bool:
+    """Detect dangerous world-writable permissions such as chmod 777 (0777)."""
+    return imode == 0o777 or bool(imode & stat.S_IWOTH)
+
+
+def render_shield_pixbuf(size: int = 28) -> GdkPixbuf.Pixbuf:
+    """Draw a crisp Win98 security shield icon via Cairo (zero external assets)."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    cr = cairo.Context(surf)
+    s = float(size)
+
+    cr.move_to(s * 0.50, s * 0.08)
+    cr.line_to(s * 0.88, s * 0.22)
+    cr.line_to(s * 0.84, s * 0.58)
+    cr.curve_to(s * 0.80, s * 0.78, s * 0.64, s * 0.90, s * 0.50, s * 0.95)
+    cr.curve_to(s * 0.36, s * 0.90, s * 0.20, s * 0.78, s * 0.16, s * 0.58)
+    cr.line_to(s * 0.12, s * 0.22)
+    cr.close_path()
+
+    cr.set_source_rgb(0.06, 0.32, 0.72)
+    cr.fill_preserve()
+    cr.set_source_rgb(1.0, 0.84, 0.10)
+    cr.set_line_width(2.0)
+    cr.stroke()
+
+    # Checkmark inside shield
+    cr.set_source_rgb(1.0, 1.0, 1.0)
+    cr.set_line_width(2.4)
+    cr.move_to(s * 0.31, s * 0.52)
+    cr.line_to(s * 0.45, s * 0.66)
+    cr.line_to(s * 0.70, s * 0.37)
+    cr.stroke()
+
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, size, size)
+
+
+class KaguInotifyHandler(FileSystemEventHandler):
+    """Zero-polling Linux VFS event handler forwarding events to GTK main loop."""
+
+    def __init__(self, app: "KaguGuardWindow") -> None:
+        super().__init__()
+        self.app = app
+
+    def on_created(self, event: FileSystemEvent) -> None:
+        if not event.is_directory:
+            GLib.idle_add(self.app.process_fs_event, "CREATED", os.fsdecode(event.src_path), "")
+
+    def on_modified(self, event: FileSystemEvent) -> None:
+        if not event.is_directory:
+            GLib.idle_add(self.app.process_fs_event, "MODIFIED", os.fsdecode(event.src_path), "")
+
+    def on_deleted(self, event: FileSystemEvent) -> None:
+        if not event.is_directory:
+            GLib.idle_add(self.app.process_fs_event, "DELETED", os.fsdecode(event.src_path), "")
+
+    def on_moved(self, event: FileSystemEvent) -> None:
+        if not event.is_directory:
+            src = os.fsdecode(event.src_path)
+            dst = os.fsdecode(getattr(event, "dest_path", ""))
+            GLib.idle_add(self.app.process_fs_event, "MOVED", src, dst)
+
+    def on_any_event(self, event: FileSystemEvent) -> None:
+        # Catch dedicated metadata/attrib events if emitted separately by watchdog
+        ev_type = getattr(event, "event_type", "")
+        if not event.is_directory and ev_type in ("attrib", "metadata"):
+            GLib.idle_add(self.app.process_fs_event, "ATTRIB", os.fsdecode(event.src_path), "")
+
+
+class KaguGuardWindow(Gtk.Window):
+    """Windows 98-styled Real-Time File Integrity & Permission Audit Console."""
+
+    def __init__(self, watch_dir: str, backup_dir: str, lang_override: str = "") -> None:
+        self.tr = detect_turkish(lang_override)
+        super().__init__(
+            title="KaguGuard — Dosya Bütünlük, İzin ve Yedekleme Kalkanı"
+            if self.tr
+            else "KaguGuard — File Integrity, Permission & Backup Shield"
+        )
+        self.set_default_size(1040, 600)
+        self.set_position(Gtk.WindowPosition.CENTER)
+
+        shield_pb = render_shield_pixbuf(32)
+        if shield_pb is not None:
+            self.set_icon(shield_pb)
+        elif os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        self._apply_css()
+
+        self.watch_dir = os.path.abspath(os.path.expanduser(watch_dir))
+        self.backup_dir = os.path.abspath(os.path.expanduser(backup_dir))
+        self._ensure_safe_directories()
+
+        self.baseline: dict[str, FileBaseline] = {}
+        self.observer: Observer | None = None
+        self.alarm_filepath: str | None = None
+        self.total_events = 0
+        self.total_backups = 0
+        self.total_alerts = 0
+        self.last_sound_ts = 0.0
+
+        # Audit Log Store:
+        # 0:time, 1:event, 2:filename, 3:inode, 4:perm, 5:sha_short, 6:action, 7:row_fg, 8:row_bg
+        self.audit_store = Gtk.ListStore(str, str, str, str, str, str, str, str, str)
+
+        # Baseline Inventory Store:
+        # 0:filename, 1:inode, 2:perm, 3:size_str, 4:sha256_full, 5:status, 6:row_fg
+        self.base_store = Gtk.ListStore(str, str, str, str, str, str, str)
+
+        self.connect("destroy", self._on_destroy)
+
+        self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.root_box.get_style_context().add_class("kaguguard-root")
+        self.add(self.root_box)
+
+        self._rebuild_ui()
+        self._scan_initial_baseline()
+        self._start_observer()
+
+    @staticmethod
+    def _apply_css() -> None:
+        prov = Gtk.CssProvider()
+        prov.load_from_data(WIN98_GUARD_CSS)
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+    def _t(self, tr_s: str, en_s: str) -> str:
+        return tr_s if self.tr else en_s
+
+    def _ensure_safe_directories(self) -> None:
+        """Guarantee backup_dir is strictly outside watch_dir (Anti-Backup-Storm)."""
+        os.makedirs(self.watch_dir, exist_ok=True)
+        try:
+            common = os.path.commonpath([self.watch_dir, self.backup_dir])
+            if common == self.watch_dir:
+                # Prevent infinite inotify recursion ("Yedek Fırtınası" trap)
+                parent = os.path.dirname(self.watch_dir)
+                self.backup_dir = os.path.join(parent, "yedekler")
+        except ValueError:
+            pass
+        os.makedirs(self.backup_dir, exist_ok=True)
+        self.audit_log_file = os.path.join(self.backup_dir, "kaguguard_audit.log")
+
+    def _rebuild_ui(self) -> None:
+        for child in list(self.root_box.get_children()):
+            self.root_box.remove(child)
+
+        self.set_title(
+            self._t(
+                "KaguGuard — Dosya Bütünlük, İzin ve Yedekleme Kalkanı (inotify + SHA-256)",
+                "KaguGuard — Real-Time File Integrity, Permission & Backup Shield",
+            )
+        )
+
+        # 1. Classic MenuBar
+        self.root_box.pack_start(self._build_menubar(), False, False, 0)
+
+        # 2. Win98 Gradient Header
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hdr.get_style_context().add_class("kaguguard-header")
+        icon_img = Gtk.Image.new_from_pixbuf(render_shield_pixbuf(22))
+        hdr.pack_start(icon_img, False, False, 2)
+        hdr_lbl = Gtk.Label()
+        hdr_lbl.set_markup(
+            "<b>"
+            + self._t(
+                "KaguGuard Gerçek Zamanlı VFS / inotify Bütünlük ve İzin Denetçisi",
+                "KaguGuard Zero-Polling VFS / inotify Integrity &amp; Permission Auditor",
+            )
+            + "</b>"
+        )
+        hdr_lbl.set_xalign(0.0)
+        hdr.pack_start(hdr_lbl, True, True, 0)
+
+        engine_lbl = Gtk.Label(label="Engine: Linux inotify + SHA-256")
+        hdr.pack_end(engine_lbl, False, False, 4)
+        self.root_box.pack_start(hdr, False, False, 0)
+
+        # 3. Security Status / Alarm Banner
+        self.banner_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.banner_box.set_margin_start(6)
+        self.banner_box.set_margin_end(6)
+        self.banner_box.set_margin_top(5)
+        self.banner_box.get_style_context().add_class("kaguguard-safe-banner")
+
+        self.banner_lbl = Gtk.Label()
+        self.banner_lbl.set_xalign(0.0)
+        self.banner_lbl.set_line_wrap(True)
+        self.banner_lbl.set_max_width_chars(86)
+        self.banner_box.pack_start(self.banner_lbl, True, True, 2)
+
+        self.fix_perm_btn = Gtk.Button(label=self._t("İzni Onar (chmod 0644)", "Fix Permission (0644)"))
+        self.fix_perm_btn.connect("clicked", self._on_fix_alarm_permission)
+        self.fix_perm_btn.set_no_show_all(True)
+        self.banner_box.pack_end(self.fix_perm_btn, False, False, 2)
+        self.root_box.pack_start(self.banner_box, False, False, 0)
+
+        # 4. Watched & Backup Directory Configuration Frame
+        cfg_frame = Gtk.Frame(
+            label=" " + self._t("İzleme ve Yedekleme Dizin Yapılandırması", "Monitored & Backup Directories") + " "
+        )
+        cfg_frame.set_margin_start(6)
+        cfg_frame.set_margin_end(6)
+        cfg_frame.set_margin_top(4)
+        cfg_grid = Gtk.Grid(column_spacing=8, row_spacing=4)
+        cfg_grid.set_margin_start(8)
+        cfg_grid.set_margin_end(8)
+        cfg_grid.set_margin_top(4)
+        cfg_grid.set_margin_bottom(6)
+        cfg_frame.add(cfg_grid)
+
+        lbl_w = Gtk.Label(label=self._t("İzlenen Kritik Dizin:", "Watched Directory:"))
+        lbl_w.set_xalign(0.0)
+        self.watch_entry = Gtk.Entry()
+        self.watch_entry.set_editable(False)
+        self.watch_entry.set_hexpand(True)
+        self.watch_entry.set_text(self.watch_dir)
+        btn_pick_w = Gtk.Button(label=self._t("Dizin Seç...", "Browse..."))
+        btn_pick_w.connect("clicked", self._on_choose_watch_dir)
+
+        lbl_b = Gtk.Label(
+            label=self._t("Ayrık Yedek Dizini (Fırtına Korumalı):", "Isolated Backup Dir (Storm-Safe):")
+        )
+        lbl_b.set_xalign(0.0)
+        self.backup_entry = Gtk.Entry()
+        self.backup_entry.set_editable(False)
+        self.backup_entry.set_hexpand(True)
+        self.backup_entry.set_text(self.backup_dir)
+        btn_open_b = Gtk.Button(label=self._t("Yedekleri Aç", "Open Backups"))
+        btn_open_b.connect("clicked", self._on_open_backups)
+
+        cfg_grid.attach(lbl_w, 0, 0, 1, 1)
+        cfg_grid.attach(self.watch_entry, 1, 0, 1, 1)
+        cfg_grid.attach(btn_pick_w, 2, 0, 1, 1)
+        cfg_grid.attach(lbl_b, 0, 1, 1, 1)
+        cfg_grid.attach(self.backup_entry, 1, 1, 1, 1)
+        cfg_grid.attach(btn_open_b, 2, 1, 1, 1)
+        self.root_box.pack_start(cfg_frame, False, False, 0)
+
+        # 5. Notebook: Tab 1 = Canlı Denetim Logu (Audit Log), Tab 2 = Temel (Baseline) Dosya Tablosu
+        notebook = Gtk.Notebook()
+        notebook.set_margin_start(6)
+        notebook.set_margin_end(6)
+        notebook.set_margin_top(6)
+        self.root_box.pack_start(notebook, True, True, 0)
+
+        # Tab 1: Audit Log TreeView
+        audit_scroll = Gtk.ScrolledWindow()
+        audit_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        audit_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        self.audit_view = Gtk.TreeView(model=self.audit_store)
+        self.audit_view.set_rules_hint(True)
+
+        audit_cols = (
+            (self._t("Zaman", "Time"), 0, 86, False),
+            (self._t("Olay Türü", "Event"), 1, 108, True),
+            (self._t("Dosya Adı", "File"), 2, 125, False),
+            ("Inode", 3, 88, True),
+            (self._t("İzin (Octal)", "Mode"), 4, 84, True),
+            ("SHA-256", 5, 130, True),
+            (self._t("Denetim & Yedekleme Aksiyonu", "Audit & Backup Action"), 6, 230, False),
+        )
+        for col_title, idx, width, mono in audit_cols:
+            rend = Gtk.CellRendererText()
+            if mono:
+                rend.set_property("family", "Monospace")
+            if idx == 1:
+                rend.set_property("weight", Pango.Weight.BOLD)
+            col = Gtk.TreeViewColumn(col_title, rend, text=idx, foreground=7, background=8)
+            col.set_resizable(True)
+            col.set_min_width(width)
+            self.audit_view.append_column(col)
+
+        audit_scroll.add(self.audit_view)
+        notebook.append_page(
+            audit_scroll,
+            Gtk.Label(label=self._t("Canlı Denetim Logu (Audit Log)", "Live Audit Log")),
+        )
+
+        # Tab 2: Baseline Inventory TreeView
+        base_scroll = Gtk.ScrolledWindow()
+        base_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        base_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        self.base_view = Gtk.TreeView(model=self.base_store)
+
+        base_cols = (
+            (self._t("Dosya", "File"), 0, 105, False),
+            ("Inode (st_ino)", 1, 85, True),
+            (self._t("Sekizli İzin", "Octal Mode"), 2, 80, True),
+            (self._t("Boyut", "Size"), 3, 65, False),
+            (self._t("Tam SHA-256 Özeti", "Full SHA-256 Digest"), 4, 440, True),
+            (self._t("Güvenlik Durumu", "Security State"), 5, 135, False),
+        )
+        for col_title, idx, width, mono in base_cols:
+            rend = Gtk.CellRendererText()
+            if mono:
+                rend.set_property("family", "Monospace")
+            col = Gtk.TreeViewColumn(col_title, rend, text=idx, foreground=6)
+            col.set_resizable(True)
+            col.set_min_width(width)
+            self.base_view.append_column(col)
+
+        base_scroll.add(self.base_view)
+        notebook.append_page(
+            base_scroll,
+            Gtk.Label(
+                label=self._t(
+                    "Temel (Baseline) Inode & SHA-256 Tablosu",
+                    "Baseline Inode & SHA-256 Table",
+                )
+            ),
+        )
+
+        # 6. Lab Test Scenarios Deck (Matches PDF Slide 11 Scenarios 1-4)
+        lab_frame = Gtk.Frame(
+            label=" "
+            + self._t(
+                "Hızlı Doğrulama & Laboratuvar Test Senaryoları (Canlı Demo)",
+                "Quick Verification & Lab Test Scenarios (Live Demo)",
+            )
+            + " "
+        )
+        lab_frame.set_margin_start(6)
+        lab_frame.set_margin_end(6)
+        lab_frame.set_margin_top(5)
+        lab_frame.set_margin_bottom(4)
+
+        lab_hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        lab_hbox.set_margin_start(6)
+        lab_hbox.set_margin_end(6)
+        lab_hbox.set_margin_top(4)
+        lab_hbox.set_margin_bottom(6)
+        lab_frame.add(lab_hbox)
+
+        b1 = Gtk.Button(label=self._t("1) Oluştur (veri.txt v1)", "1) Create (veri.txt v1)"))
+        b1.connect("clicked", self._lab_test_create)
+        b2 = Gtk.Button(label=self._t("2) Değiştir (v2 + Yedek)", "2) Modify (v2 + Backup)"))
+        b2.connect("clicked", self._lab_test_modify)
+        b3 = Gtk.Button(label=self._t("3) chmod 777 Alarmı!", "3) chmod 777 Alert!"))
+        b3.connect("clicked", self._lab_test_chmod777)
+        b4 = Gtk.Button(label=self._t("4) 10 Dosya Hız Testi", "4) 10-File Burst Test"))
+        b4.connect("clicked", self._lab_test_burst10)
+        b_clear = Gtk.Button(label=self._t("Logu Temizle", "Clear View"))
+        b_clear.connect("clicked", lambda *_: self.audit_store.clear())
+
+        for btn in (b1, b2, b3, b4):
+            lab_hbox.pack_start(btn, True, True, 0)
+        lab_hbox.pack_end(b_clear, False, False, 0)
+        self.root_box.pack_start(lab_frame, False, False, 0)
+
+        # 7. Win98 Sunken Status Bar
+        st_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        st_row.set_margin_start(6)
+        st_row.set_margin_end(6)
+        st_row.set_margin_bottom(4)
+
+        self.status_left = Gtk.Label(label="-")
+        self.status_left.set_xalign(0.0)
+        sw1 = Gtk.EventBox()
+        sw1.get_style_context().add_class("kaguguard-statusbar")
+        sw1.add(self.status_left)
+
+        self.status_right = Gtk.Label(label="-")
+        self.status_right.set_xalign(1.0)
+        sw2 = Gtk.EventBox()
+        sw2.get_style_context().add_class("kaguguard-statusbar")
+        sw2.add(self.status_right)
+
+        st_row.pack_start(sw1, True, True, 0)
+        st_row.pack_end(sw2, False, False, 0)
+        self.root_box.pack_end(st_row, False, False, 0)
+
+        self._refresh_banner_and_status()
+        self.root_box.show_all()
+        if self.alarm_filepath is None:
+            self.fix_perm_btn.hide()
+
+    def _build_menubar(self) -> Gtk.MenuBar:
+        mb = Gtk.MenuBar()
+
+        m_file = Gtk.MenuItem(label=self._t("Dosya", "File"))
+        sub_f = Gtk.Menu()
+        mi_choose = Gtk.MenuItem(label=self._t("İzlenen Dizini Değiştir...", "Change Watched Directory..."))
+        mi_choose.connect("activate", self._on_choose_watch_dir)
+        mi_rescan = Gtk.MenuItem(label=self._t("Temel (Baseline) Taramayı Yenile", "Rescan Baseline"))
+        mi_rescan.connect("activate", lambda *_: self._scan_initial_baseline())
+        mi_quit = Gtk.MenuItem(label=self._t("Çıkış", "Exit"))
+        mi_quit.connect("activate", lambda *_: self.destroy())
+        sub_f.append(mi_choose)
+        sub_f.append(mi_rescan)
+        sub_f.append(Gtk.SeparatorMenuItem())
+        sub_f.append(mi_quit)
+        m_file.set_submenu(sub_f)
+
+        m_view = Gtk.MenuItem(label=self._t("Görünüm", "View"))
+        sub_v = Gtk.Menu()
+        mi_lang = Gtk.MenuItem(label="Dil: Türkçe / English")
+        mi_lang.connect("activate", self._toggle_lang)
+        sub_v.append(mi_lang)
+        m_view.set_submenu(sub_v)
+
+        m_help = Gtk.MenuItem(label=self._t("Yardım", "Help"))
+        sub_h = Gtk.Menu()
+        mi_about = Gtk.MenuItem(label=self._t("KaguGuard Mimarisi Hakkında", "About KaguGuard Architecture"))
+        mi_about.connect("activate", self._show_about)
+        sub_h.append(mi_about)
+        m_help.set_submenu(sub_h)
+
+        mb.append(m_file)
+        mb.append(m_view)
+        mb.append(m_help)
+        return mb
+
+    def _toggle_lang(self, *_) -> None:
+        self.tr = not self.tr
+        self._rebuild_ui()
+        self._rebuild_baseline_table()
+
+    def _play_alert_sound(self) -> None:
+        now = time.monotonic()
+        if now - self.last_sound_ts < 1.5:
+            return
+        self.last_sound_ts = now
+        try:
+            disp = Gdk.Display.get_default()
+            if disp is not None:
+                disp.beep()
+        except Exception:
+            pass
+        if os.path.exists(SOUND_BIN):
+            try:
+                subprocess.Popen(
+                    [SOUND_BIN, "error"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except Exception:
+                pass
+
+    def _scan_initial_baseline(self) -> None:
+        """Module 3: Build initial (inode, octal_mode, sha256) baseline table."""
+        self.baseline.clear()
+        self.alarm_filepath = None
+        try:
+            for entry in sorted(os.scandir(self.watch_dir), key=lambda e: e.name):
+                if not entry.is_file(follow_symlinks=False):
+                    continue
+                if is_temp_or_hidden(entry.path):
+                    continue
+                rec = inspect_file(entry.path)
+                if rec is not None:
+                    self.baseline[rec.path] = rec
+                    if is_insecure_permission(rec.raw_mode):
+                        self.alarm_filepath = rec.path
+        except OSError:
+            pass
+
+        self._rebuild_baseline_table()
+        self._append_audit_row(
+            "BASELINE",
+            os.path.basename(self.watch_dir) + "/",
+            "-",
+            "-",
+            "-",
+            self._t(
+                f"Başlangıç taraması tamamlandı ({len(self.baseline)} dosya kayıt altına alındı).",
+                f"Initial baseline scan complete ({len(self.baseline)} files indexed).",
+            ),
+            fg="#1e3a8a",
+            bg="#eff6ff",
+        )
+        self._refresh_banner_and_status()
+
+    def _rebuild_baseline_table(self) -> None:
+        self.base_store.clear()
+        for path in sorted(self.baseline.keys()):
+            rec = self.baseline[path]
+            insecure = is_insecure_permission(rec.raw_mode)
+            state_txt = (
+                self._t("GÜVENSİZ İZİN (777)!", "INSECURE MODE (777)!")
+                if insecure
+                else self._t("Güvenli / İzleniyor", "Secure / Monitored")
+            )
+            fg = "#b91c1c" if insecure else "#14532d"
+            self.base_store.append(
+                [
+                    os.path.basename(rec.path),
+                    str(rec.inode),
+                    rec.mode_octal,
+                    f"{rec.size} B",
+                    rec.sha256,
+                    state_txt,
+                    fg,
+                ]
+            )
+
+    def _create_timestamped_backup(self, filepath: str, sha256_hex: str) -> str:
+        """Copy modified file to isolated backup_dir with timestamp & hash tag."""
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+        base = os.path.basename(filepath)
+        bak_name = f"{base}.{ts}.{sha256_hex[:8]}.bak"
+        bak_path = os.path.join(self.backup_dir, bak_name)
+        shutil.copy2(filepath, bak_path)
+        self.total_backups += 1
+        return bak_name
+
+    def _append_audit_row(
+        self,
+        event_label: str,
+        filename: str,
+        inode_str: str,
+        mode_str: str,
+        sha_str: str,
+        action_str: str,
+        fg: str = "#000000",
+        bg: str = "#ffffff",
+    ) -> None:
+        ts_ui = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        ts_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+        sha_short = sha_str[:16] + "..." if len(sha_str) > 16 else sha_str
+
+        it = self.audit_store.append(
+            [ts_ui, event_label, filename, inode_str, mode_str, sha_short, action_str, fg, bg]
+        )
+        path = self.audit_store.get_path(it)
+        if hasattr(self, "audit_view") and self.audit_view.get_realized():
+            self.audit_view.scroll_to_cell(path, None, False, 0.0, 0.0)
+
+        # Persist to disk audit log inside isolated backup directory
+        try:
+            with open(self.audit_log_file, "a", encoding="utf-8") as logf:
+                logf.write(
+                    f"[{ts_iso}] EVENT={event_label:<12} FILE={filename:<20} "
+                    f"INODE={inode_str:<10} MODE={mode_str:<6} SHA256={sha_str} | {action_str}\n"
+                )
+        except OSError:
+            pass
+
+    def process_fs_event(self, kind: str, src_path: str, dst_path: str = "") -> bool:
+        """Process real-time VFS event on the GTK main loop."""
+        target = os.path.abspath(dst_path if kind == "MOVED" and dst_path else src_path)
+
+        # Ignore temporary swap files and anything inside backup_dir
+        if is_temp_or_hidden(target):
+            return False
+        try:
+            if os.path.commonpath([target, self.backup_dir]) == self.backup_dir:
+                return False
+        except ValueError:
+            pass
+
+        self.total_events += 1
+        fname = os.path.basename(target)
+
+        if kind == "DELETED":
+            prev = self.baseline.pop(os.path.abspath(src_path), None)
+            if self.alarm_filepath == os.path.abspath(src_path):
+                self.alarm_filepath = None
+            ino_s = str(prev.inode) if prev else "-"
+            sha_s = prev.sha256 if prev else "-"
+            self._append_audit_row(
+                "DELETED",
+                os.path.basename(src_path),
+                ino_s,
+                "-",
+                sha_s,
+                self._t("Dosya silindi; son yedek ~/yedekler altında korundu.", "File deleted; backup preserved."),
+                fg="#7c2d12",
+                bg="#ffedd5",
+            )
+            self._rebuild_baseline_table()
+            self._refresh_banner_and_status()
+            return False
+
+        if kind == "MOVED":
+            old_abs = os.path.abspath(src_path)
+            self.baseline.pop(old_abs, None)
+            rec = inspect_file(target)
+            if rec is not None:
+                self.baseline[target] = rec
+                self._append_audit_row(
+                    "MOVED",
+                    f"{os.path.basename(src_path)} -> {fname}",
+                    str(rec.inode),
+                    rec.mode_octal,
+                    rec.sha256,
+                    self._t("Dosya taşındı / yeniden adlandırıldı.", "File moved / renamed."),
+                    fg="#1e40af",
+                    bg="#dbeafe",
+                )
+            self._rebuild_baseline_table()
+            self._refresh_banner_and_status()
+            return False
+
+        # CREATED / MODIFIED / ATTRIB
+        rec = inspect_file(target)
+        if rec is None:
+            return False
+
+        prev = self.baseline.get(target)
+        self.baseline[target] = rec
+
+        # Check dangerous octal permissions (Module 2: e.g. chmod 777)
+        insecure = is_insecure_permission(rec.raw_mode)
+        if insecure:
+            self.alarm_filepath = target
+            self.total_alerts += 1
+            self._play_alert_sound()
+            self._append_audit_row(
+                "ALARM (0777)",
+                fname,
+                str(rec.inode),
+                rec.mode_octal,
+                rec.sha256,
+                self._t(
+                    f"GÜVENLİK ALARMI! Tehlikeli izin ({rec.mode_octal}) — Herkese yazma izni açık!",
+                    f"SECURITY ALERT! Dangerous permission ({rec.mode_octal}) — World-writable!",
+                ),
+                fg="#ffffff",
+                bg="#dc2626",
+            )
+            self._rebuild_baseline_table()
+            self._refresh_banner_and_status()
+            return False
+
+        # Clear alarm if previously flagged file was repaired
+        if self.alarm_filepath == target and not insecure:
+            self.alarm_filepath = None
+
+        if kind == "CREATED" or prev is None:
+            bak_note = self._t("Temel kayıt (baseline) oluşturuldu", "Baseline entry recorded")
+            if rec.size > 0:
+                try:
+                    bak_name = self._create_timestamped_backup(target, rec.sha256)
+                    bak_note = self._t(f"İlk yedek alındı -> {bak_name}", f"Initial snapshot -> {bak_name}")
+                except OSError:
+                    pass
+            self._append_audit_row(
+                "CREATED",
+                fname,
+                str(rec.inode),
+                rec.mode_octal,
+                rec.sha256,
+                bak_note,
+                fg="#14532d",
+                bg="#dcfce7",
+            )
+        elif rec.sha256 != prev.sha256:
+            # Module 3: True content modification proven by SHA-256 mismatch -> Timestamped backup
+            try:
+                bak_name = self._create_timestamped_backup(target, rec.sha256)
+                action = self._t(
+                    f"SHA-256 değişti -> Yedeklendi: {bak_name}",
+                    f"SHA-256 changed -> Backed up: {bak_name}",
+                )
+            except OSError as exc:
+                action = f"Backup error: {exc}"
+            self._append_audit_row(
+                "MODIFIED",
+                fname,
+                str(rec.inode),
+                rec.mode_octal,
+                rec.sha256,
+                action,
+                fg="#1e3a8a",
+                bg="#dbeafe",
+            )
+        elif rec.mode_octal != prev.mode_octal:
+            # Metadata / chmod change without content alteration
+            self._append_audit_row(
+                "ATTRIB (İZİN)" if self.tr else "ATTRIB (MODE)",
+                fname,
+                str(rec.inode),
+                rec.mode_octal,
+                rec.sha256,
+                self._t(
+                    f"İzin değişti: {prev.mode_octal} -> {rec.mode_octal} (İçerik aynı, yedek atlandı)",
+                    f"Mode changed: {prev.mode_octal} -> {rec.mode_octal} (Hash unchanged, backup skipped)",
+                ),
+                fg="#854d0e",
+                bg="#fef9c3",
+            )
+
+        self._rebuild_baseline_table()
+        self._refresh_banner_and_status()
+        return False
+
+    def _refresh_banner_and_status(self) -> None:
+        ctx = self.banner_box.get_style_context()
+        if self.alarm_filepath and os.path.exists(self.alarm_filepath):
+            rec = self.baseline.get(self.alarm_filepath)
+            mode_s = rec.mode_octal if rec else "0777"
+            ino_s = str(rec.inode) if rec else "?"
+            ctx.remove_class("kaguguard-safe-banner")
+            ctx.add_class("kaguguard-alarm-banner")
+            self.banner_lbl.set_text(
+                self._t(
+                    f"⚠ KRİTİK GÜVENLİK UYARISI: '{os.path.basename(self.alarm_filepath)}' dosyasında tehlikeli izin ({mode_s}, Inode: {ino_s}) tespit edildi!",
+                    f"⚠ CRITICAL SECURITY ALERT: Dangerous permission ({mode_s}, Inode: {ino_s}) detected on '{os.path.basename(self.alarm_filepath)}'!",
+                )
+            )
+            self.fix_perm_btn.show()
+        else:
+            ctx.remove_class("kaguguard-alarm-banner")
+            ctx.add_class("kaguguard-safe-banner")
+            self.banner_lbl.set_text(
+                self._t(
+                    f"✔ KALKAN AKTİF (Sıfır Yoklama / inotify): '{self.watch_dir}' gerçek zamanlı izleniyor. Yedek Fırtınası koruması devrede.",
+                    f"✔ SHIELD ACTIVE (Zero-Polling / inotify): Monitoring '{self.watch_dir}' in real time. Backup-storm protection enabled.",
+                )
+            )
+            self.fix_perm_btn.hide()
+
+        self.status_left.set_text(
+            self._t(
+                f"İzlenen Dosya: {len(self.baseline)}  |  Yakalanan Olay: {self.total_events}  |  Alınan Yedek: {self.total_backups}  |  Güvenlik Alarmı: {self.total_alerts}",
+                f"Files: {len(self.baseline)}  |  Events: {self.total_events}  |  Backups: {self.total_backups}  |  Alerts: {self.total_alerts}",
+            )
+        )
+        self.status_right.set_text(f"Log: {os.path.basename(self.audit_log_file)}")
+
+    def _on_fix_alarm_permission(self, *_) -> None:
+        if self.alarm_filepath and os.path.exists(self.alarm_filepath):
+            try:
+                os.chmod(self.alarm_filepath, 0o644)
+                self.process_fs_event("ATTRIB", self.alarm_filepath, "")
+            except OSError:
+                pass
+
+    def _start_observer(self) -> None:
+        self._stop_observer()
+        handler = KaguInotifyHandler(self)
+        self.observer = Observer()
+        self.observer.schedule(handler, self.watch_dir, recursive=True)
+        self.observer.daemon = True
+        self.observer.start()
+
+    def _stop_observer(self) -> None:
+        if self.observer is not None:
+            try:
+                self.observer.stop()
+                self.observer.join(timeout=1.0)
+            except Exception:
+                pass
+            self.observer = None
+
+    def _on_choose_watch_dir(self, *_) -> None:
+        dlg = Gtk.FileChooserDialog(
+            title=self._t("İzlenecek Kritik Dizini Seçin", "Select Critical Directory to Watch"),
+            parent=self,
+            action=Gtk.FileChooserAction.SELECT_FOLDER,
+        )
+        dlg.add_buttons(
+            Gtk.STOCK_CANCEL,
+            Gtk.ResponseType.CANCEL,
+            Gtk.STOCK_OPEN,
+            Gtk.ResponseType.OK,
+        )
+        dlg.set_filename(self.watch_dir)
+        if dlg.run() == Gtk.ResponseType.OK:
+            chosen = dlg.get_filename()
+            if chosen:
+                self.watch_dir = os.path.abspath(chosen)
+                self._ensure_safe_directories()
+                self.watch_entry.set_text(self.watch_dir)
+                self.backup_entry.set_text(self.backup_dir)
+                self._scan_initial_baseline()
+                self._start_observer()
+        dlg.destroy()
+
+    def _on_open_backups(self, *_) -> None:
+        try:
+            subprocess.Popen(["xdg-open", self.backup_dir], start_new_session=True)
+        except Exception:
+            pass
+
+    # ---- Slide 11 Built-In Lab Verification Scenarios ----
+    def _lab_test_create(self, *_) -> None:
+        target = os.path.join(self.watch_dir, "veri.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("v1 - KaguraLinux KaguGuard Baslangic Verisi\n")
+        os.chmod(target, 0o644)
+
+    def _lab_test_modify(self, *_) -> None:
+        target = os.path.join(self.watch_dir, "veri.txt")
+        ts = datetime.now().strftime("%H:%M:%S")
+        with open(target, "a", encoding="utf-8") as fh:
+            fh.write(f"v2 - Guncellenmis icerik ({ts})\n")
+
+    def _lab_test_chmod777(self, *_) -> None:
+        target = os.path.join(self.watch_dir, "veri.txt")
+        if not os.path.exists(target):
+            self._lab_test_create()
+        os.chmod(target, 0o777)
+
+    def _lab_test_burst10(self, *_) -> None:
+        for idx in range(1, 11):
+            fpath = os.path.join(self.watch_dir, f"f{idx}")
+            with open(fpath, "w", encoding="utf-8") as fh:
+                fh.write(f"KaguGuard hiz testi dosyasi #{idx}\n")
+
+    def _show_about(self, *_) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=0,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text="KaguGuard v1.3.0 — KaguraLinux",
+        )
+        dlg.format_secondary_text(
+            self._t(
+                "Gerçek Zamanlı Dosya Bütünlük, İzin ve Yedekleme Sistemi\n"
+                "Geliştirici: Hamza Baybars Boyraz (Hazeyn0644)\n\n"
+                "1. Modül: Linux VFS inotify (watchdog) sıfır yoklamalı olay yakalama\n"
+                "2. Modül: Inode (st_ino) ve sekizli izin (0777) güvenlik alarmı\n"
+                "3. Modül: SHA-256 bütünlük doğrulaması ve Yedek Fırtınası korumalı yedekleme\n"
+                "4. Modül: Görsel ve kalıcı denetim logu (Audit Log)",
+                "Real-Time File Integrity, Permission & Backup Shield\n"
+                "Author: Hamza Baybars Boyraz (Hazeyn0644)\n\n"
+                "1. Zero-polling Linux VFS inotify event capture (watchdog)\n"
+                "2. Inode (st_ino) & octal permission (0777) security alert\n"
+                "3. SHA-256 digest verification & backup-storm-safe snapshots\n"
+                "4. Live & persistent Audit Log",
+            )
+        )
+        dlg.run()
+        dlg.destroy()
+
+    def _on_destroy(self, *_) -> None:
+        self._stop_observer()
+        if Gtk.main_level() > 0:
+            Gtk.main_quit()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="KaguGuard — Real-Time File Integrity & Permission Shield")
+    parser.add_argument(
+        "--watch-dir",
+        default=os.path.expanduser("~/kritik_dizin"),
+        help="Directory to monitor in real time (default: ~/kritik_dizin)",
+    )
+    parser.add_argument(
+        "--backup-dir",
+        default=os.path.expanduser("~/yedekler"),
+        help="Isolated backup directory outside watch-dir (default: ~/yedekler)",
+    )
+    parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
+    parser.add_argument(
+        "--demo-scenario",
+        choices=("", "all", "chmod777"),
+        default="",
+        help="Run automated lab verification sequence after startup",
+    )
+    args, _ = parser.parse_known_args()
+
+    win = KaguGuardWindow(
+        watch_dir=args.watch_dir,
+        backup_dir=args.backup_dir,
+        lang_override=args.lang,
+    )
+    win.show_all()
+    if win.alarm_filepath is None:
+        win.fix_perm_btn.hide()
+
+    if args.demo_scenario == "all":
+        GLib.timeout_add(300, lambda: (win._lab_test_create(), False)[1])
+        GLib.timeout_add(650, lambda: (win._lab_test_modify(), False)[1])
+        GLib.timeout_add(1000, lambda: (win._lab_test_burst10(), False)[1])
+        GLib.timeout_add(1400, lambda: (win._lab_test_chmod777(), False)[1])
+    elif args.demo_scenario == "chmod777":
+        GLib.timeout_add(300, lambda: (win._lab_test_create(), False)[1])
+        GLib.timeout_add(650, lambda: (win._lab_test_chmod777(), False)[1])
+
+    if os.environ.get("KAGURA_SELFTEST") == "1":
+        GLib.timeout_add(500, lambda: (win.destroy(), False)[1])
+
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

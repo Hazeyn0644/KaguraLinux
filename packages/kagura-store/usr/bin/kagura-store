@@ -473,7 +473,8 @@ class KaguraStore(Gtk.Window):
         if row is not None:
             self.current_cat = getattr(row, "cat_id", "all")
             self.live_results = None
-            self.back_cat_btn.hide()
+            if hasattr(self, "back_cat_btn"):
+                self.back_cat_btn.hide()
             self._populate_apps()
 
     def _on_search_changed(self, *_args) -> None:

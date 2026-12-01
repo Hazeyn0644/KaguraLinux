@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KaguraLinux — Features &amp; Architecture (v1.2.1)</title>
+<title>KaguraLinux — Features &amp; Architecture (v1.3.0)</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -30,7 +30,7 @@
       <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
     </div>
     <div class="menubar-right">
-      <span class="menubar-ver">v1.2.1 Osakitasann • Architecture &amp; Apps</span>
+      <span class="menubar-ver">v1.3.0 Osakitasann (Win98 Evolution) • Architecture &amp; Apps</span>
     </div>
   </nav>
 
@@ -141,16 +141,37 @@
 
     <section class="section reveal">
       <div class="section-head">
-        <h2 data-tr>v1.2.0 &amp; v1.2.1 ile Eklenen Özel Araçlar</h2>
-        <h2 data-en>Custom KaguraLinux Tool Suite (v1.2.0 – v1.2.1)</h2>
+        <h2 data-tr>v1.3.0 &ldquo;Osakitasann&rdquo; Yerleşik Kagu* Uygulama Ekosistemi</h2>
+        <h2 data-en>Custom Kagu* Desktop Suite (v1.3.0 Win98 Evolution)</h2>
       </div>
       <div class="grid-3">
         <article class="card">
-          <span class="card-tag">NEW v1.2.1</span>
-          <h3 data-tr>KaguStore (Uygulama Merkezi)</h3>
-          <h3 data-en>KaguStore (61+ Apps)</h3>
-          <p data-tr>Sadece 28 uygulamadan <strong>61 kürasyonlu uygulamaya</strong> (45 APT + 16 Flathub) çıkarıldı. Tek tıkla Flatpak/Flathub kurulumu ve canlı `apt-cache` + `flatpak search` arama motoru içerir.</p>
-          <p data-en>Upgraded from 28 to <strong>61 curated apps</strong> (45 APT + 16 Flathub), plus 1-click Flathub setup and live `apt-cache` + `flatpak search` queries.</p>
+          <span class="card-tag">NEW v1.3.0</span>
+          <h3 data-tr>KaguCenter 2.0 &amp; Win98 Gradyanları</h3>
+          <h3 data-en>KaguCenter 2.0 &amp; Win98 Gradients</h3>
+          <p data-tr>4 sekmeli Win98 Görüntü Özellikleri, <strong>16 renk şeması</strong>, tam genişlik çift renkli başlık gradyanı ve <strong>Kullanıcılar &amp; Parolalar</strong> yönetimiyle Xfce Ayarlar Yöneticisi yerine tek merkez.</p>
+          <p data-en>Unified 15+ applet Control Panel replacing standalone Xfce Settings Manager, featuring 4-tab Win98 Display Properties, <strong>16 color schemes</strong>, smooth dual-color titlebar gradients, and <strong>Users &amp; Passwords</strong>.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag">NEW v1.3.0</span>
+          <h3 data-tr>KaguLogon, KaguReg &amp; KaguExit</h3>
+          <h3 data-en>KaguLogon, KaguReg &amp; KaguExit</h3>
+          <p data-tr>Klasik Win98 karşılama ve kilit ekranı (<code>LightDM</code> + <code>PAM</code>), <code>regedit.exe</code> tarzı <code>xfconf</code> kayıt düzenleyici (<strong>KaguReg</strong>) ve dama desenli kapatma diyaloğu (<strong>KaguExit</strong>).</p>
+          <p data-en>Classic Win98 <code>LightDM</code> login greeter &amp; <code>PAM</code> session lock screen, <code>regedit.exe</code>-inspired <code>xfconf</code> registry editor (<strong>KaguReg</strong>), and dithered Shut Down dialog (<strong>KaguExit</strong>).</p>
+        </article>
+        <article class="card">
+          <span class="card-tag">NEW v1.3.0</span>
+          <h3 data-tr>KaguMon (Performans İzleyici)</h3>
+          <h3 data-en>KaguMon (Hardware &amp; Stress Monitor)</h3>
+          <p data-tr>Görev Yöneticisi Performans sekmesi dilinde CPU/GPU kullanımı ve sıcaklığı, RAM/Swap, Disk I/O, Ağ hızları, 5 kademeli renk eşiği ve yerleşik <strong>Canlı Stres Testi</strong>.</p>
+          <p data-en>Win98 Task Manager Performance monitor tracking CPU/GPU load &amp; temps, RAM/Swap, Disk I/O, Network throughput, 5-stage alert thresholds, and built-in <strong>Live Stress Test</strong>.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag green">63+ APPS</span>
+          <h3 data-tr>KaguStore &amp; İsteğe Bağlı KaguGuard</h3>
+          <h3 data-en>KaguStore &amp; Optional KaguGuard</h3>
+          <p data-tr>APT + Flathub + AppImage destekli uygulama merkezi, canlı <code>apt-cache</code> / <code>flatpak</code> araması ve isteğe bağlı <strong>KaguGuard</strong> (<code>inotify</code> + <code>SHA-256</code> gerçek zamanlı dosya bütünlük ve izin kalkanı).</p>
+          <p data-en>63+ curated apps across APT, Flathub &amp; AppImage with live search, including optional <strong>KaguGuard</strong> (zero-polling <code>inotify</code> + <code>SHA-256</code> file integrity &amp; permission shield).</p>
         </article>
         <article class="card">
           <span class="card-tag green">CAIRO PIXEL ART</span>
@@ -160,11 +181,11 @@
           <p data-en>Zero font/emoji fallback bugs: 11 custom Cairo-rendered Win95 toolbar tool icons in KaguPaint plus classic Win95 Minesweeper with Cairo smiley, mines &amp; flags.</p>
         </article>
         <article class="card">
-          <span class="card-tag amber">WIN95 SHELL</span>
-          <h3 data-tr>Başlat Menüsü &amp; 32-bit ARGB İmleçler</h3>
-          <h3 data-en>Start Menu &amp; Repaired ARGB Cursors</h3>
-          <p data-tr>Whisker menüde dikey `30x320` piksel <strong>KaguraLinux</strong> şeridi, <strong>KagUpdater</strong>, <strong>KaguCenter</strong>, <strong>KaguAbout</strong> ve onarılmış 32-bit ARGB animasyonlu Win95 kum saati imleci.</p>
-          <p data-en>Vertical `30x320` <strong>KaguraLinux</strong> Whisker Start banner, native GTK3 <strong>KagUpdater</strong>, <strong>KaguCenter</strong> &amp; <strong>KaguAbout</strong>, plus crisp 32-bit ARGB animated hourglass cursor.</p>
+          <span class="card-tag amber">WIN98 SHELL</span>
+          <h3 data-tr>KagUpdater, Başlat Şeridi &amp; İmleçler</h3>
+          <h3 data-en>KagUpdater, Start Shell &amp; ARGB Cursors</h3>
+          <p data-tr>Whisker menüde dikey <code>30x320</code> piksel <strong>KaguraLinux</strong> şeridi, <strong>KagUpdater</strong>, <strong>KaguWelcome</strong>, <strong>KaguAbout</strong> ve onarılmış 32-bit ARGB animasyonlu Win95 kum saati imleci.</p>
+          <p data-en>Vertical <code>30x320</code> <strong>KaguraLinux</strong> Whisker Start banner, native GTK3 <strong>KagUpdater</strong>, <strong>KaguWelcome</strong> &amp; <strong>KaguAbout</strong>, plus crisp 32-bit ARGB animated hourglass cursor.</p>
         </article>
       </div>
     </section>
@@ -179,10 +200,10 @@
           <h3 data-tr>Donanım Uyumluluğu</h3>
           <h3 data-en>Hardware Compatibility Matrix</h3>
           <ul>
-            <li data-tr><strong>İşlemci:</strong> Intel Core 2 Duo (`x86_64-v1`) dahil tüm 64-bit x86 işlemciler.</li>
-            <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline `x86_64-v1` (Core 2 Duo / Athlon 64 X2).</li>
-            <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve Wine için `i386` mimarisi hazır gelir.</li>
-            <li data-en><strong>Multiarch:</strong> `i386` pre-enabled out of the box for Wine and legacy software.</li>
+            <li data-tr><strong>İşlemci:</strong> Intel Core 2 Duo (<code>x86_64-v1</code>) dahil tüm 64-bit x86 işlemciler.</li>
+            <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline <code>x86_64-v1</code> (Core 2 Duo / Athlon 64 X2).</li>
+            <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve Wine için <code>i386</code> mimarisi hazır gelir.</li>
+            <li data-en><strong>Multiarch:</strong> <code>i386</code> pre-enabled out of the box for Wine and legacy software.</li>
             <li data-tr><strong>Önyükleme:</strong> Hem Legacy BIOS (ISOLINUX) hem UEFI (GRUB2) hibrit ISO desteği.</li>
             <li data-en><strong>Boot:</strong> Hybrid ISO supporting both Legacy BIOS (ISOLINUX) and modern UEFI (GRUB2).</li>
           </ul>
@@ -191,10 +212,10 @@
           <h3 data-tr>Çift Dilli Masaüstü (TR / EN)</h3>
           <h3 data-en>Native Turkish &amp; English Bilingual Setup</h3>
           <ul>
-            <li data-tr>Tüm özel Kagura uygulamaları (`control`, `updater`, `store`, `paint`, `mines`, `about`) anlık TR/EN yerelleştirmeye sahiptir.</li>
-            <li data-en>Every custom Kagura app (`control`, `updater`, `store`, `paint`, `mines`, `about`) supports full Turkish &amp; English UI.</li>
-            <li data-tr>Türkçe Q (`tr`) ve İngilizce (`us`) klavye düzenleri kurulum ve canlı oturumda hazırdır.</li>
-            <li data-en>Pre-configured Turkish Q (`tr`) and US (`us`) keyboard layouts out of the box.</li>
+            <li data-tr>Tüm özel Kagura uygulamaları (<code>KaguCenter</code>, <code>KagUpdater</code>, <code>KaguStore</code>, <code>KaguMon</code>, <code>KaguGuard</code>, <code>KaguReg</code>, <code>KaguLogon</code>, <code>KaguPaint</code>, <code>KaguMines</code>, <code>KaguAbout</code>) tam TR/EN yerelleştirmeye sahiptir.</li>
+            <li data-en>Every custom Kagura app (<code>KaguCenter</code>, <code>KagUpdater</code>, <code>KaguStore</code>, <code>KaguMon</code>, <code>KaguGuard</code>, <code>KaguReg</code>, <code>KaguLogon</code>, <code>KaguPaint</code>, <code>KaguMines</code>, <code>KaguAbout</code>) supports full Turkish &amp; English UI.</li>
+            <li data-tr>Türkçe Q (<code>tr</code>) ve İngilizce (<code>us</code>) klavye düzenleri kurulum ve canlı oturumda hazırdır.</li>
+            <li data-en>Pre-configured Turkish Q (<code>tr</code>) and US (<code>us</code>) keyboard layouts out of the box.</li>
             <li data-tr>Özgün <strong>GPG imzalı APT deposu</strong> ile tam ISO indirmeden sürüm yükseltme!</li>
             <li data-en>In-place upgrades through the official <strong>GPG-signed APT repository</strong>!</li>
           </ul>
