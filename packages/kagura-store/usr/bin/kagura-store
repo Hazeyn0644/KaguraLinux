@@ -1,27 +1,75 @@
 #!/usr/bin/env python3
-"""Kagura Software Center — 90s Explorer-style curated + live APT & Flathub storefront."""
+"""KaguStore 2.0 — Pardus-style Unified Software Center & System Updater for KaguraLinux.
+
+Creator: Hamza Baybars Boyraz (Hazeyn0644)
+"""
 
 from __future__ import annotations
 
+import argparse
+from datetime import datetime
 import html
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import threading
+import time
+import urllib.request
+
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GLib, Gtk
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 CATALOG_PATH = "/usr/share/kagura-store/catalog.json"
 BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
 APPIMAGE_ROOT = "/opt/kagura-apps"
 APPIMAGE_HELPER = "/usr/lib/kagura-store/appimage-helper"
+SOUND_BIN = "/usr/bin/kagura-play-sound"
 PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]+$")
+UPGRADABLE_RE = re.compile(r"^([^\s/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]")
+
+REBOOT_PREFIXES = (
+    "linux-image",
+    "linux-headers",
+    "systemd",
+    "libc6",
+    "dbus",
+    "xserver-xorg",
+    "lightdm",
+    "xfce4-session",
+    "xfwm4",
+    "kaguralinux-base",
+    "grub-",
+    "initramfs-tools",
+    "firmware-",
+    "intel-microcode",
+    "amd64-microcode",
+)
 
 STORE_CSS = b"""
+window, .kagustore-root {
+    background-color: #c0c0c0;
+    color: #000000;
+}
+.kagustore-header {
+    background-image: linear-gradient(to right, #000080, #1084d0);
+    color: #ffffff;
+    padding: 5px 10px;
+}
+.kagustore-banner {
+    background-color: #dcdcdc;
+    color: #111111;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 4px 8px;
+}
 #kagura-store-cats, #kagura-store-tree {
     background-color: #ffffff;
     color: #000000;
@@ -34,12 +82,19 @@ STORE_CSS = b"""
     color: #ffffff;
 }
 #kagura-store-status {
-    border: 1px solid #808080;
+    background-color: #c0c0c0;
+    color: #000000;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
     padding: 4px 8px;
 }
 """
 
 CATEGORIES = (
+    ("kagura", "★ Kagura Uygulamaları", "★ Kagura Suite"),
+    ("updates", "↻ Güncellemeler (0)", "↻ Updates (0)"),
     ("all", "Vitrin (Tümü)", "Featured (All)"),
     ("flathub", "Flathub Popüler", "Flathub Popular"),
     ("internet", "İnternet & İletişim", "Internet"),
@@ -51,8 +106,32 @@ CATEGORIES = (
     ("installed", "Kurulu Uygulamalar", "Installed Apps"),
 )
 
+DEFAULT_LAUNCH_CMDS = {
+    "kagura-control": "/usr/bin/kagura-control",
+    "kagura-greeter": "/usr/bin/kagura-lock",
+    "kagura-monitor": "/usr/bin/kagura-monitor",
+    "kagura-wine": "/usr/bin/kagura-wine",
+    "kagura-guard": "/usr/bin/kagura-guard",
+    "kagura-classic-apps": "/usr/bin/kagura-paint",
+    "kagura-welcome": "/usr/bin/kagura-welcome",
+    "kagura-about": "/usr/bin/kagura-about",
+    "firefox-esr": "firefox-esr",
+    "chromium": "chromium",
+    "audacious": "audacious",
+    "gimp": "gimp",
+    "vlc": "vlc",
+    "geany": "geany",
+    "gparted": "pkexec gparted",
+    "timeshift": "pkexec timeshift-gtk",
+    "bleachbit": "bleachbit",
+}
 
-def is_turkish() -> bool:
+CORE_PROTECTED_PKGS = frozenset({"kagura-control", "kagura-store", "kagura-greeter"})
+
+
+def is_turkish(override: str = "") -> bool:
+    if override in ("tr", "en"):
+        return override == "tr"
     lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
     if not lang and os.path.exists("/etc/default/locale"):
         try:
@@ -66,30 +145,56 @@ def is_turkish() -> bool:
     return lang.lower().startswith("tr")
 
 
-def get_installed_packages() -> set[str]:
-    installed: set[str] = set()
+def get_installed_apt_versions() -> dict[str, str]:
+    """Read /var/lib/dpkg/status directly in pure Python (~12ms, zero subprocesses)."""
+    versions: dict[str, str] = {}
+    status_path = "/var/lib/dpkg/status"
+    if os.path.isfile(status_path):
+        try:
+            with open(status_path, "r", encoding="utf-8", errors="replace") as fh:
+                content = fh.read()
+            for stanza in content.split("\n\n"):
+                pkg = ""
+                ver = ""
+                installed = False
+                for line in stanza.splitlines():
+                    if line.startswith("Package: "):
+                        pkg = line[9:].strip().split(":", 1)[0]
+                    elif line.startswith("Status: "):
+                        installed = line.endswith(" installed")
+                    elif line.startswith("Version: "):
+                        ver = line[9:].strip()
+                if installed and pkg:
+                    versions[pkg] = ver
+            return versions
+        except OSError:
+            pass
+
     try:
         out = subprocess.check_output(
-            ["dpkg-query", "-W", "-f=${Package}\t${db:Status-Abbrev}\n"],
+            ["dpkg-query", "-W", "-f=${Package}\t${db:Status-Abbrev}\t${Version}\n"],
             text=True,
             stderr=subprocess.DEVNULL,
         )
         for line in out.splitlines():
-            parts = line.split("\t", 1)
-            if len(parts) == 2 and parts[1].startswith("ii"):
-                installed.add(parts[0].split(":", 1)[0])
+            parts = line.split("\t")
+            if len(parts) >= 3 and parts[1].startswith("ii"):
+                versions[parts[0].split(":", 1)[0]] = parts[2].strip()
     except Exception:
         pass
-    return installed
+    return versions
 
 
 def get_installed_flatpaks() -> set[str]:
     installed: set[str] = set()
+    if not shutil.which("flatpak"):
+        return installed
     try:
         out = subprocess.check_output(
             ["flatpak", "list", "--app", "--columns=application"],
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=6,
         )
         for line in out.splitlines():
             app_id = line.strip()
@@ -100,21 +205,180 @@ def get_installed_flatpaks() -> set[str]:
     return installed
 
 
-def get_installed_appimages() -> set[str]:
-    installed: set[str] = set()
+def get_installed_appimages() -> dict[str, dict]:
+    installed: dict[str, dict] = {}
     if not os.path.isdir(APPIMAGE_ROOT):
         return installed
     try:
         for entry in os.listdir(APPIMAGE_ROOT):
-            if os.path.isfile(os.path.join(APPIMAGE_ROOT, entry, ".installed")):
-                installed.add(entry)
+            marker = os.path.join(APPIMAGE_ROOT, entry, ".installed")
+            if os.path.isfile(marker):
+                try:
+                    with open(marker, "r", encoding="utf-8") as fh:
+                        meta = json.load(fh)
+                    installed[entry] = meta if isinstance(meta, dict) else {}
+                except Exception:
+                    installed[entry] = {}
     except OSError:
         pass
     return installed
 
 
+def flathub_configured() -> bool:
+    if not shutil.which("flatpak"):
+        return False
+    try:
+        out = subprocess.check_output(
+            ["flatpak", "remotes", "--columns=name"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        return "flathub" in out.split()
+    except Exception:
+        return False
+
+
+def scan_upgradable_apt() -> tuple[list[dict], str]:
+    """Return (apt_updates, estimated_download_size) safely."""
+    updates: list[dict] = []
+    try:
+        out = subprocess.check_output(
+            ["apt", "list", "--upgradable"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+            timeout=15,
+        )
+        for line in out.splitlines():
+            m = UPGRADABLE_RE.match(line.strip())
+            if not m:
+                continue
+            pkg, new_ver, cur_ver = m.groups()
+            is_kagura = pkg.startswith("kagura")
+            updates.append(
+                {
+                    "source": "apt",
+                    "source_label": "Kagura APT" if is_kagura else "Sistem APT",
+                    "package": pkg,
+                    "name": pkg,
+                    "cur_ver": cur_ver,
+                    "new_ver": new_ver,
+                    "is_kagura": is_kagura,
+                }
+            )
+    except Exception:
+        pass
+
+    dl_size = ""
+    if updates:
+        try:
+            out = subprocess.check_output(
+                ["apt-get", "-s", "full-upgrade"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                env={**os.environ, "LC_ALL": "C"},
+                timeout=12,
+            )
+            m = re.search(r"Need to get\s+([0-9.,]+\s*\S+)", out)
+            if m:
+                dl_size = m.group(1).rstrip(".")
+        except Exception:
+            pass
+
+    updates.sort(key=lambda d: (0 if d["is_kagura"] else 1, d["package"]))
+    return updates, dl_size
+
+
+def scan_upgradable_flatpaks() -> list[dict]:
+    updates: list[dict] = []
+    if not shutil.which("flatpak"):
+        return updates
+    try:
+        out = subprocess.check_output(
+            ["flatpak", "remote-ls", "--updates", "--columns=application,name,version"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=12,
+        )
+        for line in out.splitlines():
+            parts = [p.strip() for p in line.split("\t")]
+            if not parts or not parts[0] or not PKG_RE.fullmatch(parts[0]):
+                continue
+            app_id = parts[0]
+            name = parts[1] if len(parts) > 1 and parts[1] else app_id
+            ver = parts[2] if len(parts) > 2 and parts[2] else "latest"
+            updates.append(
+                {
+                    "source": "flathub",
+                    "source_label": "Flathub",
+                    "package": app_id,
+                    "name": name,
+                    "cur_ver": "installed",
+                    "new_ver": ver,
+                    "is_kagura": False,
+                }
+            )
+    except Exception:
+        pass
+    return updates
+
+
+def scan_upgradable_appimages(catalog: list[dict], installed_appimages: dict[str, dict]) -> list[dict]:
+    updates: list[dict] = []
+    if not installed_appimages:
+        return updates
+    by_pkg = {it.get("package"): it for it in catalog if it.get("source") == "appimage"}
+    for pkg, meta in installed_appimages.items():
+        entry = by_pkg.get(pkg)
+        if not entry:
+            continue
+        repo = entry.get("github_repo", "")
+        old_url = str(meta.get("url", ""))
+        if not repo or not old_url:
+            continue
+        try:
+            req = urllib.request.Request(
+                f"https://api.github.com/repos/{repo}/releases/latest",
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "kagura-store/2.0"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            tag = str(data.get("tag_name", "latest"))
+            for asset in data.get("assets", []):
+                low = str(asset.get("name", "")).lower()
+                if not low.endswith(".appimage") or "arm64" in low or "aarch64" in low or "i386" in low:
+                    continue
+                new_url = str(asset.get("browser_download_url", ""))
+                if new_url and new_url != old_url:
+                    updates.append(
+                        {
+                            "source": "appimage",
+                            "source_label": "AppImage",
+                            "package": pkg,
+                            "name": entry.get("name", pkg),
+                            "cur_ver": "installed",
+                            "new_ver": tag,
+                            "is_kagura": False,
+                        }
+                    )
+                break
+        except Exception:
+            continue
+    return updates
+
+
+def needs_reboot(upgraded_pkgs: list[str]) -> bool:
+    if os.path.exists("/var/run/reboot-required") or os.path.exists("/run/reboot-required"):
+        return True
+    for pkg in upgraded_pkgs:
+        low = pkg.lower()
+        if any(low.startswith(prefix) for prefix in REBOOT_PREFIXES):
+            return True
+    return False
+
+
 def build_batch_install_cmd(items: list[tuple[str, str]], has_flathub: bool) -> str:
-    """Build one shell command installing selected (source, pkg) items cleanly."""
     apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
     fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
     apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
@@ -141,8 +405,11 @@ def build_batch_install_cmd(items: list[tuple[str, str]], has_flathub: bool) -> 
 
 
 def build_batch_remove_cmd(items: list[tuple[str, str]]) -> str:
-    """Build one shell command removing selected (source, pkg) items cleanly."""
-    apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
+    apts = [
+        shlex.quote(pkg)
+        for src, pkg in items
+        if src == "apt" and PKG_RE.fullmatch(pkg) and pkg not in CORE_PROTECTED_PKGS
+    ]
     fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
     apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
 
@@ -157,33 +424,34 @@ def build_batch_remove_cmd(items: list[tuple[str, str]]) -> str:
     return " && ".join(parts)
 
 
-def flathub_configured() -> bool:
-    try:
-        out = subprocess.check_output(
-            ["flatpak", "remotes", "--columns=name"],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
-        return "flathub" in out.split()
-    except Exception:
-        return False
+def build_batch_update_cmd(items: list[tuple[str, str]], update_all_apt: bool = False) -> str:
+    apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
+    fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
+    apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
+
+    parts: list[str] = []
+    if update_all_apt:
+        parts.append("DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y")
+    elif apts:
+        parts.append(f"DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -- {' '.join(apts)}")
+    if fhs:
+        parts.append(f"flatpak update -y {' '.join(fhs)}")
+    for pkg in apps:
+        parts.append(f"{APPIMAGE_HELPER} install {pkg}")
+
+    return " && ".join(parts)
 
 
 def _is_library_noise(pkg: str) -> bool:
-    return (
-        pkg.endswith(("-dev", "-dbg", "-dbgsym", "-doc", "-perl"))
-        or pkg.startswith("lib")
-    )
+    return pkg.endswith(("-dev", "-dbg", "-dbgsym", "-doc", "-perl")) or pkg.startswith("lib")
 
 
 def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
-    """Query Debian APT (60k+ packages) and Flathub (2.5k+ apps)."""
     results: list[dict] = []
     seen: set[tuple[str, str]] = set()
     q_low = query.lower()
     want_libs = q_low.startswith("lib") or "-dev" in q_low
 
-    # 1. Flathub search (high-level desktop apps first)
     if include_flathub:
         try:
             out = subprocess.check_output(
@@ -198,26 +466,16 @@ def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
                 if len(parts) < 3:
                     continue
                 name, desc, app_id = parts[0], parts[1], parts[2]
-                if not PKG_RE.fullmatch(app_id) or "." not in app_id:
-                    continue
-                if ("flathub", app_id) in seen:
+                if not PKG_RE.fullmatch(app_id) or "." not in app_id or ("flathub", app_id) in seen:
                     continue
                 seen.add(("flathub", app_id))
-                results.append(
-                    {
-                        "name": name or app_id,
-                        "package": app_id,
-                        "source": "flathub",
-                        "desc": desc,
-                    }
-                )
+                results.append({"name": name or app_id, "package": app_id, "source": "flathub", "desc": desc})
                 fh_count += 1
                 if fh_count >= 60:
                     break
         except Exception:
             pass
 
-    # 2. Debian APT full repository search
     try:
         out = subprocess.check_output(
             ["apt-cache", "search", "--", query],
@@ -235,12 +493,7 @@ def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
             if not PKG_RE.fullmatch(pkg) or ("apt", pkg) in seen:
                 continue
             seen.add(("apt", pkg))
-            item = {
-                "name": pkg,
-                "package": pkg,
-                "source": "apt",
-                "desc": desc.strip(),
-            }
+            item = {"name": pkg, "package": pkg, "source": "apt", "desc": desc.strip()}
             if not want_libs and _is_library_noise(pkg):
                 libs.append(item)
             else:
@@ -255,14 +508,16 @@ def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
 
 
 class KaguraStore(Gtk.Window):
-    """Windows 95/98 Explorer-style curated + live APT & Flathub storefront."""
+    """Pardus-style unified KaguStore 2.0: native Kagu* suite + Updates + Repos."""
 
-    def __init__(self) -> None:
-        self.tr = is_turkish()
+    def __init__(self, initial_cat: str = "kagura", check_on_open: bool = False, lang_override: str = "") -> None:
+        self.tr = is_turkish(lang_override)
         super().__init__(
-            title="KaguStore — Uygulama Merkezi" if self.tr else "KaguStore — Software Center"
+            title="KaguStore 2.0 — Uygulama ve Güncelleme Merkezi"
+            if self.tr
+            else "KaguStore 2.0 — Software & Update Center"
         )
-        self.set_default_size(840, 560)
+        self.set_default_size(1060, 620)
         self.set_position(Gtk.WindowPosition.CENTER)
         if os.path.exists(BADGE_PATH):
             try:
@@ -272,36 +527,91 @@ class KaguraStore(Gtk.Window):
 
         provider = Gtk.CssProvider()
         provider.load_from_data(STORE_CSS)
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
 
         self.busy = False
         self.searching = False
+        self.reloading = False
         self.pulse_id = 0
-        self.current_cat = "all"
+        self.current_cat = initial_cat if any(c[0] == initial_cat for c in CATEGORIES) else "kagura"
         self.live_results: list[dict] | None = None
         self.live_query = ""
         self.catalog = self._load_catalog()
         self.checked_items: dict[tuple[str, str], str] = {}
         self.pending_clear_keys: list[tuple[str, str]] = []
-        self.installed_apt = get_installed_packages()
-        self.installed_flatpak = get_installed_flatpaks()
-        self.installed_appimage = get_installed_appimages()
+        self.last_task_pkgs: list[str] = []
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        root.set_border_width(8)
+        # Fast synchronous pure-Python dpkg state (~12ms), Flatpak/Updates run async!
+        self.installed_versions: dict[str, str] = get_installed_apt_versions()
+        self.installed_apt: set[str] = set(self.installed_versions.keys())
+        self.installed_flatpak: set[str] = set()
+        self.installed_appimages: dict[str, dict] = get_installed_appimages()
+        self.installed_appimage: set[str] = set(self.installed_appimages.keys())
+        self.has_flathub: bool = False
+
+        self.upgradable_list: list[dict] = []
+        self.upgradable_map: dict[tuple[str, str], dict] = {}
+        self.update_dl_size: str = ""
+        self.last_sync_label: str = ""
+
+        # Initialize stores before building selectable widgets
+        # 0:checked, 1:status, 2:source_lbl, 3:name, 4:desc, 5:pkg, 6:source_key, 7:ver_info, 8:launch_cmd, 9:protected
+        self.app_store = Gtk.ListStore(bool, str, str, str, str, str, str, str, str, bool)
+        self.cat_rows: dict[str, Gtk.ListBoxRow] = {}
+        self.cat_labels: dict[str, Gtk.Label] = {}
+        self.info_banner = Gtk.Label(xalign=0.0)
+        self.status_lbl = Gtk.Label(xalign=0.0)
+        self.flatpak_btn = Gtk.Button(
+            label="Flathub Kur" if self.tr else "Enable Flathub"
+        )
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        root.get_style_context().add_class("kagustore-root")
         self.add(root)
 
-        root.pack_start(self._build_toolbar(), False, False, 0)
-        root.pack_start(self._build_split_pane(), True, True, 0)
+        # Classic Win98 Header Strip
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hdr.get_style_context().add_class("kagustore-header")
+        hdr_lbl = Gtk.Label()
+        hdr_lbl.set_markup(
+            "<b>"
+            + (
+                "KaguStore 2.0 — Kagura Uygulamaları &amp; Birleşik Güncelleme Merkezi"
+                if self.tr
+                else "KaguStore 2.0 — Kagura Suite &amp; Unified Update Center"
+            )
+            + "</b>"
+        )
+        hdr_lbl.set_xalign(0.0)
+        hdr.pack_start(hdr_lbl, True, True, 0)
+        self.hdr_meta_lbl = Gtk.Label(
+            label="APT + Kagura + Flathub + AppImage"
+        )
+        hdr.pack_end(self.hdr_meta_lbl, False, False, 2)
+        root.pack_start(hdr, False, False, 0)
+
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_border_width(8)
+        root.pack_start(inner, True, True, 0)
+
+        inner.pack_start(self._build_toolbar(), False, False, 0)
+
+        self.info_banner.set_line_wrap(True)
+        self.info_banner.get_style_context().add_class("kagustore-banner")
+        inner.pack_start(self.info_banner, False, False, 0)
+
+        inner.pack_start(self._build_split_pane(), True, True, 0)
 
         self.progress = Gtk.ProgressBar()
         self.progress.set_no_show_all(True)
-        root.pack_start(self.progress, False, False, 0)
+        inner.pack_start(self.progress, False, False, 0)
 
         self.expander = Gtk.Expander(
-            label="Kurulum / Paket Çıktısı" if self.tr else "Installation / Package Output"
+            label="Kurulum / Güncelleme Çıktısı" if self.tr else "Installation / Update Log"
         )
         self.log_buf = Gtk.TextBuffer()
         self.log_view = Gtk.TextView(buffer=self.log_buf)
@@ -309,22 +619,22 @@ class KaguraStore(Gtk.Window):
         self.log_view.set_monospace(True)
         log_scroll = Gtk.ScrolledWindow()
         log_scroll.set_shadow_type(Gtk.ShadowType.IN)
-        log_scroll.set_min_content_height(110)
+        log_scroll.set_min_content_height(105)
         log_scroll.add(self.log_view)
         self.expander.add(log_scroll)
-        root.pack_start(self.expander, False, False, 0)
+        inner.pack_start(self.expander, False, False, 0)
 
-        root.pack_start(self._build_action_bar(), False, False, 0)
+        inner.pack_start(self._build_action_bar(), False, False, 0)
 
         status_frame = Gtk.Frame()
         status_frame.set_name("kagura-store-status")
         status_frame.set_shadow_type(Gtk.ShadowType.IN)
-        self.status_lbl = Gtk.Label()
-        self.status_lbl.set_xalign(0.0)
         status_frame.add(self.status_lbl)
-        root.pack_end(status_frame, False, False, 0)
+        inner.pack_end(status_frame, False, False, 0)
 
         self._populate_apps()
+        self.cat_list.connect("row-selected", self._on_category_selected)
+        GLib.idle_add(self._kickoff_async_scan, check_on_open)
 
     def _load_catalog(self) -> list[dict]:
         try:
@@ -341,7 +651,7 @@ class KaguraStore(Gtk.Window):
 
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text(
-            "Vitrin veya tüm depolarda (60.000+ APT + Flathub) ara..."
+            "Uygulama ara veya tüm depolarda (60.000+ APT + Flathub) aramak için Enter..."
             if self.tr
             else "Search catalog or press Enter to search 60,000+ APT & Flathub apps..."
         )
@@ -349,19 +659,20 @@ class KaguraStore(Gtk.Window):
         self.search_entry.connect("activate", lambda *_: self._on_live_search())
         bar.pack_start(self.search_entry, True, True, 0)
 
-        self.search_all_btn = Gtk.Button(
-            label="Tüm Depolarda Ara" if self.tr else "Search All Repos"
-        )
+        self.search_all_btn = Gtk.Button(label="Tüm Depolarda Ara" if self.tr else "Search All Repos")
         self.search_all_btn.connect("clicked", lambda *_: self._on_live_search())
         bar.pack_start(self.search_all_btn, False, False, 0)
 
+        self.check_upd_btn = Gtk.Button(
+            label="↻ Güncellemeleri Denetle" if self.tr else "↻ Check Updates"
+        )
+        self.check_upd_btn.connect("clicked", self._on_check_updates_apt)
+        bar.pack_start(self.check_upd_btn, False, False, 0)
+
         self.refresh_btn = Gtk.Button(label="Yenile" if self.tr else "Refresh")
-        self.refresh_btn.connect("clicked", lambda *_: self._refresh_state())
+        self.refresh_btn.connect("clicked", lambda *_: self._kickoff_async_scan(False))
         bar.pack_start(self.refresh_btn, False, False, 0)
 
-        self.flatpak_btn = Gtk.Button(
-            label="Flatpak + Flathub Kur" if self.tr else "Enable Flatpak + Flathub"
-        )
         self.flatpak_btn.connect("clicked", self._on_setup_flatpak)
         bar.pack_start(self.flatpak_btn, False, False, 0)
 
@@ -372,7 +683,7 @@ class KaguraStore(Gtk.Window):
 
     def _build_split_pane(self) -> Gtk.Widget:
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        paned.set_position(195)
+        paned.set_position(210)
 
         cat_scroll = Gtk.ScrolledWindow()
         cat_scroll.set_shadow_type(Gtk.ShadowType.IN)
@@ -392,10 +703,11 @@ class KaguraStore(Gtk.Window):
             lbl.set_margin_bottom(6)
             row.add(lbl)
             self.cat_list.add(row)
-        self.cat_list.connect("row-selected", self._on_category_selected)
-        first_row = self.cat_list.get_row_at_index(0)
-        if first_row:
-            self.cat_list.select_row(first_row)
+            self.cat_rows[cid] = row
+            self.cat_labels[cid] = lbl
+        init_row = self.cat_rows.get(self.current_cat) or self.cat_list.get_row_at_index(0)
+        if init_row:
+            self.cat_list.select_row(init_row)
         cat_scroll.add(self.cat_list)
         paned.pack1(cat_scroll, False, False)
 
@@ -403,8 +715,6 @@ class KaguraStore(Gtk.Window):
         app_scroll.set_shadow_type(Gtk.ShadowType.IN)
         app_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
 
-        # checked, status, source_label, name, description, package, source_key
-        self.app_store = Gtk.ListStore(bool, str, str, str, str, str, str)
         self.tree = Gtk.TreeView(model=self.app_store)
         self.tree.set_name("kagura-store-tree")
         self.tree.set_rules_hint(True)
@@ -412,18 +722,20 @@ class KaguraStore(Gtk.Window):
         toggle = Gtk.CellRendererToggle()
         toggle.connect("toggled", self._on_row_toggled)
         sel_col = Gtk.TreeViewColumn("Seç" if self.tr else "Sel", toggle, active=0)
-        sel_col.set_fixed_width(42)
+        sel_col.set_fixed_width(40)
         self.tree.append_column(sel_col)
 
         cols = (
-            ("Durum" if self.tr else "Status", 1, 74),
-            ("Kaynak" if self.tr else "Source", 2, 74),
-            ("Uygulama" if self.tr else "Application", 3, 155),
-            ("Açıklama" if self.tr else "Description", 4, 240),
-            ("Paket / Kimlik" if self.tr else "Package / ID", 5, 140),
+            ("Durum" if self.tr else "Status", 1, 95, False),
+            ("Kaynak" if self.tr else "Source", 2, 70, False),
+            ("Uygulama" if self.tr else "Application", 3, 215, True),
+            ("Açıklama / Sürüm Farkı" if self.tr else "Description / Version", 4, 305, True),
+            ("Paket / Kimlik" if self.tr else "Package / ID", 5, 115, False),
         )
-        for title, idx, min_w in cols:
+        for title, idx, min_w, do_ellipsize in cols:
             renderer = Gtk.CellRendererText()
+            if do_ellipsize:
+                renderer.set_property("ellipsize", Pango.EllipsizeMode.END)
             col = Gtk.TreeViewColumn(title, renderer, text=idx)
             col.set_resizable(True)
             col.set_min_width(min_w)
@@ -439,15 +751,25 @@ class KaguraStore(Gtk.Window):
     def _build_action_bar(self) -> Gtk.Widget:
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
 
+        self.open_btn = Gtk.Button(label="▶ Aç" if self.tr else "▶ Open")
+        self.open_btn.set_size_request(95, 32)
+        self.open_btn.connect("clicked", self._on_open_clicked)
+        bar.pack_start(self.open_btn, False, False, 0)
+
         self.install_btn = Gtk.Button(label="Kur" if self.tr else "Install")
-        self.install_btn.set_size_request(110, 32)
+        self.install_btn.set_size_request(140, 32)
         self.install_btn.connect("clicked", self._on_install_clicked)
         bar.pack_start(self.install_btn, False, False, 0)
 
         self.remove_btn = Gtk.Button(label="Kaldır" if self.tr else "Remove")
-        self.remove_btn.set_size_request(130, 32)
+        self.remove_btn.set_size_request(115, 32)
         self.remove_btn.connect("clicked", self._on_remove_clicked)
         bar.pack_start(self.remove_btn, False, False, 0)
+
+        self.update_all_btn = Gtk.Button(label="Tümünü Güncelle" if self.tr else "Update All")
+        self.update_all_btn.set_no_show_all(True)
+        self.update_all_btn.connect("clicked", self._on_update_all_clicked)
+        bar.pack_start(self.update_all_btn, False, False, 0)
 
         self.clear_sel_btn = Gtk.Button(
             label="Seçimi Temizle (0)" if self.tr else "Clear Selection (0)"
@@ -456,12 +778,17 @@ class KaguraStore(Gtk.Window):
         self.clear_sel_btn.connect("clicked", self._on_clear_selection)
         bar.pack_start(self.clear_sel_btn, False, False, 0)
 
-        self.back_cat_btn = Gtk.Button(
-            label="Vitrine Dön" if self.tr else "Back to Catalog"
-        )
+        self.back_cat_btn = Gtk.Button(label="Vitrine Dön" if self.tr else "Back to Catalog")
         self.back_cat_btn.set_no_show_all(True)
         self.back_cat_btn.connect("clicked", self._on_clear_live_search)
         bar.pack_start(self.back_cat_btn, False, False, 0)
+
+        self.reboot_btn = Gtk.Button(
+            label="Şimdi Yeniden Başlat" if self.tr else "Reboot Now"
+        )
+        self.reboot_btn.set_no_show_all(True)
+        self.reboot_btn.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "reboot"]))
+        bar.pack_end(self.reboot_btn, False, False, 0)
 
         close_btn = Gtk.Button(label="Kapat" if self.tr else "Close")
         close_btn.set_size_request(90, 32)
@@ -469,9 +796,77 @@ class KaguraStore(Gtk.Window):
         bar.pack_end(close_btn, False, False, 0)
         return bar
 
+    def _kickoff_async_scan(self, auto_check_apt: bool = False) -> bool:
+        if self.reloading or self.busy:
+            return False
+        self.reloading = True
+        catalog_snapshot = list(self.catalog)
+
+        def worker() -> None:
+            apt_vers = get_installed_apt_versions()
+            fh_ok = flathub_configured()
+            fp_inst = get_installed_flatpaks()
+            ai_inst = get_installed_appimages()
+            apt_upds, dl_size = scan_upgradable_apt()
+            fp_upds = scan_upgradable_flatpaks() if fh_ok else []
+            ai_upds = scan_upgradable_appimages(catalog_snapshot, ai_inst) if ai_inst else []
+            all_upds = apt_upds + fp_upds + ai_upds
+            GLib.idle_add(
+                self._apply_async_scan,
+                apt_vers,
+                fh_ok,
+                fp_inst,
+                ai_inst,
+                all_upds,
+                dl_size,
+                auto_check_apt,
+            )
+
+        threading.Thread(target=worker, daemon=True).start()
+        return False
+
+    def _apply_async_scan(
+        self,
+        apt_vers: dict[str, str],
+        fh_ok: bool,
+        fp_inst: set[str],
+        ai_inst: dict[str, dict],
+        all_upds: list[dict],
+        dl_size: str,
+        auto_check_apt: bool,
+    ) -> None:
+        self.reloading = False
+        self.installed_versions = apt_vers
+        self.installed_apt = set(apt_vers.keys())
+        self.has_flathub = fh_ok
+        self.installed_flatpak = fp_inst
+        self.installed_appimages = ai_inst
+        self.installed_appimage = set(ai_inst.keys())
+        self.upgradable_list = all_upds
+        self.upgradable_map = {(u["source"], u["package"]): u for u in all_upds}
+        self.update_dl_size = dl_size
+        self.last_sync_label = datetime.now().strftime("%H:%M")
+
+        upd_lbl = self.cat_labels.get("updates")
+        if upd_lbl:
+            cnt = len(all_upds)
+            upd_lbl.set_text(
+                f"↻ Güncellemeler ({cnt})" if self.tr else f"↻ Updates ({cnt})"
+            )
+
+        self._populate_apps()
+        if auto_check_apt and len(all_upds) == 0:
+            self.status_lbl.set_text(
+                self._t_str("Önbellek güncelse güncel; yeni sürümler için 'Güncellemeleri Denetle'yi kullanın.",
+                            "System is up to date (click Check Updates to sync remote repos).")
+            )
+
+    def _t_str(self, tr_s: str, en_s: str) -> str:
+        return tr_s if self.tr else en_s
+
     def _on_category_selected(self, _lb, row: Gtk.ListBoxRow | None) -> None:
         if row is not None:
-            self.current_cat = getattr(row, "cat_id", "all")
+            self.current_cat = getattr(row, "cat_id", "kagura")
             self.live_results = None
             if hasattr(self, "back_cat_btn"):
                 self.back_cat_btn.hide()
@@ -498,9 +893,10 @@ class KaguraStore(Gtk.Window):
         query = self.search_entry.get_text().strip()
         if len(query) < 2:
             self.status_lbl.set_text(
-                "Tüm depolarda aramak için en az 2 karakter yazın."
-                if self.tr
-                else "Enter at least 2 characters to search all APT & Flathub repos."
+                self._t_str(
+                    "Tüm depolarda aramak için en az 2 karakter yazın.",
+                    "Enter at least 2 characters to search all APT & Flathub repos.",
+                )
             )
             return
 
@@ -510,11 +906,12 @@ class KaguraStore(Gtk.Window):
         if not self.pulse_id:
             self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
         self.status_lbl.set_text(
-            f"APT ve Flathub depolarında aranıyor: '{query}'..."
-            if self.tr
-            else f"Searching APT and Flathub repositories for '{query}'..."
+            self._t_str(
+                f"APT ve Flathub depolarında aranıyor: '{query}'...",
+                f"Searching APT and Flathub repositories for '{query}'...",
+            )
         )
-        include_fh = flathub_configured()
+        include_fh = self.has_flathub
 
         def worker() -> None:
             found = search_live_repos(query, include_fh)
@@ -542,11 +939,49 @@ class KaguraStore(Gtk.Window):
             return pkg in self.installed_appimage
         return pkg in self.installed_apt
 
-    def _append_store_row(self, src: str, pkg: str, name: str, desc: str, src_lbl: str) -> bool:
+    def _append_store_row(
+        self,
+        src: str,
+        pkg: str,
+        name: str,
+        desc: str,
+        src_lbl: str,
+        launch_cmd: str = "",
+        protected: bool = False,
+        status_override: str = "",
+    ) -> bool:
         is_inst = self._is_installed(pkg, src)
-        st_txt = ("Kurulu" if self.tr else "Installed") if is_inst else ("Hazır" if self.tr else "Available")
+        ver = self.installed_versions.get(pkg, "") if src == "apt" else ""
+        upd = self.upgradable_map.get((src, pkg))
+        if status_override:
+            st_txt = status_override
+        elif upd is not None:
+            st_txt = self._t_str(f"Güncelleme ({upd['new_ver']})", f"Update ({upd['new_ver']})")
+        elif is_inst and (protected or pkg in CORE_PROTECTED_PKGS):
+            v_str = f" v{ver}" if ver else ""
+            st_txt = self._t_str(f"Çekirdek{v_str}", f"Core{v_str}")
+        elif is_inst:
+            v_str = f" v{ver}" if ver else ""
+            st_txt = self._t_str(f"Kurulu{v_str}", f"Installed{v_str}")
+        else:
+            st_txt = self._t_str("Hazır", "Available")
+
         checked = (src, pkg) in self.checked_items
-        self.app_store.append([checked, st_txt, src_lbl, name, desc, pkg, src])
+        cmd = launch_cmd or DEFAULT_LAUNCH_CMDS.get(pkg, "")
+        self.app_store.append(
+            [
+                checked,
+                st_txt,
+                src_lbl,
+                name,
+                desc,
+                pkg,
+                src,
+                ver or (upd["new_ver"] if upd else ""),
+                cmd,
+                bool(protected or pkg in CORE_PROTECTED_PKGS),
+            ]
+        )
         return is_inst
 
     def _on_row_toggled(self, _cell, path: str) -> None:
@@ -577,11 +1012,22 @@ class KaguraStore(Gtk.Window):
 
     def _populate_apps(self) -> None:
         self.app_store.clear()
-        fh = flathub_configured()
+        fh = self.has_flathub
         self.flatpak_btn.set_sensitive((not self.busy) and (not fh))
-        fh_note = ("Flathub hazır" if self.tr else "Flathub ready") if fh else ("Flathub kapalı" if self.tr else "Flathub off")
+        fh_note = (
+            ("Flathub hazır" if self.tr else "Flathub ready")
+            if fh
+            else ("Flathub kapalı" if self.tr else "Flathub off")
+        )
 
+        # Update Info Banner per category (Pardus clarity)
         if self.live_results is not None:
+            self.info_banner.set_text(
+                self._t_str(
+                    f"Canlı depo araması sonuçları: '{self.live_query}'",
+                    f"Live APT + Flathub repository results for '{self.live_query}'",
+                )
+            )
             shown = 0
             inst_cnt = 0
             for item in self.live_results:
@@ -592,22 +1038,83 @@ class KaguraStore(Gtk.Window):
                     inst_cnt += 1
                 shown += 1
             self.status_lbl.set_text(
-                f"Canlı Arama ('{self.live_query}'): {shown} sonuç  |  Kurulu: {inst_cnt}  |  {fh_note}"
-                if self.tr
-                else f"Live Repo Search ('{self.live_query}'): {shown} matches  |  Installed: {inst_cnt}  |  {fh_note}"
+                self._t_str(
+                    f"Canlı Arama ('{self.live_query}'): {shown} sonuç  |  Kurulu: {inst_cnt}  |  {fh_note}",
+                    f"Live Repo Search ('{self.live_query}'): {shown} matches  |  Installed: {inst_cnt}  |  {fh_note}",
+                )
             )
             self._sync_action_buttons()
             return
 
         query = self.search_entry.get_text().strip().lower()
+
+        if self.current_cat == "updates":
+            cnt = len(self.upgradable_list)
+            kag_cnt = sum(1 for u in self.upgradable_list if u["is_kagura"])
+            size_part = f" • {self.update_dl_size}" if self.update_dl_size else ""
+            if cnt == 0:
+                self.info_banner.set_text(
+                    self._t_str(
+                        "✔ Sistem ve tüm Kagura/Flathub/AppImage paketleri güncel! Uzak depoları taramak için '↻ Güncellemeleri Denetle'ye basın.",
+                        "✔ System and all Kagura/Flathub/AppImage apps are up to date! Click Check Updates to sync remote repos.",
+                    )
+                )
+            else:
+                self.info_banner.set_text(
+                    self._t_str(
+                        f"↻ {cnt} güncelleme bekliyor ({kag_cnt} Kagura aracı dahil{size_part}). 'Tümünü Güncelle' veya kutucukları kullanın.",
+                        f"↻ {cnt} update(s) ready ({kag_cnt} Kagura apps included{size_part}). Use Update All or select individual packages.",
+                    )
+                )
+            for u in self.upgradable_list:
+                pkg = u["package"]
+                src = u["source"]
+                name = u["name"]
+                if query and query not in pkg.lower() and query not in name.lower():
+                    continue
+                desc = f"{u['cur_ver']}  →  {u['new_ver']}"
+                self._append_store_row(
+                    src,
+                    pkg,
+                    name,
+                    desc,
+                    u["source_label"],
+                    status_override=self._t_str("Güncelleme Hazır", "Update Ready"),
+                )
+            sync_note = f"  |  Son kontrol: {self.last_sync_label}" if self.last_sync_label else ""
+            self.status_lbl.set_text(
+                self._t_str(
+                    f"Bekleyen Güncelleme: {cnt} ({kag_cnt} Kagura){size_part}{sync_note}",
+                    f"Pending Updates: {cnt} ({kag_cnt} Kagura){size_part}",
+                )
+            )
+            self._sync_action_buttons()
+            return
+
+        if self.current_cat == "kagura":
+            self.info_banner.set_text(
+                self._t_str(
+                    "★ Pardus Mağaza düzeninde KaguraLinux yerel uygulamaları: Sistem çekirdeği araçları korumalıdır; diğer araçları buradan kurup kaldırabilir veya ▶ Aç ile başlatabilirsiniz.",
+                    "★ Native KaguraLinux Desktop Suite: Core shell tools are protected; modular utilities can be installed, removed, updated, or launched with ▶ Open.",
+                )
+            )
+        else:
+            self.info_banner.set_text(
+                self._t_str(
+                    "Vitrin: APT + Flathub + AppImage kürasyonu. Çoklu kurulum/kaldırma için sol kutucukları işaretleyin.",
+                    "Curated Catalog across APT + Flathub + AppImage. Tick checkboxes for batch install/remove.",
+                )
+            )
+
         shown = 0
         installed_shown = 0
         seen_keys: set[tuple[str, str]] = set()
-
         session_lang = "tr" if self.tr else "en"
+
         for item in self.catalog:
             src = item.get("source", "apt")
             cat = item.get("category", "")
+            cats = item.get("categories", [cat] if cat else [])
             pkg = item.get("package", "")
             name = item.get("name", pkg)
             desc = item.get("desc_tr" if self.tr else "desc_en", "")
@@ -623,7 +1130,7 @@ class KaguraStore(Gtk.Window):
             elif self.current_cat == "installed":
                 if not is_inst:
                     continue
-            elif self.current_cat not in ("all", "flathub", "installed") and cat != self.current_cat:
+            elif self.current_cat not in ("all", "flathub", "installed") and self.current_cat not in cats:
                 continue
 
             if query and query not in name.lower() and query not in pkg.lower() and query not in desc.lower():
@@ -634,13 +1141,23 @@ class KaguraStore(Gtk.Window):
                 src_lbl = "Flathub"
             elif src == "appimage":
                 src_lbl = "AppImage"
+            elif "kagura" in cats or pkg.startswith("kagura"):
+                src_lbl = "Kagura"
             else:
                 src_lbl = "APT"
-            if self._append_store_row(src, pkg, name, desc, src_lbl):
+
+            if self._append_store_row(
+                src,
+                pkg,
+                name,
+                desc,
+                src_lbl,
+                launch_cmd=item.get("launch_cmd", ""),
+                protected=bool(item.get("protected", False)),
+            ):
                 installed_shown += 1
             shown += 1
 
-        # Include other installed Flatpak apps in the "Installed Apps" category
         if self.current_cat == "installed":
             for fp_id in sorted(self.installed_flatpak):
                 if ("flathub", fp_id) in seen_keys:
@@ -651,64 +1168,118 @@ class KaguraStore(Gtk.Window):
                     "flathub",
                     fp_id,
                     fp_id.rsplit(".", 1)[-1],
-                    "Flatpak uygulaması" if self.tr else "Installed Flatpak application",
+                    self._t_str("Flatpak uygulaması", "Installed Flatpak application"),
                     "Flathub",
                 ):
                     installed_shown += 1
                 shown += 1
 
         self.status_lbl.set_text(
-            f"Vitrin: {shown} uygulama  |  Kurulu: {installed_shown}  |  {fh_note}  (Çoklu seçim için kutucukları işaretleyin)"
-            if self.tr
-            else f"Catalog: {shown} apps  |  Installed: {installed_shown}  |  {fh_note}  (Tick checkboxes for batch install)"
+            self._t_str(
+                f"Görünüm: {shown} uygulama  |  Kurulu: {installed_shown}  |  Bekleyen güncelleme: {len(self.upgradable_list)}  |  {fh_note}",
+                f"Showing: {shown} apps  |  Installed: {installed_shown}  |  Pending updates: {len(self.upgradable_list)}  |  {fh_note}",
+            )
         )
         self._sync_action_buttons()
 
-    def _selected_item(self) -> tuple[str, str, str] | None:
+    def _selected_row(self) -> tuple[str, str, str, str, bool] | None:
         model, it = self.tree.get_selection().get_selected()
         if not it:
             return None
-        return model[it][3], model[it][5], model[it][6]
+        return model[it][3], model[it][5], model[it][6], model[it][8], bool(model[it][9])
 
     def _sync_action_buttons(self) -> None:
+        in_updates = (self.current_cat == "updates") and (self.live_results is None)
+        if in_updates and len(self.upgradable_list) > 0:
+            self.update_all_btn.set_label(
+                self._t_str(
+                    f"Tümünü Güncelle ({len(self.upgradable_list)})",
+                    f"Update All ({len(self.upgradable_list)})",
+                )
+            )
+            self.update_all_btn.show()
+            self.update_all_btn.set_sensitive(not self.busy)
+        else:
+            self.update_all_btn.hide()
+
         checked_cnt = len(self.checked_items)
+        sel = self._selected_row()
+
+        if sel and self._is_installed(sel[1], sel[2]) and sel[3]:
+            self.open_btn.set_sensitive(not self.busy)
+        else:
+            self.open_btn.set_sensitive(False)
+
         if checked_cnt > 0:
             self.clear_sel_btn.set_label(
-                f"Seçimi Temizle ({checked_cnt})" if self.tr else f"Clear Selection ({checked_cnt})"
+                self._t_str(f"Seçimi Temizle ({checked_cnt})", f"Clear Selection ({checked_cnt})")
             )
             self.clear_sel_btn.show()
             self.clear_sel_btn.set_sensitive(not self.busy)
 
+            if in_updates:
+                to_upd = [k for k in self.checked_items if k in self.upgradable_map]
+                self.install_btn.set_label(
+                    self._t_str(f"Seçilenleri Güncelle ({len(to_upd)})", f"Update Selected ({len(to_upd)})")
+                )
+                self.install_btn.set_sensitive((not self.busy) and len(to_upd) > 0)
+                self.remove_btn.set_sensitive(False)
+                return
+
             to_install = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
-            to_remove = [(src, pkg) for (src, pkg) in self.checked_items if self._is_installed(pkg, src)]
-            self.install_btn.set_label(
-                f"Seçilenleri Kur ({len(to_install)})" if self.tr else f"Install Selected ({len(to_install)})"
-            )
+            to_update = [(src, pkg) for (src, pkg) in self.checked_items if (src, pkg) in self.upgradable_map]
+            to_remove = [
+                (src, pkg)
+                for (src, pkg) in self.checked_items
+                if self._is_installed(pkg, src) and not (src == "apt" and pkg in CORE_PROTECTED_PKGS)
+            ]
+            if to_update and not to_install:
+                self.install_btn.set_label(
+                    self._t_str(f"Seçilenleri Güncelle ({len(to_update)})", f"Update Selected ({len(to_update)})")
+                )
+                self.install_btn.set_sensitive((not self.busy) and len(to_update) > 0)
+            else:
+                self.install_btn.set_label(
+                    self._t_str(f"Seçilenleri Kur ({len(to_install)})", f"Install Selected ({len(to_install)})")
+                )
+                self.install_btn.set_sensitive((not self.busy) and len(to_install) > 0)
+
             self.remove_btn.set_label(
-                f"Seçilenleri Kaldır ({len(to_remove)})" if self.tr else f"Remove Selected ({len(to_remove)})"
+                self._t_str(f"Seçilenleri Kaldır ({len(to_remove)})", f"Remove Selected ({len(to_remove)})")
             )
-            self.install_btn.set_sensitive((not self.busy) and len(to_install) > 0)
             self.remove_btn.set_sensitive((not self.busy) and len(to_remove) > 0)
             return
 
         self.clear_sel_btn.hide()
-        self.install_btn.set_label("Kur" if self.tr else "Install")
         self.remove_btn.set_label("Kaldır" if self.tr else "Remove")
-        sel = self._selected_item()
         if self.busy or not sel:
+            self.install_btn.set_label("Güncelle" if in_updates else ("Kur" if self.tr else "Install"))
             self.install_btn.set_sensitive(False)
             self.remove_btn.set_sensitive(False)
             return
-        _name, pkg, src = sel
+
+        _name, pkg, src, _cmd, is_prot = sel
         is_inst = self._is_installed(pkg, src)
-        self.install_btn.set_sensitive(not is_inst)
-        self.remove_btn.set_sensitive(is_inst)
+        has_upd = (src, pkg) in self.upgradable_map
+
+        if has_upd:
+            self.install_btn.set_label("Güncelle" if self.tr else "Update")
+            self.install_btn.set_sensitive(True)
+        elif not is_inst:
+            self.install_btn.set_label("Kur" if self.tr else "Install")
+            self.install_btn.set_sensitive(True)
+        else:
+            self.install_btn.set_label("Kurulu" if self.tr else "Installed")
+            self.install_btn.set_sensitive(False)
+
+        self.remove_btn.set_sensitive(is_inst and (not is_prot) and (not in_updates))
 
     def _set_busy(self, state: bool) -> None:
         self.busy = state
         self.refresh_btn.set_sensitive(not state)
+        self.check_upd_btn.set_sensitive(not state)
         self.search_all_btn.set_sensitive((not state) and (not self.searching))
-        self.flatpak_btn.set_sensitive((not state) and (not flathub_configured()))
+        self.flatpak_btn.set_sensitive((not state) and (not self.has_flathub))
         self._sync_action_buttons()
         if state:
             self.progress.show()
@@ -733,9 +1304,10 @@ class KaguraStore(Gtk.Window):
         mark = self.log_buf.create_mark(None, self.log_buf.get_end_iter(), False)
         self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
 
-    def _run_pkexec(self, shell_cmd: str, status_msg: str) -> None:
+    def _run_pkexec(self, shell_cmd: str, status_msg: str, track_pkgs: list[str] | None = None) -> None:
         if self.busy:
             return
+        self.last_task_pkgs = list(track_pkgs or [])
         self.expander.set_expanded(True)
         self.log_buf.set_text("")
         self.status_lbl.set_text(status_msg)
@@ -766,50 +1338,116 @@ class KaguraStore(Gtk.Window):
             for key in self.pending_clear_keys:
                 self.checked_items.pop(key, None)
         self.pending_clear_keys = []
-        self._refresh_state()
-        if rc != 0:
+        self._kickoff_async_scan(False)
+        if rc == 0:
+            if os.path.exists(SOUND_BIN):
+                subprocess.Popen([SOUND_BIN, "notify"], start_new_session=True)
+            if self.last_task_pkgs and needs_reboot(self.last_task_pkgs):
+                self.reboot_btn.show()
+                self.status_lbl.set_text(
+                    self._t_str(
+                        "Güncelleme tamamlandı — Değişikliklerin geçerli olması için sistemi yeniden başlatın.",
+                        "Updates installed — Reboot recommended to apply kernel/core changes.",
+                    )
+                )
+            else:
+                self.status_lbl.set_text(
+                    self._t_str("İşlem başarıyla tamamlandı.", "Operation completed successfully.")
+                )
+        else:
             self.status_lbl.set_text(
-                "İşlem iptal edildi veya hata oluştu (çıktıyı inceleyin)."
-                if self.tr
-                else "Operation cancelled or failed (check output log)."
+                self._t_str(
+                    "İşlem iptal edildi veya hata oluştu (çıktıyı inceleyin).",
+                    "Operation cancelled or failed (check output log).",
+                )
             )
+        self.last_task_pkgs = []
 
-    def _refresh_state(self) -> None:
-        self.installed_apt = get_installed_packages()
-        self.installed_flatpak = get_installed_flatpaks()
-        self.installed_appimage = get_installed_appimages()
-        self._populate_apps()
+    def _on_open_clicked(self, *_) -> None:
+        sel = self._selected_row()
+        if not sel or not sel[3]:
+            return
+        cmd_parts = shlex.split(sel[3])
+        if not cmd_parts:
+            return
+        try:
+            subprocess.Popen(cmd_parts, start_new_session=True)
+            self.status_lbl.set_text(
+                self._t_str(f"Başlatıldı: {sel[0]}", f"Launched: {sel[0]}")
+            )
+        except Exception as exc:
+            self.status_lbl.set_text(str(exc))
+
+    def _on_check_updates_apt(self, *_) -> None:
+        cmd = "DEBIAN_FRONTEND=noninteractive apt-get update"
+        msg = self._t_str("Paket depoları güncelleniyor...", "Refreshing APT package repositories...")
+        self._run_pkexec(cmd, msg)
+
+    def _on_update_all_clicked(self, *_) -> None:
+        if not self.upgradable_list:
+            return
+        targets = [(u["source"], u["package"]) for u in self.upgradable_list]
+        has_apt = any(src == "apt" for src, _ in targets)
+        cmd = build_batch_update_cmd(targets, update_all_apt=has_apt)
+        if not cmd:
+            return
+        self.pending_clear_keys = list(targets)
+        msg = self._t_str(
+            f"Tüm güncellemeler kuruluyor ({len(targets)} paket)...",
+            f"Installing all updates ({len(targets)} packages)...",
+        )
+        self._run_pkexec(cmd, msg, track_pkgs=[pkg for src, pkg in targets if src == "apt"])
 
     def _on_install_clicked(self, *_) -> None:
+        in_updates = (self.current_cat == "updates") and (self.live_results is None)
         if self.checked_items:
-            targets = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
+            upd_targets = [k for k in self.checked_items if k in self.upgradable_map]
+            inst_targets = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
+            if in_updates or (upd_targets and not inst_targets):
+                targets = upd_targets
+                cmd = build_batch_update_cmd(targets, update_all_apt=False)
+                action_tr, action_en = "Güncelleniyor", "Updating"
+            else:
+                targets = inst_targets
+                cmd = build_batch_install_cmd(targets, self.has_flathub)
+                action_tr, action_en = "Kuruluyor", "Installing"
             names = [self.checked_items[k] for k in targets]
         else:
-            sel = self._selected_item()
+            sel = self._selected_row()
             if not sel:
                 return
-            name, pkg, src = sel
-            if self._is_installed(pkg, src):
-                return
+            name, pkg, src, _launch, _prot = sel
             targets = [(src, pkg)]
             names = [name]
-        cmd = build_batch_install_cmd(targets, flathub_configured())
+            if (src, pkg) in self.upgradable_map:
+                cmd = build_batch_update_cmd(targets, update_all_apt=False)
+                action_tr, action_en = "Güncelleniyor", "Updating"
+            elif not self._is_installed(pkg, src):
+                cmd = build_batch_install_cmd(targets, self.has_flathub)
+                action_tr, action_en = "Kuruluyor", "Installing"
+            else:
+                return
+
         if not cmd:
             return
         self.pending_clear_keys = list(targets)
         preview = ", ".join(names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
-        msg = f"Kuruluyor ({len(targets)}): {preview}..." if self.tr else f"Installing ({len(targets)}): {preview}..."
-        self._run_pkexec(cmd, msg)
+        msg = f"{action_tr} ({len(targets)}): {preview}..." if self.tr else f"{action_en} ({len(targets)}): {preview}..."
+        self._run_pkexec(cmd, msg, track_pkgs=[pkg for src, pkg in targets if src == "apt"])
 
     def _on_remove_clicked(self, *_) -> None:
         if self.checked_items:
-            targets = [(src, pkg) for (src, pkg) in self.checked_items if self._is_installed(pkg, src)]
+            targets = [
+                (src, pkg)
+                for (src, pkg) in self.checked_items
+                if self._is_installed(pkg, src) and not (src == "apt" and pkg in CORE_PROTECTED_PKGS)
+            ]
             names = [self.checked_items[k] for k in targets]
         else:
-            sel = self._selected_item()
-            if not sel:
+            sel = self._selected_row()
+            if not sel or sel[4]:
                 return
-            name, pkg, src = sel
+            name, pkg, src, _launch, _prot = sel
             if not self._is_installed(pkg, src):
                 return
             targets = [(src, pkg)]
@@ -828,14 +1466,36 @@ class KaguraStore(Gtk.Window):
             "DEBIAN_FRONTEND=noninteractive apt-get install -y flatpak && "
             "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
         )
-        msg = "Flatpak ve Flathub kuruluyor..." if self.tr else "Installing Flatpak and enabling Flathub..."
+        msg = self._t_str("Flatpak ve Flathub kuruluyor...", "Installing Flatpak and enabling Flathub...")
         self._run_pkexec(cmd, msg)
 
 
 def main() -> None:
-    win = KaguraStore()
+    parser = argparse.ArgumentParser(description="KaguStore 2.0 — KaguraLinux Software & Update Center")
+    parser.add_argument("--updates", action="store_true", help="Open directly on the Unified Updates center")
+    parser.add_argument("--tab", default="", help="Open directly on a category ID (e.g. kagura, updates, system)")
+    parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
+    parser.add_argument("--startup-bench", action="store_true", help="Measure cold window init + first-frame timing")
+    args, _ = parser.parse_known_args()
+
+    t0 = time.monotonic()
+    initial_cat = "updates" if args.updates else (args.tab or "kagura")
+    win = KaguraStore(initial_cat=initial_cat, check_on_open=args.updates, lang_override=args.lang)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    if not win.upgradable_list or win.current_cat != "updates":
+        win.update_all_btn.hide()
+    win.clear_sel_btn.hide()
+    win.back_cat_btn.hide()
+    win.reboot_btn.hide()
+
+    if args.startup_bench or os.environ.get("KAGURA_SELFTEST") == "1":
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        print(f"KaguStore 2.0 first-frame startup: {elapsed_ms:.1f} ms", flush=True)
+        GLib.timeout_add(350, lambda: (Gtk.main_quit(), False)[1])
+
     Gtk.main()
 
 

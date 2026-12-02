@@ -623,26 +623,41 @@ def show_a11y_drives_dialog(parent: Gtk.Window | None, turkish: bool) -> None:
 
 def show_perf_dialog(parent: Gtk.Window | None, turkish: bool) -> None:
     dlg = Gtk.Dialog(
-        title="Performans ve Sistem Ayarları" if turkish else "Performance Properties",
+        title="Performans ve KaguTurbo Motoru" if turkish else "Performance & KaguTurbo Engine",
         transient_for=parent,
         flags=Gtk.DialogFlags.MODAL if parent else 0,
     )
     dlg.add_button("Tamam" if turkish else "OK", Gtk.ResponseType.OK)
-    dlg.set_default_size(430, 230)
+    dlg.set_default_size(470, 300)
     area = dlg.get_content_area()
     area.set_spacing(10)
     area.set_border_width(12)
 
-    zram = "Aktif" if "zram" in run_output(["cat", "/proc/swaps"]) else ("Pasif" if turkish else "Inactive")
-    if not turkish and zram == "Aktif":
-        zram = "Active"
-    earlyoom = run_output(["systemctl", "is-active", "earlyoom"]) or "unknown"
+    swap_txt = ""
+    try:
+        with open("/proc/swaps", "r", encoding="utf-8") as fh:
+            swap_txt = fh.read()
+    except OSError:
+        pass
+    zram = ("Aktif" if turkish else "Active") if "zram" in swap_txt else ("Pasif" if turkish else "Inactive")
+    earlyoom = run_output(["systemctl", "is-active", "earlyoom"]) or ("bilinmiyor" if turkish else "unknown")
+    icon_cache_ok = os.path.isfile("/usr/share/icons/Chicago95/icon-theme.cache")
+    cache_lbl = (
+        ("Hazır (Hızlı mmap)" if turkish else "Ready (Fast mmap)")
+        if icon_cache_ok
+        else ("Eksik — Onar Önerilir" if turkish else "Missing — Repair Recommended")
+    )
+    virt_raw = run_output(["systemd-detect-virt", "-v"]) or "physical"
+    virt_lbl = (
+        f"Sanal Makine ({virt_raw})" if turkish else f"Virtual Machine ({virt_raw})"
+    ) if virt_raw not in ("none", "physical") else ("Fiziksel Donanım" if turkish else "Physical Hardware")
 
     info = Gtk.Label(xalign=0.0)
     info.set_line_wrap(True)
     info.set_markup(
-        f"<b>zram Swap:</b> {zram}\n"
-        f"<b>earlyoom:</b> {earlyoom}\n\n"
+        f"<b>KaguTurbo İkon Önbelleği:</b> {cache_lbl}\n"
+        f"<b>zram Swap:</b> {zram}   •   <b>earlyoom:</b> {earlyoom}\n"
+        f"<b>Donanım Ortamı:</b> {virt_lbl}\n\n"
         + (
             "Düşük RAM (&lt;450 MB) ve Core 2 Duo akıcılığı için pencere birleştirici varsayılan olarak kapalıdır."
             if turkish
@@ -664,7 +679,29 @@ def show_perf_dialog(parent: Gtk.Window | None, turkish: bool) -> None:
         launch(["xfce4-panel", "-r"])
 
     comp_cb.connect("toggled", on_comp)
-    area.pack_start(comp_cb, False, False, 4)
+    area.pack_start(comp_cb, False, False, 2)
+
+    turbo_btn = Gtk.Button(
+        label="⚡ KaguTurbo Önbellek, D-Bus & VM Hızlandırmasını Şimdi Uygula"
+        if turkish
+        else "⚡ Apply KaguTurbo Icon Cache, D-Bus & VM Optimization"
+    )
+    turbo_status = Gtk.Label(xalign=0.0)
+    turbo_status.set_text("")
+
+    def on_turbo(_btn: Gtk.Button) -> None:
+        if os.path.exists("/usr/lib/kaguralinux/kaguturbo-apply"):
+            res = subprocess.run(["pkexec", "/usr/lib/kaguralinux/kaguturbo-apply"], check=False)
+            turbo_status.set_text(
+                ("KaguTurbo optimizasyonları uygulandı! İkon önbelleği güncellendi."
+                 if turkish else "KaguTurbo optimizations applied cleanly!")
+                if res.returncode == 0
+                else ("Yetki iptal edildi veya hata oluştu." if turkish else "Authorization cancelled or failed.")
+            )
+
+    turbo_btn.connect("clicked", on_turbo)
+    area.pack_start(turbo_btn, False, False, 2)
+    area.pack_start(turbo_status, False, False, 0)
 
     optin_path = os.path.expanduser("~/.config/kaguralinux/telemetry_optin")
     optin_cb = Gtk.CheckButton(

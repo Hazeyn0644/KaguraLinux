@@ -45,9 +45,9 @@ def main() -> None:
     tr = is_turkish()
     title = "KaguraLinux Güncellemeleri Hazır" if tr else "KaguraLinux Updates Available"
     body = (
-        f"{count} paket güncellenebilir. Kurmak için KagUpdater'ı açın."
+        f"{count} paket güncellenebilir. Kurmak için KaguStore -> Güncellemeler sekmesini açın."
         if tr
-        else f"{count} package update(s) ready. Open KagUpdater to install."
+        else f"{count} package update(s) ready. Open KaguStore -> Updates tab to install."
     )
     subprocess.run(
         ["notify-send", "-i", "kaguralinux", title, body],

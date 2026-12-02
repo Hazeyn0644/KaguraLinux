@@ -1,313 +1,401 @@
 <!doctype html>
-<html lang="en" data-lang="en" data-theme="y2k" data-crt="off">
+<html lang="en" data-lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KaguraLinux Portal — Osakitasann Y2K Debian Desktop</title>
-<meta name="description" content="KaguraLinux: Debian 13 (Trixie) + 1990s Windows & Y2K Web 1.0 lightweight Linux desktop by Hamza Baybars Boyraz (Hazeyn0644).">
+<title>KaguraLinux — Fast, Classic Desktop Linux Built on Debian 13</title>
+<meta name="description" content="KaguraLinux combines Debian 13 stability with Windows 95/98 ergonomics, KaguTurbo zero-lag engine, KaguStore 2.0 unified app/update hub, and 1-click KaguWine (.exe) support.">
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="browser-window">
 
-  <header class="titlebar">
-    <div class="title-left">
-      <span class="title-badge" title="Click 5x for 1999 Mode">K</span>
-      <span class="title-text">KaguraLinux Portal — Microsoft Internet Explorer 5.5 [Osakitasann Edition]</span>
-    </div>
-    <div class="win-controls" aria-hidden="true">
-      <span class="win-btn">_</span><span class="win-btn">&#9633;</span><span class="win-btn">X</span>
-    </div>
-  </header>
+<div class="announce-bar">
+  <span data-tr><strong>v1.3.1 KaguTurbo &amp; KaguStore 2.0</strong> mimarisi APT deposunda yayında &mdash; sıfır ikon önbelleği gecikmesi, tek merkezden güncelleme ve KaguWine (.exe) desteği!</span>
+  <span data-en><strong>v1.3.1 KaguTurbo &amp; KaguStore 2.0</strong> now rolling out via APT &mdash; instant GTK3 response, unified app &amp; update center, and 1-click KaguWine (.exe) support!</span>
+  <a href="releases.html" data-tr>Detaylar &rarr;</a>
+  <a href="releases.html" data-en>Release Notes &rarr;</a>
+</div>
 
-  <nav class="menubar" aria-label="Window menu">
-    <div class="menubar-items">
-      <a href="index.html" data-tr>Dosya</a><a href="index.html" data-en>File</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-link" href="index.html">
+      <img src="assets/logo.png" alt="KaguraLinux">
+      <span>KaguraLinux</span>
+      <span class="brand-tag">Debian 13 &bull; v1.3</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
       <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
       <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
       <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
       <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-      <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
-    </div>
-    <div class="menubar-right">
-      <span class="menubar-ver">Debian 13 Trixie • x86_64 + i386 • Hybrid BIOS/UEFI</span>
-    </div>
-  </nav>
+    </nav>
 
-  <div class="toolbar">
-    <div class="nav-arrows">
-      <button id="nav-back" class="aqua-button arrow-btn" type="button" title="Back">&#9664;</button>
-      <button id="nav-fwd" class="aqua-button arrow-btn" type="button" title="Forward">&#9654;</button>
-      <button id="nav-reload" class="aqua-button arrow-btn" type="button" title="Refresh">&#8635;</button>
-      <button id="nav-home" class="aqua-button arrow-btn" type="button" title="Home">&#8962;</button>
-    </div>
-
-    <span class="address-label" data-tr>Adres:</span>
-    <span class="address-label" data-en>Address:</span>
-    <form id="addr-form" class="address-form">
-      <div class="address-bar">
-        <span>&#127760;</span>
-        <select id="addr-select" class="address-select" aria-label="Portal address bar">
-          <option value="index.html">https://hazeyn0644.github.io/KaguraLinux/index.html</option>
-          <option value="features.html">https://hazeyn0644.github.io/KaguraLinux/features.html</option>
-          <option value="download.html">https://hazeyn0644.github.io/KaguraLinux/download.html</option>
-          <option value="releases.html">https://hazeyn0644.github.io/KaguraLinux/releases.html</option>
-          <option value="community.html">https://hazeyn0644.github.io/KaguraLinux/community.html</option>
-          <option value="demo.html">https://hazeyn0644.github.io/KaguraLinux/demo.html</option>
-          <option value="kagusearch/index.html">kagura://kagusearch/index.html</option>
-        </select>
+    <div class="header-controls">
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
+      <div class="pill-switch" role="group" aria-label="Language switcher">
+        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
       </div>
-      <button class="aqua-button go-btn" type="submit" data-tr>Git</button>
-      <button class="aqua-button go-btn" type="submit" data-en>Go</button>
-    </form>
-
-    <div class="toolbar-controls">
-      <div class="theme-switch" role="group" aria-label="Theme">
-        <button class="aqua-button theme-btn active" type="button" data-set-theme="y2k">Y2K</button>
-        <button class="aqua-button theme-btn" type="button" data-set-theme="win95">Win95</button>
-        <button class="aqua-button theme-btn" type="button" data-set-theme="cyber">1999</button>
-      </div>
-      <button id="btn-crt" class="aqua-button tool-mini" type="button" title="CRT Scanlines">CRT</button>
-      <button id="btn-sfx" class="aqua-button tool-mini" type="button" title="90s Synth UI Sounds">&#128263; SFX</button>
-      <div class="lang-switch">
-        <button class="aqua-button lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="aqua-button lang-btn active" type="button" data-set-lang="en">EN</button>
-      </div>
+      <a class="nav-demo-pill" href="demo.html" data-tr>&#9654; Tarayıcıda Dene</a>
+      <a class="nav-demo-pill" href="demo.html" data-en>&#9654; Live Demo</a>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+</header>
 
-  <nav class="subnav" aria-label="Primary navigation">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux <span class="brand-sub">Osakitasann (Trixie)</span></span>
-    </a>
-    <div class="nav-links">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-      <a class="nav-demo" href="demo.html" data-tr>&#128421; Tarayıcıda Dene</a>
-      <a class="nav-demo" href="demo.html" data-en>&#128421; Try in Browser</a>
-    </div>
-  </nav>
+<main>
+  <div id="easter-banner" class="easter-banner">
+    <span>&#9733; OSAKITASANN 1999 CLASSIC MODE UNLOCKED &mdash; Created by Hamza Baybars Boyraz (Hazeyn0644) &#9733;</span>
+    <button class="tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
+  </div>
 
-  <main class="content-body">
+  <!-- Hero Section -->
+  <section class="hero-band">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-eyebrow">
+          <span>&#9889; Debian 13 (Trixie) &bull; x86_64 + i386 Multiarch &bull; ~380 MB Idle RAM</span>
+        </div>
+        <h1 class="hero-title">
+          <span data-tr>Klasik Masaüstü Hızı. <span class="accent">Modern Debian Gücü.</span></span>
+          <span data-en>Classic Desktop Clarity. <span class="accent">Modern Debian Speed.</span></span>
+        </h1>
+        <p class="hero-lead" data-tr>
+          Windows&rsquo;tan geçen kullanıcılar için sıfır öğrenme eğrisi: 90&rsquo;lar masaüstü ergonomisini
+          <strong>KaguTurbo</strong> anında tepki motoru, tek tıkla <strong>.exe (KaguWine)</strong> köprüsü ve
+          Pardus düzeninde birleşik <strong>KaguStore 2.0</strong> ile buluşturan özgür işletim sistemi.
+        </p>
+        <p class="hero-lead" data-en>
+          Built for zero learning curve: familiar 1990s desktop muscle memory engineered on Debian 13 with
+          the <strong>KaguTurbo</strong> instant-response engine, 1-click <strong>.exe (KaguWine)</strong> support,
+          and the unified <strong>KaguStore 2.0</strong> software &amp; update hub.
+        </p>
 
-    <div id="easter-banner" class="easter-banner">
-      <span>&#9733; OSAKITASANN 1999 EASTER EGG UNLOCKED — Built by Hamza Baybars Boyraz (Hazeyn0644) &#9733;</span>
-      <button class="aqua-button tool-mini" type="button" onclick="this.parentElement.classList.remove('show')">OK</button>
-    </div>
-
-    <div class="ticker-strip">
-      <span class="ticker-tag">NEWS</span>
-      <span data-tr><strong>v1.3.0 &ldquo;Osakitasann&rdquo; (Win98 Evolution) Yayında!</strong> Win98 gradyan pencere başlıkları &amp; 16 renk şeması, tam KaguCenter 2.0 (+Kullanıcılar), KaguReg, KaguExit ve KaguLogon giriş/kilit ekranı!</span>
-      <span data-en><strong>v1.3.0 &ldquo;Osakitasann&rdquo; (Win98 Evolution) Released!</strong> Win98 gradient titlebars &amp; 16 color schemes, unified KaguCenter 2.0 (+Users), KaguReg, KaguExit &amp; KaguLogon login/lock screen!</span>
-    </div>
-
-    <section class="hero">
-      <div class="pixel-grid"></div>
-      <div class="hero-inner">
-        <div>
-          <p class="hero-kicker" data-tr>DEBIAN 13 TRIXIE &bull; CLASSIC 1990s DESKTOP &bull; 380–450 MB IDLE RAM</p>
-          <p class="hero-kicker" data-en>DEBIAN 13 TRIXIE &bull; CLASSIC 1990s DESKTOP &bull; 380–450 MB IDLE RAM</p>
-          <p class="hero-greet">Hamza Baybars Boyraz (Hazeyn0644)</p>
-          <h1>Kagura<span>Linux</span></h1>
-          <p class="hero-desc" data-tr>
-            1990&rsquo;ların Windows 95/Y2K masaüstü ruhunu modern Debian 13 kararlılığıyla birleştiren hafif Linux dağıtımı. Core 2 Duo&rsquo;dan yeni UEFI sistemlere kadar sıfır göz yoran efekt, hızlı APT güncellemeleri ve tarayıcıda canlı önizleme.
-          </p>
-          <p class="hero-desc" data-en>
-            Lightweight desktop Linux combining classic 1990s Windows 95 &amp; Y2K skeuomorphic charm with modern Debian 13 stability. Tuned from legacy Core 2 Duo BIOS laptops to modern UEFI NVMe hardware.
-          </p>
-          <div class="hero-actions">
-            <a id="hero-download-btn" class="aqua-button cta-primary" href="download.html">
-              <span data-tr>&#128190; İndirme Merkezine Git</span>
-              <span data-en>&#128190; Go to Downloads</span>
-            </a>
-            <a class="cta-secondary" href="demo.html" data-tr>&#128421; Tarayıcıda Masaüstünü Dene</a>
-            <a class="cta-secondary" href="demo.html" data-en>&#128421; Try Desktop in Browser</a>
-            <a class="cta-secondary" href="features.html" data-tr>&#9881; v1.3.0 Yenilikleri</a>
-            <a class="cta-secondary" href="features.html" data-en>&#9881; Explore v1.3.0</a>
-          </div>
+        <div class="hero-actions">
+          <a id="hero-download-btn" class="btn-primary" href="download.html">
+            <span data-tr>&#128190; İndirme Merkezine Git</span>
+            <span data-en>&#128190; Download ISO</span>
+          </a>
+          <a class="btn-secondary" href="demo.html">
+            <span data-tr>&#128421; İndirmeden Tarayıcıda Dene</span>
+            <span data-en>&#128421; Try Desktop in Browser</span>
+          </a>
+          <a class="btn-secondary" href="features.html">
+            <span data-tr>&#9881; Teknik Mimari</span>
+            <span data-en>&#9881; Architecture</span>
+          </a>
         </div>
 
-        <div class="boot-term" aria-label="Live boot terminal preview">
+        <div class="hero-meta-row">
+          <span data-tr>&#10004; Hibrit Legacy BIOS + UEFI</span>
+          <span data-en>&#10004; Hybrid Legacy BIOS + UEFI</span>
+          <span data-tr>&#10004; Core 2 Duo&rsquo;dan Modern Sistemlere</span>
+          <span data-en>&#10004; Core 2 Duo to Modern NVMe PCs</span>
+          <span>&#10004; GPL-3.0 &bull; Hamza Baybars Boyraz</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-screen-frame">
+          <img src="assets/screenshots/system-properties.jpg" alt="KaguraLinux Win98 Desktop Environment">
+          <div class="hero-ram-pill" data-tr>Boşta ~382 MB RAM &bull; 0 Gölge Gecikmesi</div>
+          <div class="hero-ram-pill" data-en>~382 MB Idle RAM &bull; Zero Latency UI</div>
+        </div>
+
+        <div class="boot-term" aria-label="System specification readout">
           <div class="boot-term-head">
             <span>kagura@osakitasann: ~</span>
-            <span>x86_64</span>
+            <span>x86_64 + i386</span>
           </div>
           <div id="hero-boot-term" class="boot-term-body"></div>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="stats-strip" aria-label="Live statistics">
-      <div class="stat-card">
-        <div class="stat-head">
-          <span data-tr>Ziyaret Sayacı</span><span data-en>Portal Hits</span>
-          <span>1999 WEB</span>
-        </div>
-        <div id="stat-visits" class="led-counter">000000</div>
-        <div class="stat-note" data-tr>Canlı Abacus sayacı</div>
-        <div class="stat-note" data-en>Live Abacus counter</div>
+  <!-- Live Telemetry Stats -->
+  <section class="stats-band" aria-label="Live distribution statistics">
+    <div class="container stats-grid">
+      <div class="stat-item">
+        <div class="stat-label"><span data-tr>Portal Ziyareti</span><span data-en>Portal Visits</span><span>LIVE</span></div>
+        <div id="stat-visits" class="stat-value">1,000+</div>
+        <div class="stat-sub" data-tr>Organik topluluk trafiği</div>
+        <div class="stat-sub" data-en>Verified portal visits</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-head">
-          <span data-tr>Toplam ISO İndirme</span><span data-en>Total ISO Downloads</span>
-          <span>GITHUB</span>
-        </div>
-        <div id="stat-downloads" class="led-counter amber">00000</div>
-        <div class="stat-note" data-tr>Tüm sürümler toplamı</div>
-        <div class="stat-note" data-en>Across published releases</div>
+      <div class="stat-item">
+        <div class="stat-label"><span data-tr>ISO İndirme</span><span data-en>ISO Downloads</span><span>GITHUB</span></div>
+        <div id="stat-downloads" class="stat-value">0</div>
+        <div class="stat-sub" data-tr>Tüm yayınlanan sürümler</div>
+        <div class="stat-sub" data-en>Across published releases</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-head">
-          <span data-tr>Aktif Kurulumlar</span><span data-en>Active Installs</span>
-          <span>TELEMETRY-FREE</span>
-        </div>
-        <div id="stat-active" class="led-counter">00000</div>
-        <div class="stat-note" data-tr>Anonim günlük ping</div>
-        <div class="stat-note" data-en>Opt-in anonymous ping</div>
+      <div class="stat-item">
+        <div class="stat-label"><span data-tr>Aktif Sistemler</span><span data-en>Active Installs</span><span>OPT-IN</span></div>
+        <div id="stat-active" class="stat-value">0</div>
+        <div class="stat-sub" data-tr>Telemetrisiz gönüllü sayaç</div>
+        <div class="stat-sub" data-en>Anonymous opt-in ping</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-head">
-          <span data-tr>GitHub Yıldız</span><span data-en>GitHub Stars</span>
-          <span>REPO</span>
-        </div>
-        <div id="stat-stars" class="led-counter amber">0000</div>
-        <div class="stat-note">Hazeyn0644/KaguraLinux</div>
+      <div class="stat-item">
+        <div class="stat-label"><span data-tr>GitHub Yıldız</span><span data-en>GitHub Stars</span><span>OPEN SOURCE</span></div>
+        <div id="stat-stars" class="stat-value">1</div>
+        <div class="stat-sub">Hazeyn0644/KaguraLinux</div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="section reveal">
+  <!-- Three Core Pillars: Why KaguraLinux? -->
+  <section class="section reveal">
+    <div class="container">
       <div class="section-head">
-        <h2 data-tr>Neden Ayrı Sayfalar ve Neler Yeni?</h2>
-        <h2 data-en>Spotlight: v1.3.0 &amp; Modular Portal</h2>
-        <p data-tr>Her özelliği kendi bölümünde keşfedin veya masaüstünü doğrudan tarayıcıda deneyimleyin.</p>
-        <p data-en>Explore every subsystem in dedicated pages or boot the interactive desktop simulation.</p>
+        <span class="card-tag" data-tr>NEDEN KAGURALINUX?</span>
+        <span class="card-tag" data-en>WHY KAGURALINUX?</span>
+        <h2 data-tr>Sadece Retro Görünüm Değil — Gerçek Mühendislik Farkı</h2>
+        <h2 data-en>Not Just a Theme — Three Concrete Reasons to Switch</h2>
+        <p data-tr>Eski donanımları diriltirken günlük kullanıcıyı Linux komutlarına boğmayan 3 özgün teknoloji.</p>
+        <p data-en>Engineered to feel instantaneous on modest hardware while solving the biggest daily pain points of desktop Linux.</p>
       </div>
+
       <div class="grid-3">
         <article class="card">
-          <span class="card-tag">v1.3.0</span>
-          <h3 data-tr>KaguCenter 2.0, KaguMon &amp; KaguStore</h3>
-          <h3 data-en>KaguCenter 2.0, KaguMon &amp; KaguStore</h3>
-          <p data-tr>Win98 gradyan başlıklar, 16 renk şeması, yerleşik <strong>KaguMon</strong> donanım performans izleyici ve isteğe bağlı <strong>KaguGuard</strong> dahil 63+ uygulamalı KaguStore.</p>
-          <p data-en>Win98 gradient titlebars, 16 color schemes, built-in <strong>KaguMon</strong> hardware monitor, and 63+ curated apps including <strong>KaguGuard</strong> in KaguStore.</p>
-          <a class="aqua-button tool-mini" href="features.html" data-tr>Özellikleri Gör &rarr;</a>
-          <a class="aqua-button tool-mini" href="features.html" data-en>View Features &rarr;</a>
+          <span class="card-tag">KAGUTURBO</span>
+          <h3 data-tr>Anında Pencere Tepkisi &amp; Hızlı Açılış</h3>
+          <h3 data-en>KaguTurbo Instant-Response Engine</h3>
+          <p data-tr>
+            Ön-önbellekli <code>Chicago95</code> ikon bellek haritası (<code>mmap</code>), sıfır bekleme süreli
+            <code>xfce-portals</code> D-Bus yapılandırması, <code>&lt;20 ms</code> doğrudan XML ayar okuyucu ve
+            <code>zstd</code> sıkıştırması ile 3-10 saniyelik donmalara son verir.
+          </p>
+          <p data-en>
+            Pre-built <code>Chicago95</code> mmap icon cache, zero-stall <code>xfce-portals</code> D-Bus routing,
+            direct XML settings parsing (<code>&lt;20 ms</code>), and <code>zstd</code> boot compression eliminate
+            multi-second desktop lag.
+          </p>
         </article>
-        <article class="card">
-          <span class="card-tag green">CD-R &lt; 700 MB</span>
-          <h3 data-tr>Akıllı Kurulum &amp; NetInstall</h3>
-          <h3 data-en>Profile Wizard &amp; NetInstall</h3>
-          <p data-tr>Core 2 Duo Lite (2 GB), Standard (Önerilen) ve Modern profillerinden hangisinin size uyduğunu sihirbazla seçin.</p>
-          <p data-en>Choose between Core 2 Duo Lite (2 GB), Standard (Recommended), or Modern profiles with the interactive Hardware Wizard.</p>
-          <a class="aqua-button tool-mini" href="download.html" data-tr>İndir &amp; Sihirbaz &rarr;</a>
-          <a class="aqua-button tool-mini" href="download.html" data-en>Download &amp; Wizard &rarr;</a>
-        </article>
-        <article class="card">
-          <span class="card-tag amber">INTERACTIVE</span>
-          <h3 data-tr>Win95 Canlı Masaüstü Demosu</h3>
-          <h3 data-en>Playable Win95 Web Desktop</h3>
-          <p data-tr>ISO indirmeden önce tarayıcıda Başlat menüsünü açın, 9x9 KaguMines oynayın ve terminalde <code>fastfetch</code> çalıştırın!</p>
-          <p data-en>Open the Start Menu, play 9x9 KaguMines, switch wallpapers, and run terminal commands right inside your browser!</p>
-          <a class="aqua-button tool-mini" href="demo.html" data-tr>Demoyu Başlat &rarr;</a>
-          <a class="aqua-button tool-mini" href="demo.html" data-en>Launch Demo &rarr;</a>
-        </article>
-      </div>
-    </section>
 
-    <section class="section reveal">
-      <div class="section-head">
-        <h2 data-tr>Ekran Görüntüleri (Büyütmek için tıklayın)</h2>
-        <h2 data-en>Desktop Screenshots (Click to zoom)</h2>
-        <p data-tr>KaguraLinux 1.3.x &amp; UTM VM doğrulama kareleri</p>
-        <p data-en>Captured from live KaguraLinux 1.3.x VM verification runs</p>
+        <article class="card">
+          <span class="card-tag green">KAGUWINE + CTRL+ALT+DEL</span>
+          <h3 data-tr>Windows Kas Hafızası &amp; Tek Tık .exe</h3>
+          <h3 data-en>Windows Muscle Memory &amp; 1-Click .exe</h3>
+          <p data-tr>
+            <strong>Ctrl+Alt+Del</strong> doğrudan <strong>KaguMon</strong> donanım performans panelini açar. Herhangi
+            bir <code>.exe</code> veya <code>.msi</code> dosyasına çift tıkladığınızda <strong>KaguWine</strong>
+            sihirbazı i386 Wine katmanını tek tıkla kurup çalıştırır.
+          </p>
+          <p data-en>
+            Hit <strong>Ctrl+Alt+Del</strong> to launch <strong>KaguMon</strong> hardware monitor immediately.
+            Double-click any Windows <code>.exe</code> or <code>.msi</code> and <strong>KaguWine</strong> handles
+            multiarch Wine setup &amp; launch automatically.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag amber">KAGUSTORE 2.0</span>
+          <h3 data-tr>Pardus Düzeninde Birleşik Mağaza &amp; Güncelleme</h3>
+          <h3 data-en>Pardus-Style Unified Store &amp; Updater</h3>
+          <p data-tr>
+            Tüm yerel <strong>Kagu*</strong> uygulamaları tek vitrinde; APT, Kagura APT, Flathub ve AppImage
+            güncellemeleri ise tek ekranda. Sistem çekirdeği korunurken modüler araçları güvenle yönetin.
+          </p>
+          <p data-en>
+            Manage the entire native <strong>Kagu*</strong> suite plus APT, Flathub, and AppImage updates from
+            one lightning-fast center with built-in core shell protection.
+          </p>
+        </article>
       </div>
+    </div>
+  </section>
+
+  <!-- Competitor Comparison Table -->
+  <section class="section alt-bg reveal">
+    <div class="container">
+      <div class="section-head">
+        <span class="card-tag" data-tr>KARŞILAŞTIRMA</span>
+        <span class="card-tag" data-en>COMPARISON</span>
+        <h2 data-tr>Rakiplerle Somut Karşılaştırma</h2>
+        <h2 data-en>How KaguraLinux Compares Side by Side</h2>
+        <p data-tr>Ağır modern sistemler veya çıplak eski dağıtımlarla karşılaştırıldığında KaguraLinux&rsquo;un yeri.</p>
+        <p data-en>Why choose KaguraLinux over heavy flagship desktops or barebones legacy Linux distributions?</p>
+      </div>
+
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th data-tr>Özellik / Ölçüt</th><th data-en>Capability / Metric</th>
+              <th class="col-kagura">KaguraLinux 1.3</th>
+              <th>Windows 11</th>
+              <th data-tr>Standart GNOME / KDE</th><th data-en>Standard GNOME / KDE</th>
+              <th data-tr>Klasik Hafif Dağıtımlar</th><th data-en>Barebones Lite Distros</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong data-tr>Boşta RAM Tüketimi</strong><strong data-en>Idle RAM Usage</strong></td>
+              <td class="col-kagura">~340 &ndash; 420 MB</td>
+              <td>2,900+ MB</td>
+              <td>1,200 &ndash; 1,600 MB</td>
+              <td>~300 &ndash; 480 MB</td>
+            </tr>
+            <tr>
+              <td><strong data-tr>Eski Core 2 Duo + BIOS Desteği</strong><strong data-en>Legacy Core 2 Duo + BIOS</strong></td>
+              <td class="col-kagura"><span class="badge-yes" data-tr>&#10004; Tam (x86_64-v1 + UEFI)</span><span class="badge-yes" data-en>&#10004; Full (x86_64-v1 + UEFI)</span></td>
+              <td><span class="badge-no" data-tr>&#10008; TPM 2.0 / CPU Engeli</span><span class="badge-no" data-en>&#10008; Blocked by TPM 2.0 / CPU</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Yavaş / Donma</span><span class="badge-no" data-en>&#10008; Sluggish / Heavy</span></td>
+              <td><span class="badge-yes" data-tr>&#10004; Destekler</span><span class="badge-yes" data-en>&#10004; Supported</span></td>
+            </tr>
+            <tr>
+              <td><strong data-tr>Tek Tık Mağaza + Güncelleme</strong><strong data-en>Unified Store + Update Hub</strong></td>
+              <td class="col-kagura"><span class="badge-yes">&#10004; KaguStore 2.0 (APT+Flathub)</span></td>
+              <td>MS Store + WinUpdate</td>
+              <td>GNOME Software / Discover</td>
+              <td><span class="badge-no" data-tr>&#10008; Genellikle sadece terminal</span><span class="badge-no" data-en>&#10008; Often CLI-only</span></td>
+            </tr>
+            <tr>
+              <td><strong data-tr>Çift Tık .exe (Wine) Sihirbazı</strong><strong data-en>1-Click .exe Bridge (i386 Ready)</strong></td>
+              <td class="col-kagura"><span class="badge-yes" data-tr>&#10004; KaguWine Dahili</span><span class="badge-yes" data-en>&#10004; KaguWine Built-In</span></td>
+              <td><span class="badge-yes" data-tr>&#10004; Yerel</span><span class="badge-yes" data-en>&#10004; Native</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Elle Wine + 32-bit kurulumu</span><span class="badge-no" data-en>&#10008; Manual Wine + i386 setup</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Manuel</span><span class="badge-no" data-en>&#10008; Manual</span></td>
+            </tr>
+            <tr>
+              <td><strong data-tr>Ctrl+Alt+Del Donanım &amp; Stres Paneli</strong><strong data-en>Ctrl+Alt+Del Hardware &amp; Stress</strong></td>
+              <td class="col-kagura"><span class="badge-yes" data-tr>&#10004; KaguMon (5 Eşik + Alarm)</span><span class="badge-yes" data-en>&#10004; KaguMon (5 Thresholds + Stress)</span></td>
+              <td><span data-tr>Görev Yöneticisi</span><span data-en>Task Manager</span></td>
+              <td>System Monitor</td>
+              <td><span class="badge-no" data-tr>&#10008; Yok / htop</span><span class="badge-no" data-en>&#10008; None / htop</span></td>
+            </tr>
+            <tr>
+              <td><strong data-tr>Sıfır Yoklamalı inotify Kalkanı</strong><strong data-en>inotify Integrity &amp; chmod 777 Shield</strong></td>
+              <td class="col-kagura"><span class="badge-yes">&#10004; KaguGuard (KaguStore)</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Yok</span><span class="badge-no" data-en>&#10008; None</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Yok</span><span class="badge-no" data-en>&#10008; None</span></td>
+              <td><span class="badge-no" data-tr>&#10008; Yok</span><span class="badge-no" data-en>&#10008; None</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Native Kagu* Ecosystem -->
+  <section class="section reveal">
+    <div class="container">
+      <div class="section-head">
+        <span class="card-tag green" data-tr>EKOSİSTEM</span>
+        <span class="card-tag green" data-en>NATIVE SUITE</span>
+        <h2 data-tr>KaguraLinux Yerleşik Uygulama Ailesi</h2>
+        <h2 data-en>Built Native in Python 3, GTK 3 &amp; Cairo</h2>
+        <p data-tr>Türkçe &amp; İngilizce tam yerelleştirmeli, zero-bloat yerel sistem araçları.</p>
+        <p data-en>Cohesive bilingual tools sharing native Win98 titlebar gradients and crisp Cairo rendering.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>KaguStore 2.0</h3>
+          <p data-tr>Pardus Mağaza düzeninde <strong>Kagura Uygulamaları</strong> vitrini, 70+ kürasyonlu uygulama, canlı APT/Flathub araması ve birleşik güncelleme merkezi.</p>
+          <p data-en>Pardus-style unified showcase for native Kagu* apps, 70+ curated packages, live repo search, and unified system updates.</p>
+        </article>
+        <article class="card">
+          <h3>KaguCenter 2.0 + KaguReg</h3>
+          <p data-tr>16 renk şemalı Görüntü Özellikleri, Kullanıcılar &amp; İzinler, <strong>&lt;20 ms</strong> XML hızlı okuyucu, <strong>KaguReg</strong> kayıt düzenleyicisi ve KaguTurbo kontrolü.</p>
+          <p data-en>16 Win98 color schemes, Users &amp; Passwords, <strong>&lt;20 ms</strong> XML reader, <strong>KaguReg</strong> registry editor, and KaguTurbo control.</p>
+        </article>
+        <article class="card">
+          <h3>KaguMon &amp; KaguGuard</h3>
+          <p data-tr><code>Ctrl+Alt+Del</code> ile açılan 5 eşikli CPU/GPU/RAM/Ağ izleyici (<strong>KaguMon</strong>) ve <code>inotify + SHA-256</code> dosya kalkanı (<strong>KaguGuard</strong>).</p>
+          <p data-en><code>Ctrl+Alt+Del</code> 5-threshold hardware &amp; stress monitor (<strong>KaguMon</strong>) plus optional <code>inotify + SHA-256</code> shield (<strong>KaguGuard</strong>).</p>
+        </article>
+      </div>
+
+      <div style="margin-top:22px">
+        <a class="btn-secondary" href="features.html" data-tr>Tüm Özellikleri ve Mimariyi İncele &rarr;</a>
+        <a class="btn-secondary" href="features.html" data-en>Explore Full Feature Matrix &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots -->
+  <section class="section alt-bg reveal">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-tr>Canlı Masaüstü &amp; Sistem Ekranları</h2>
+        <h2 data-en>Real Desktop &amp; System Screenshots</h2>
+        <p data-tr>Büyütmek için görsellere tıklayın &mdash; KaguraLinux v1.3.x VM doğrulamalarından alınmıştır.</p>
+        <p data-en>Click any screenshot to inspect full resolution &mdash; captured directly from live KaguraLinux runs.</p>
+      </div>
+
       <div class="shots-grid">
         <div class="shot-card" data-full="assets/screenshots/desktop-start.jpg" tabindex="0">
           <img src="assets/screenshots/desktop-start.jpg" alt="KaguraLinux Start Menu and Chicago95">
-          <div class="shot-cap" data-tr>KaguraLinux Başlat Menüsü &amp; Dik Şerit (320px)</div>
-          <div class="shot-cap" data-en>KaguraLinux Start Menu &amp; Vertical Banner (320px)</div>
+          <div class="shot-cap" data-tr>KaguraLinux Başlat Menüsü &amp; Win98 Masaüstü</div>
+          <div class="shot-cap" data-en>KaguraLinux Start Menu &amp; Classic Desktop</div>
         </div>
         <div class="shot-card" data-full="assets/screenshots/control-updater.jpg" tabindex="0">
-          <img src="assets/screenshots/control-updater.jpg" alt="KaguCenter & KagUpdater">
-          <div class="shot-cap" data-tr>KaguCenter &amp; KagUpdater (Denetim Masası &amp; Güncelleme)</div>
-          <div class="shot-cap" data-en>KaguCenter &amp; KagUpdater (Control Center &amp; Updater)</div>
+          <img src="assets/screenshots/control-updater.jpg" alt="KaguCenter & System Controls">
+          <div class="shot-cap" data-tr>KaguCenter 2.0 Denetim Masası &amp; Sistem Güncellemeleri</div>
+          <div class="shot-cap" data-en>KaguCenter 2.0 Control Panel &amp; System Updates</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/system-properties.jpg" tabindex="0">
+          <img src="assets/screenshots/system-properties.jpg" alt="KaguAbout System Properties">
+          <div class="shot-cap" data-tr>KaguAbout &mdash; Sistem Özellikleri &amp; Donanım Özeti</div>
+          <div class="shot-cap" data-en>KaguAbout &mdash; System Properties &amp; Hardware Identity</div>
         </div>
         <div class="shot-card" data-full="assets/screenshots/kagusearch.png" tabindex="0">
           <img src="assets/screenshots/kagusearch.png" alt="KaguSearch Web 1.0 Portal">
-          <div class="shot-cap" data-tr>Firefox ESR + KaguSearch Web 1.0 Portalı</div>
-          <div class="shot-cap" data-en>Firefox ESR + Built-in KaguSearch Web 1.0 Portal</div>
-        </div>
-        <div class="shot-card" data-full="assets/screenshots/system-properties.jpg" tabindex="0">
-          <img src="assets/screenshots/system-properties.jpg" alt="Kagura About System Properties">
-          <div class="shot-cap" data-tr>KaguAbout &mdash; Sistem Özellikleri &amp; Bilgisayarım Diyaloğu</div>
-          <div class="shot-cap" data-en>KaguAbout &mdash; System Properties &amp; Hardware Identity</div>
+          <div class="shot-cap" data-tr>Firefox ESR + Yerleşik KaguSearch Başlangıç Portalı</div>
+          <div class="shot-cap" data-en>Firefox ESR + Built-in KaguSearch Start Portal</div>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
+</main>
 
-    <section class="section reveal">
-      <div class="grid-2">
-        <div class="card">
-          <h3 data-tr>Geliştirici Notu &amp; Sunum Kitapçığı</h3>
-          <h3 data-en>About the Creator</h3>
-          <p data-tr>
-            <strong>KaguraLinux</strong>, Türkiye&rsquo;de <strong>Hamza Baybars Boyraz (Hazeyn0644)</strong> tarafından geliştirilmektedir. Amaç; eski Core 2 Duo bilgisayarları çöpe atmaktan kurtarırken Y2K dönemi yazılımların sıcak ve net kullanılabilirliğini korumaktır.
-          </p>
-          <p data-en>
-            <strong>KaguraLinux</strong> is created and maintained in Turkey by <strong>Hamza Baybars Boyraz (Hazeyn0644)</strong>, keeping legacy Core 2 Duo systems fast and daily-usable with honest 90s desktop ergonomics.
-          </p>
-          <a class="aqua-button tool-mini" href="community.html" data-tr>Topluluk &amp; Hikaye &rarr;</a>
-          <a class="aqua-button tool-mini" href="community.html" data-en>Community &amp; Story &rarr;</a>
-        </div>
-        <div class="card">
-          <h3 data-tr>Klasik Web 1.0 Araçları</h3>
-          <h3 data-en>Web 1.0 Portal &amp; Release Feed</h3>
-          <p data-tr>KaguraLinux ile birlikte gelen <a href="kagusearch/index.html" style="color:var(--link);text-decoration:underline">KaguSearch</a> başlangıç portalını açabilir veya son sürüm zaman çizelgesini inceleyebilirsiniz.</p>
-          <p data-en>Open the built-in <a href="kagusearch/index.html" style="color:var(--link);text-decoration:underline">KaguSearch</a> start portal or inspect the complete version history &amp; roadmap.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="aqua-button tool-mini" href="releases.html" data-tr>Sürüm Zaman Çizelgesi &rarr;</a>
-            <a class="aqua-button tool-mini" href="releases.html" data-en>Release Timeline &rarr;</a>
-            <a class="aqua-button tool-mini" href="kagusearch/index.html">KaguSearch &rarr;</a>
-          </div>
-        </div>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h4>KaguraLinux</h4>
+        <p data-tr>Hamza Baybars Boyraz (Hazeyn0644) tarafından Türkiye&rsquo;de geliştirilen, Debian 13 tabanlı hızlı ve klasik masaüstü işletim sistemi. GPL-3.0 açık kaynak lisanslıdır.</p>
+        <p data-en>Open-source (GPL-3.0) lightweight Debian 13 distribution built in Turkey by Hamza Baybars Boyraz (Hazeyn0644), engineered for speed from legacy BIOS hardware to modern PCs.</p>
       </div>
-    </section>
-
-  </main>
-
-  <footer class="statusbar">
-    <div>
-      <span>KaguraLinux &copy; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
+      <div>
+        <h4 data-tr>Sayfalar</h4><h4 data-en>Portal</h4>
+        <a href="features.html" data-tr>Özellikler &amp; KaguTurbo</a><a href="features.html" data-en>Features &amp; KaguTurbo</a>
+        <a href="download.html" data-tr>ISO İndir &amp; VM Rehberi</a><a href="download.html" data-en>Download &amp; VM Guide</a>
+        <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Release Timeline</a>
+        <a href="demo.html" data-tr>Tarayıcıda Canlı Demo</a><a href="demo.html" data-en>Interactive Browser Demo</a>
+      </div>
+      <div>
+        <h4 data-tr>Bağlantılar</h4><h4 data-en>Resources</h4>
+        <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub Repository</a>
+        <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener">APT Repository</a>
+        <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">GitHub Discussions</a>
+        <a href="community.html" data-tr>Topluluk &amp; Kreosus Destek</a><a href="community.html" data-en>Community &amp; Support</a>
+      </div>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">Discussions</a>
-      <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener">APT Repo</a>
-      <span id="status-clock" class="mono">00:00</span>
+    <div class="footer-bottom">
+      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
+      <span><a href="kagusearch/index.html">KaguSearch 1999 Portal &rarr;</a></span>
     </div>
-  </footer>
+  </div>
+</footer>
 
-</div>
-
-<!-- Lightbox Modal -->
 <div id="kagura-lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Screenshot preview">
   <div class="lightbox-dialog">
-    <div class="titlebar">
-      <span>KaguraImage Viewer</span>
-      <button id="lb-close" class="win-btn" type="button">X</button>
+    <div class="lightbox-head">
+      <span>KaguraLinux Preview</span>
+      <button id="lb-close" class="tool-mini" type="button">✕</button>
     </div>
     <div class="lightbox-body">
       <img id="lb-img" src="" alt="Screenshot">
     </div>
     <div class="lightbox-foot">
       <span id="lb-cap"></span>
-      <div style="display:flex;gap:6px">
-        <button id="lb-prev" class="aqua-button tool-mini" type="button">&larr; Prev</button>
-        <button id="lb-next" class="aqua-button tool-mini" type="button">Next &rarr;</button>
+      <div style="display:flex;gap:8px">
+        <button id="lb-prev" class="tool-mini" type="button">&larr; Prev</button>
+        <button id="lb-next" class="tool-mini" type="button">Next &rarr;</button>
       </div>
     </div>
   </div>

@@ -213,9 +213,17 @@ class KaguCenterWindow(Gtk.Window):
                 "cmd:monitor",
                 "KaguMon\n(Performans)" if self.tr else "KaguMon\n(Monitor)",
                 ("utilities-system-monitor", "applications-system"),
-                "KaguMon — Gerçek zamanlı CPU/GPU/RAM/Disk/Ağ performans izleyici ve canlı stres testi."
+                "KaguMon — Gerçek zamanlı CPU/GPU/RAM/Disk/Ağ performans izleyici (Ctrl+Alt+Del) ve canlı stres testi."
                 if self.tr
-                else "KaguMon — Real-time CPU/GPU/RAM/Disk/Network monitor and live stress test.",
+                else "KaguMon — Real-time CPU/GPU/RAM/Disk/Network monitor (Ctrl+Alt+Del) and live stress test.",
+            ),
+            (
+                "cmd:wine",
+                "KaguWine\n(Windows .exe)" if self.tr else "KaguWine\n(Windows .exe)",
+                ("application-x-ms-dos-executable", "wine", "applications-other"),
+                "KaguWine — Tek tıkla Windows .exe/.msi kurulum ve çalıştırma sihirbazı."
+                if self.tr
+                else "KaguWine — One-click Windows .exe/.msi runner and compatibility bridge.",
             ),
             (
                 "cmd:network",
@@ -283,6 +291,7 @@ class KaguCenterWindow(Gtk.Window):
             "cmd:network": ["nm-connection-editor"],
             "cmd:regedit": ["/usr/bin/kagura-regedit"],
             "cmd:monitor": ["/usr/bin/kagura-monitor"],
+            "cmd:wine": ["/usr/bin/kagura-wine"] if os.path.exists("/usr/bin/kagura-wine") else ["/usr/bin/kagura-store", "--tab", "kagura"],
         }
         if key in cmds:
             launch(cmds[key])

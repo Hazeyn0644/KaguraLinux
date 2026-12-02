@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""KaguWine — One-Click Windows .exe & .msi Bridge for KaguraLinux.
+
+Creator: Hamza Baybars Boyraz (Hazeyn0644)
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shlex
+import shutil
+import stat
+import subprocess
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
+import cairo  # noqa: E402
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+
+WIN98_WINE_CSS = b"""
+window, .kaguwine-root {
+    background-color: #c0c0c0;
+    color: #000000;
+}
+.kaguwine-header {
+    background-image: linear-gradient(to right, #000080, #1084d0);
+    color: #ffffff;
+    padding: 6px 10px;
+}
+.kaguwine-sunken {
+    background-color: #ffffff;
+    color: #000000;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    padding: 8px;
+}
+.kaguwine-statusbar {
+    background-color: #c0c0c0;
+    color: #000000;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    padding: 3px 6px;
+}
+"""
+
+
+def detect_turkish(override: str = "") -> bool:
+    if override in ("tr", "en"):
+        return override == "tr"
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def render_wine_icon(size: int = 32) -> GdkPixbuf.Pixbuf:
+    """Draw a crisp Win98-styled Windows-app compatibility emblem with Cairo."""
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    cr = cairo.Context(surf)
+    s = float(size)
+
+    cr.rectangle(s * 0.10, s * 0.14, s * 0.80, s * 0.72)
+    cr.set_source_rgb(0.75, 0.75, 0.75)
+    cr.fill()
+    cr.rectangle(s * 0.10, s * 0.14, s * 0.80, s * 0.72)
+    cr.set_source_rgb(0.10, 0.10, 0.10)
+    cr.set_line_width(max(1.0, s * 0.05))
+    cr.stroke()
+
+    cr.rectangle(s * 0.14, s * 0.18, s * 0.72, s * 0.16)
+    cr.set_source_rgb(0.0, 0.0, 0.52)
+    cr.fill()
+
+    # 4 classic window tiles inside body
+    colors = (
+        (0.86, 0.24, 0.18),
+        (0.16, 0.65, 0.28),
+        (0.14, 0.44, 0.86),
+        (0.92, 0.70, 0.08),
+    )
+    coords = ((0.24, 0.42), (0.52, 0.42), (0.24, 0.62), (0.52, 0.62))
+    for (x, y), (r, g, b) in zip(coords, colors):
+        cr.rectangle(s * x, s * y, s * 0.22, s * 0.16)
+        cr.set_source_rgb(r, g, b)
+        cr.fill()
+
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, size, size)
+
+
+class KaguWineWindow(Gtk.Window):
+    """Win98 Wizard to install Wine (if absent) and launch Windows .exe/.msi apps."""
+
+    def __init__(self, target_file: str = "", lang_override: str = "") -> None:
+        self.tr = detect_turkish(lang_override)
+        super().__init__(
+            title="KaguWine — Windows (.exe / .msi) Köprüsü"
+            if self.tr
+            else "KaguWine — Windows (.exe / .msi) Compatibility Bridge"
+        )
+        self.set_default_size(640, 440)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        icon_pb = render_wine_icon(32)
+        if icon_pb is not None:
+            self.set_icon(icon_pb)
+        elif os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        prov = Gtk.CssProvider()
+        prov.load_from_data(WIN98_WINE_CSS)
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+        self.target_file = os.path.abspath(os.path.expanduser(target_file)) if target_file else ""
+        self.busy = False
+        self.pulse_id = 0
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        root.get_style_context().add_class("kaguwine-root")
+        self.add(root)
+
+        # Header
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hdr.get_style_context().add_class("kaguwine-header")
+        hdr.pack_start(Gtk.Image.new_from_pixbuf(render_wine_icon(24)), False, False, 0)
+        hdr_lbl = Gtk.Label()
+        hdr_lbl.set_markup(
+            "<b>"
+            + self._t(
+                "KaguWine — Tek Tıkla Windows .exe / .msi Çalıştırma Sihirbazı",
+                "KaguWine — One-Click Windows .exe / .msi Launch Wizard",
+            )
+            + "</b>"
+        )
+        hdr_lbl.set_xalign(0.0)
+        hdr.pack_start(hdr_lbl, True, True, 0)
+        root.pack_start(hdr, False, False, 0)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        body.set_border_width(10)
+        root.pack_start(body, True, True, 0)
+
+        # Target File Picker Frame
+        file_frame = Gtk.Frame(
+            label=" " + self._t("Çalıştırılacak Windows Uygulaması (.exe / .msi)", "Windows Executable (.exe / .msi)") + " "
+        )
+        file_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        file_row.set_border_width(8)
+        self.file_entry = Gtk.Entry()
+        self.file_entry.set_placeholder_text(
+            self._t("Örn: setup.exe veya uygulama.msi seçin...", "Select setup.exe or application.msi...")
+        )
+        self.file_entry.set_text(self.target_file)
+        file_row.pack_start(self.file_entry, True, True, 0)
+
+        browse_btn = Gtk.Button(label=self._t("Gözat...", "Browse..."))
+        browse_btn.connect("clicked", self._on_browse)
+        file_row.pack_end(browse_btn, False, False, 0)
+        file_frame.add(file_row)
+        body.pack_start(file_frame, False, False, 0)
+
+        # Compatibility Engine Status Box
+        info_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        info_box.get_style_context().add_class("kaguwine-sunken")
+        self.wine_status_lbl = Gtk.Label(xalign=0.0)
+        self.wine_status_lbl.set_line_wrap(True)
+        self.wine_detail_lbl = Gtk.Label(xalign=0.0)
+        self.wine_detail_lbl.set_line_wrap(True)
+        info_box.pack_start(self.wine_status_lbl, False, False, 0)
+        info_box.pack_start(self.wine_detail_lbl, False, False, 0)
+        body.pack_start(info_box, False, False, 0)
+
+        # Progress + Log
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_no_show_all(True)
+        body.pack_start(self.progress, False, False, 0)
+
+        self.expander = Gtk.Expander(
+            label=self._t("Kurulum & Wine Çıktısı", "Wine Setup & Output Log")
+        )
+        self.log_buf = Gtk.TextBuffer()
+        self.log_view = Gtk.TextView(buffer=self.log_buf)
+        self.log_view.set_editable(False)
+        self.log_view.set_monospace(True)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_shadow_type(Gtk.ShadowType.IN)
+        scroll.set_min_content_height(110)
+        scroll.add(self.log_view)
+        self.expander.add(scroll)
+        body.pack_start(self.expander, True, True, 0)
+
+        # Quick Tools Row (winecfg, Drive C:, Create Desktop Shortcut)
+        tools_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.cfg_btn = Gtk.Button(label=self._t("Wine Ayarları (winecfg)", "Configure Wine (winecfg)"))
+        self.cfg_btn.connect("clicked", lambda *_: self._launch_detached(["winecfg"]))
+        tools_row.pack_start(self.cfg_btn, False, False, 0)
+
+        self.drivec_btn = Gtk.Button(label=self._t("C:\\ Sürücüsünü Aç", "Browse C:\\ Drive"))
+        self.drivec_btn.connect("clicked", self._on_open_drive_c)
+        tools_row.pack_start(self.drivec_btn, False, False, 0)
+
+        self.shortcut_btn = Gtk.Button(label=self._t("Masaüstü Kısayolu Oluştur", "Pin to Desktop"))
+        self.shortcut_btn.connect("clicked", self._on_create_shortcut)
+        tools_row.pack_start(self.shortcut_btn, False, False, 0)
+        body.pack_start(tools_row, False, False, 0)
+
+        # Main Action Bar
+        act_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.install_wine_btn = Gtk.Button(
+            label=self._t("⚡ Wine Katmanını Kur (Tek Tık)", "⚡ Install Wine Support (1-Click)")
+        )
+        self.install_wine_btn.set_no_show_all(True)
+        self.install_wine_btn.connect("clicked", self._on_install_wine)
+        act_row.pack_start(self.install_wine_btn, False, False, 0)
+
+        self.run_btn = Gtk.Button(label=self._t("▶ Uygulamayı Çalıştır", "▶ Launch Windows App"))
+        self.run_btn.connect("clicked", self._on_run_app)
+        act_row.pack_start(self.run_btn, False, False, 0)
+
+        close_btn = Gtk.Button(label=self._t("Kapat", "Close"))
+        close_btn.connect("clicked", lambda *_: Gtk.main_quit())
+        act_row.pack_end(close_btn, False, False, 0)
+        body.pack_start(act_row, False, False, 0)
+
+        # Statusbar
+        self.status_lbl = Gtk.Label(xalign=0.0)
+        s_wrap = Gtk.EventBox()
+        s_wrap.get_style_context().add_class("kaguwine-statusbar")
+        s_wrap.add(self.status_lbl)
+        root.pack_end(s_wrap, False, False, 0)
+
+        self._sync_wine_state()
+
+    def _t(self, tr_s: str, en_s: str) -> str:
+        return tr_s if self.tr else en_s
+
+    @staticmethod
+    def _wine_installed() -> bool:
+        return shutil.which("wine") is not None
+
+    def _sync_wine_state(self) -> None:
+        has_wine = self._wine_installed()
+        if has_wine:
+            self.wine_status_lbl.set_markup(
+                "<b><span foreground='#15803d'>✔ "
+                + self._t("Wine Windows Uyumluluk Katmanı Hazır", "Wine Windows Compatibility Layer Ready")
+                + "</span></b>"
+            )
+            self.wine_detail_lbl.set_text(
+                self._t(
+                    "Sistem i386 (32-bit) + amd64 (64-bit) uyumluluğu ile .exe ve .msi paketlerini doğrudan çalıştırmaya hazırdır.",
+                    "KaguraLinux i386 + amd64 multiarch Wine runtime is installed and ready for .exe and .msi installers.",
+                )
+            )
+            self.install_wine_btn.hide()
+            self.run_btn.set_sensitive(not self.busy)
+            self.cfg_btn.set_sensitive(not self.busy)
+            self.drivec_btn.set_sensitive(not self.busy)
+            self.shortcut_btn.set_sensitive(not self.busy)
+            self.status_lbl.set_text(self._t("Wine hazır — Bir .exe/.msi seçin.", "Wine ready — Pick an .exe/.msi."))
+        else:
+            self.wine_status_lbl.set_markup(
+                "<b><span foreground='#b45309'>⚠ "
+                + self._t("Wine Henüz Kurulu Değil (Tek Tıkla Kurulabilir)", "Wine Not Installed Yet (1-Click Setup Available)")
+                + "</span></b>"
+            )
+            self.wine_detail_lbl.set_text(
+                self._t(
+                    "KaguraLinux düşük RAM (<450 MB) hedefi için Wine öntanımlı kurulmaz, ancak 32-bit multiarch altyapısı hazırdır. "
+                    "Aşağıdan tek tıkla kurup seçtiğiniz Windows programını otomatik başlatabilirsiniz.",
+                    "To preserve KaguraLinux's <450 MB idle RAM budget, Wine is installed on demand. Multiarch i386 is already enabled; "
+                    "click Install Wine Support below to install it once.",
+                )
+            )
+            self.install_wine_btn.show()
+            self.install_wine_btn.set_sensitive(not self.busy)
+            self.run_btn.set_sensitive(False)
+            self.cfg_btn.set_sensitive(False)
+            self.drivec_btn.set_sensitive(False)
+            self.shortcut_btn.set_sensitive(False)
+            self.status_lbl.set_text(
+                self._t("Wine bekleniyor — Kurmak için 'Wine Katmanını Kur'a basın.", "Waiting for Wine installation.")
+            )
+
+    def _on_browse(self, *_) -> None:
+        dlg = Gtk.FileChooserDialog(
+            title=self._t("Windows .exe veya .msi Dosyası Seçin", "Select Windows .exe or .msi File"),
+            parent=self,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        dlg.add_buttons(
+            Gtk.STOCK_CANCEL,
+            Gtk.ResponseType.CANCEL,
+            Gtk.STOCK_OPEN,
+            Gtk.ResponseType.OK,
+        )
+        flt = Gtk.FileFilter()
+        flt.set_name(self._t("Windows Uygulamaları (*.exe, *.msi)", "Windows Executables (*.exe, *.msi)"))
+        flt.add_pattern("*.exe")
+        flt.add_pattern("*.EXE")
+        flt.add_pattern("*.msi")
+        flt.add_pattern("*.MSI")
+        dlg.add_filter(flt)
+        if dlg.run() == Gtk.ResponseType.OK:
+            chosen = dlg.get_filename()
+            if chosen:
+                self.file_entry.set_text(chosen)
+        dlg.destroy()
+
+    @staticmethod
+    def _launch_detached(cmd: list[str], cwd: str | None = None) -> None:
+        try:
+            subprocess.Popen(
+                cmd,
+                cwd=cwd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except Exception:
+            pass
+
+    def _on_open_drive_c(self, *_) -> None:
+        drive_c = os.path.expanduser("~/.wine/drive_c")
+        if not os.path.isdir(drive_c):
+            os.makedirs(drive_c, exist_ok=True)
+        self._launch_detached(["xdg-open", drive_c])
+
+    def _on_create_shortcut(self, *_) -> None:
+        fpath = os.path.abspath(os.path.expanduser(self.file_entry.get_text().strip()))
+        if not fpath or not os.path.isfile(fpath):
+            self.status_lbl.set_text(
+                self._t("Kısayol için önce geçerli bir .exe/.msi seçin.", "Select a valid .exe/.msi first.")
+            )
+            return
+        desktop = os.path.expanduser("~/Desktop")
+        if os.path.exists(os.path.expanduser("~/Masaüstü")):
+            desktop = os.path.expanduser("~/Masaüstü")
+        os.makedirs(desktop, exist_ok=True)
+        base_name = os.path.splitext(os.path.basename(fpath))[0]
+        safe_slug = "".join(c if c.isalnum() or c in "-_" else "_" for c in base_name) or "winapp"
+        out_desktop = os.path.join(desktop, f"kaguwine-{safe_slug}.desktop")
+        content = (
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Version=1.0\n"
+            f"Name={base_name} (KaguWine)\n"
+            f"Exec=/usr/bin/kagura-wine --autostart {shlex.quote(fpath)}\n"
+            "Icon=wine\n"
+            "Terminal=false\n"
+            "Categories=Utility;\n"
+        )
+        with open(out_desktop, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.chmod(out_desktop, os.stat(out_desktop).st_mode | stat.S_IXUSR)
+        self.status_lbl.set_text(
+            self._t(f"Masaüstü kısayolu oluşturuldu: {out_desktop}", f"Desktop shortcut created: {out_desktop}")
+        )
+
+    def _append_log(self, line: str) -> None:
+        it = self.log_buf.get_end_iter()
+        self.log_buf.insert(it, line)
+        mark = self.log_buf.create_mark(None, self.log_buf.get_end_iter(), False)
+        self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
+
+    def _pulse(self) -> bool:
+        if not self.busy:
+            self.pulse_id = 0
+            return False
+        self.progress.pulse()
+        return True
+
+    def _on_install_wine(self, *_) -> None:
+        if self.busy:
+            return
+        self.busy = True
+        self.install_wine_btn.set_sensitive(False)
+        self.expander.set_expanded(True)
+        self.log_buf.set_text("")
+        self.progress.show()
+        self.pulse_id = GLib.timeout_add(90, self._pulse)
+        self.status_lbl.set_text(
+            self._t("Wine ve i386 kitaplıkları kuruluyor...", "Installing Wine and multiarch i386 support...")
+        )
+
+        cmd = (
+            "dpkg --add-architecture i386 && "
+            "DEBIAN_FRONTEND=noninteractive apt-get update && "
+            "DEBIAN_FRONTEND=noninteractive apt-get install -y wine wine32:i386 wine64"
+        )
+
+        def worker() -> None:
+            rc = 1
+            try:
+                proc = subprocess.Popen(
+                    ["pkexec", "sh", "-c", cmd],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                assert proc.stdout is not None
+                for ln in proc.stdout:
+                    GLib.idle_add(self._append_log, ln)
+                rc = proc.wait()
+            except Exception as exc:
+                GLib.idle_add(self._append_log, f"\nError: {exc}\n")
+            GLib.idle_add(self._finish_install, rc)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_install(self, rc: int) -> None:
+        self.busy = False
+        if self.pulse_id:
+            GLib.source_remove(self.pulse_id)
+            self.pulse_id = 0
+        self.progress.hide()
+        self._sync_wine_state()
+        if rc == 0 and self._wine_installed():
+            fpath = self.file_entry.get_text().strip()
+            if fpath and os.path.isfile(fpath):
+                self._on_run_app()
+        else:
+            self.status_lbl.set_text(
+                self._t("Kurulum iptal edildi veya hata oluştu.", "Installation cancelled or failed.")
+            )
+
+    def _on_run_app(self, *_) -> None:
+        if not self._wine_installed():
+            self._on_install_wine()
+            return
+        fpath = os.path.abspath(os.path.expanduser(self.file_entry.get_text().strip()))
+        if not fpath or not os.path.isfile(fpath):
+            self.status_lbl.set_text(
+                self._t("Lütfen geçerli bir .exe veya .msi dosyası seçin.", "Please select a valid .exe or .msi file.")
+            )
+            return
+        work_dir = os.path.dirname(fpath)
+        if fpath.lower().endswith(".msi"):
+            cmd = ["wine", "msiexec", "/i", fpath]
+        else:
+            cmd = ["wine", "start", "/unix", fpath]
+        self._launch_detached(cmd, cwd=work_dir)
+        self.status_lbl.set_text(
+            self._t(f"Başlatıldı: {os.path.basename(fpath)}", f"Launched: {os.path.basename(fpath)}")
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="KaguWine — Windows .exe & .msi Compatibility Bridge")
+    parser.add_argument("target", nargs="?", default="", help="Optional .exe or .msi file to launch")
+    parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
+    parser.add_argument("--autostart", action="store_true", help="Launch immediately if Wine is installed")
+    args, _ = parser.parse_known_args()
+
+    if args.autostart and args.target and shutil.which("wine") and os.path.isfile(args.target):
+        fpath = os.path.abspath(args.target)
+        cmd = ["wine", "msiexec", "/i", fpath] if fpath.lower().endswith(".msi") else ["wine", "start", "/unix", fpath]
+        os.execvp("wine", cmd)
+
+    win = KaguWineWindow(target_file=args.target, lang_override=args.lang)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    if win._wine_installed():
+        win.install_wine_btn.hide()
+
+    if os.environ.get("KAGURA_SELFTEST") == "1":
+        GLib.timeout_add(350, lambda: (Gtk.main_quit(), False)[1])
+
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

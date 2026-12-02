@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=KaguWine (Windows .exe Runner)
+Name[tr]=KaguWine (Windows .exe Çalıştırıcı)
+GenericName=Windows Compatibility Bridge
+GenericName[tr]=Windows Uyumluluk Köprüsü
+Comment=Open Windows .exe & .msi installers easily with KaguWine
+Comment[tr]=Windows .exe ve .msi dosyalarını tek tıkla aç ve Wine kurulumunu yönet
+Exec=/usr/bin/kagura-wine %f
+Icon=wine
+Terminal=false
+Categories=System;Utility;
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-msdownload;application/vnd.microsoft.portable-executable;
+StartupNotify=true

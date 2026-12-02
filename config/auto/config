@@ -14,6 +14,8 @@ lb config noauto \
   --iso-publisher "Hamza Baybars Boyraz (Hazeyn0644)" \
   --iso-volume "KAGURALINUX" \
   --debian-installer none \
+  --chroot-squashfs-compression-type zstd \
+  --chroot-squashfs-compression-level 19 \
   --apt-recommends true \
   --apt-options "--yes -o APT::Get::allow-downgrades=true" \
   --security true \

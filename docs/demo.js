@@ -198,13 +198,13 @@
             if (low === "help") {
                 reply = "Available commands: fastfetch, uname -a, whoami, apt list, ls, clear";
             } else if (low === "fastfetch" || low === "neofetch") {
-                reply = "OS: KaguraLinux 1.3.0 (Osakitasann) x86_64\nDE: Xfce 4.20 + Chicago95\nWM: Xfwm4 (Compositing OFF)\nMemory: 382 MiB / 2048 MiB\nCreator: Hamza Baybars Boyraz (Hazeyn0644)";
+                reply = "OS: KaguraLinux 1.3.1 (Osakitasann) x86_64\nDE: Xfce 4.20 + Chicago95\nWM: Xfwm4 (Compositing OFF + KaguTurbo)\nMemory: 382 MiB / 2048 MiB\nCreator: Hamza Baybars Boyraz (Hazeyn0644)";
             } else if (low === "uname -a") {
                 reply = "Linux osakitasann 6.12.0-amd64 #1 SMP Debian 13 (Trixie) x86_64 GNU/Linux";
             } else if (low === "whoami") {
                 reply = "kagura";
             } else if (low === "apt list") {
-                reply = "kagura-control/trixie 1.3.3 all (KaguCenter 2.0 + Win98 Gradients + KaguReg + KaguExit)\nkagura-monitor/trixie 1.3.0 all (KaguMon — Hardware Performance & Stress Monitor)\nkagura-greeter/trixie 1.3.0 all (KaguLogon — Win98 Login & PAM Lock)\nkagura-store/trixie 1.2.5 all (KaguStore: 63+ apps + Flathub + AppImage)\nkagura-guard/trixie 1.3.0 all (KaguGuard — Optional inotify + SHA-256 Shield)\nkagura-updater/trixie 1.2.3 all (KagUpdater)\nkagura-classic-apps/trixie 1.2.2 all (KaguPaint + KaguMines)";
+                reply = "kagura-store/trixie 2.0.0 all (KaguStore 2.0: Pardus-Style Suite & Updates)\nkagura-control/trixie 1.3.4 all (KaguCenter 2.0 + XML Fast-Path + KaguReg)\nkagura-wine/trixie 1.0.0 all (KaguWine — 1-Click .exe/.msi Bridge)\nkagura-monitor/trixie 1.3.0 all (KaguMon — Ctrl+Alt+Del Hardware & Stress Monitor)\nkagura-guard/trixie 1.3.0 all (KaguGuard — Optional inotify + SHA-256 Shield)\nkagura-greeter/trixie 1.3.0 all (KaguLogon — Win98 Login & PAM Lock)\nkagura-classic-apps/trixie 1.2.2 all (KaguPaint + KaguMines)";
             } else if (low === "ls") {
                 reply = "Desktop  Documents  Downloads  KaguSearch  Pictures";
             } else {

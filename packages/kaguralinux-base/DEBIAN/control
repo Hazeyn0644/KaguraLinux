@@ -1,10 +1,13 @@
 Package: kaguralinux-base
-Version: 1.3.0
+Version: 1.3.1
 Section: admin
 Priority: required
 Architecture: all
-Depends: kaguralinux-keyring, plymouth, plymouth-themes, kagura-updater, kagura-control, kagura-sounds, kagura-store, kagura-classic-apps, xfce4-whiskermenu-plugin
+Depends: kaguralinux-keyring, plymouth, plymouth-themes, kagura-control, kagura-store, kagura-sounds, kagura-greeter, xfce4-whiskermenu-plugin
+Recommends: kagura-updater, kagura-monitor, kagura-classic-apps, kagura-welcome, kagura-about, kagura-wine, xdg-desktop-portal-gtk, spice-vdagent, qemu-guest-agent
+Suggests: kagura-guard
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
-Description: KaguraLinux base identity, release metadata, and APT branding hooks
- Installs KaguraLinux OS identity templates, GRUB distributor settings,
- and DPkg::Post-Invoke hooks to preserve branding across base-files upgrades.
+Description: KaguraLinux base identity, KaguTurbo speed engine & APT branding hooks
+ Installs KaguraLinux OS identity templates, KaguTurbo GTK3/icon/D-Bus latency
+ optimizations, zstd initramfs settings, VM guest tuning, GRUB distributor
+ branding, and DPkg::Post-Invoke hooks.

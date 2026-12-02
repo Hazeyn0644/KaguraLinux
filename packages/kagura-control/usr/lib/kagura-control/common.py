@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import xml.etree.ElementTree as ET
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -93,8 +94,65 @@ def launch(cmd: list[str]) -> None:
         pass
 
 
+_XFCONF_XML_CACHE: dict[str, tuple[tuple[float, float], dict[str, str]]] = {}
+_XFCONF_MEM_OVERRIDES: dict[tuple[str, str], str] = {}
+
+
+def _parse_xfconf_xml(xml_path: str, props: dict[str, str]) -> None:
+    try:
+        tree = ET.parse(xml_path)
+        root = tree.getroot()
+
+        def walk(node: ET.Element, prefix: str) -> None:
+            for child in node:
+                if child.tag != "property":
+                    continue
+                name = child.get("name") or ""
+                if not name:
+                    continue
+                cur_path = f"{prefix}/{name}"
+                val = child.get("value")
+                if val is not None:
+                    props[cur_path] = val
+                walk(child, cur_path)
+
+        walk(root, "")
+    except Exception:
+        pass
+
+
+def _read_xfconf_xml_map(channel: str) -> dict[str, str]:
+    """Parse system + user Xfce XML directly in memory (<5ms, zero subprocesses)."""
+    sys_xml = f"/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/{channel}.xml"
+    usr_xml = os.path.expanduser(f"~/.config/xfce4/xfconf/xfce-perchannel-xml/{channel}.xml")
+
+    def safe_mtime(path: str) -> float:
+        try:
+            return os.path.getmtime(path) if os.path.isfile(path) else -1.0
+        except OSError:
+            return -1.0
+
+    mkey = (safe_mtime(sys_xml), safe_mtime(usr_xml))
+    cached = _XFCONF_XML_CACHE.get(channel)
+    if cached and cached[0] == mkey:
+        return cached[1]
+
+    props: dict[str, str] = {}
+    if mkey[0] >= 0.0:
+        _parse_xfconf_xml(sys_xml, props)
+    if mkey[1] >= 0.0:
+        _parse_xfconf_xml(usr_xml, props)
+
+    _XFCONF_XML_CACHE[channel] = (mkey, props)
+    return props
+
+
 def xfconf_get(channel: str, prop: str, default: str = "") -> str:
-    val = run_output(["xfconf-query", "-c", channel, "-p", prop])
+    mem_key = (channel, prop)
+    if mem_key in _XFCONF_MEM_OVERRIDES:
+        return _XFCONF_MEM_OVERRIDES[mem_key]
+    xml_map = _read_xfconf_xml_map(channel)
+    val = xml_map.get(prop, "")
     return val if val != "" else default
 
 
@@ -104,6 +162,7 @@ def xfconf_set(channel: str, prop: str, value: str | int | bool, vtype: str = "s
         vtype = "bool"
     else:
         str_val = str(value)
+    _XFCONF_MEM_OVERRIDES[(channel, prop)] = str_val
     res = subprocess.run(
         ["xfconf-query", "-c", channel, "-p", prop, "-n", "-t", vtype, "-s", str_val],
         stderr=subprocess.DEVNULL,

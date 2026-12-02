@@ -78,4 +78,7 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1; then
   plymouth-set-default-theme -R kaguralinux || true
 fi
 
-gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
+if [ -d /usr/share/icons/Chicago95 ] && [ -f /usr/share/icons/Chicago95/index.theme ]; then
+  gtk-update-icon-cache -f -t /usr/share/icons/Chicago95 || true
+fi

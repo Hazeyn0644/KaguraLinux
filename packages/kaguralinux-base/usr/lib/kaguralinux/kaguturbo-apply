@@ -1,0 +1,136 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux KaguTurbo: Rebuilding icon caches & bytecode..."
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  for icon_dir in /usr/share/icons/Chicago95 /usr/share/icons/Chicago95* /usr/share/icons/hicolor; do
+    if [ -d "$icon_dir" ] && [ -f "$icon_dir/index.theme" ]; then
+      gtk-update-icon-cache -f -t -q "$icon_dir" >/dev/null 2>&1 || true
+    fi
+  done
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+if command -v update-mime-database >/dev/null 2>&1 && [ -d /usr/share/mime ]; then
+  update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  for lib_dir in /usr/lib/kaguralinux /usr/lib/kagura-control /usr/lib/kagura-greeter /usr/lib/kagura-store; do
+    if [ -d "$lib_dir" ]; then
+      python3 -m compileall -q "$lib_dir" >/dev/null 2>&1 || true
+    fi
+  done
+  python3 - <<'PY' >/dev/null 2>&1 || true
+import glob, py_compile
+for path in glob.glob("/usr/bin/kagura-*"):
+    try:
+        with open(path, "rb") as fh:
+            first = fh.readline(80)
+        if b"python" in first:
+            py_compile.compile(path, doraise=False)
+    except OSError:
+        pass
+PY
+fi
+
+# Bind Ctrl+Alt+Delete -> KaguMon (Windows Task Manager muscle memory) safely in XML/xfconf
+if command -v python3 >/dev/null 2>&1; then
+  python3 - <<'PY' >/dev/null 2>&1 || true
+import os
+import shutil
+import xml.etree.ElementTree as ET
+
+def ensure_ctrl_alt_del(xml_path: str) -> bool:
+    base_xdg = "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
+    os.makedirs(os.path.dirname(xml_path), exist_ok=True)
+    if not os.path.exists(xml_path):
+        if os.path.exists(base_xdg):
+            shutil.copy2(base_xdg, xml_path)
+        else:
+            root = ET.Element("channel", name="xfce4-keyboard-shortcuts", version="1.0")
+            ET.ElementTree(root).write(xml_path, encoding="UTF-8", xml_declaration=True)
+    try:
+        tree = ET.parse(xml_path)
+    except Exception:
+        return False
+    root = tree.getroot()
+    cmds = None
+    for child in root.findall("property"):
+        if child.get("name") == "commands":
+            cmds = child
+            break
+    if cmds is None:
+        cmds = ET.SubElement(root, "property", name="commands", type="empty")
+    custom = None
+    for child in cmds.findall("property"):
+        if child.get("name") == "custom":
+            custom = child
+            break
+    if custom is None:
+        custom = ET.SubElement(cmds, "property", name="custom", type="empty")
+    for prop in custom.findall("property"):
+        if prop.get("name") == "<Primary><Alt>Delete":
+            return False
+    ET.SubElement(
+        custom,
+        "property",
+        name="<Primary><Alt>Delete",
+        type="string",
+        value="/usr/bin/kagura-monitor",
+    )
+    tree.write(xml_path, encoding="UTF-8", xml_declaration=True)
+    return True
+
+ensure_ctrl_alt_del("/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml")
+if os.path.isdir("/home"):
+    for entry in os.listdir("/home"):
+        home_dir = os.path.join("/home", entry)
+        if os.path.isdir(home_dir):
+            p = os.path.join(home_dir, ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml")
+            if ensure_ctrl_alt_del(p):
+                try:
+                    import pwd
+                    pw = pwd.getpwnam(entry)
+                    os.chown(p, pw.pw_uid, pw.pw_gid)
+                except Exception:
+                    pass
+PY
+fi
+
+for homedir in /home/*; do
+  [ -d "$homedir" ] || continue
+  user="$(basename "$homedir")"
+  uid="$(id -u "$user" 2>/dev/null || true)"
+  if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
+    cur_cad="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>Delete' 2>/dev/null" || true)"
+    if [ -z "$cur_cad" ]; then
+      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>Delete' -n -t string -s '/usr/bin/kagura-monitor'" >/dev/null 2>&1 || true
+    fi
+  fi
+done
+
+# Optimize systemd boot units & detect VM guests without breaking chroots
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl disable NetworkManager-wait-online.service >/dev/null 2>&1 || true
+  systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+  systemctl disable ModemManager.service >/dev/null 2>&1 || true
+
+  virt_type="$(systemd-detect-virt -v 2>/dev/null || true)"
+  case "$virt_type" in
+    qemu|kvm|bochs|oracle|vmware)
+      if systemctl list-unit-files qemu-guest-agent.service >/dev/null 2>&1; then
+        systemctl enable qemu-guest-agent.service >/dev/null 2>&1 || true
+      fi
+      if systemctl list-unit-files spice-vdagentd.service >/dev/null 2>&1; then
+        systemctl enable spice-vdagentd.service >/dev/null 2>&1 || true
+      fi
+      ;;
+  esac
+fi
+
+exit 0

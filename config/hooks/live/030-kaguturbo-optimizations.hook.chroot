@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+echo "KaguraLinux KaguTurbo: Applying boot, D-Bus portal, icon-cache & VM optimizations..."
+
+if [ -x /usr/lib/kaguralinux/kaguturbo-apply ]; then
+  /usr/lib/kaguralinux/kaguturbo-apply || true
+fi

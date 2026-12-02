@@ -1,5 +1,113 @@
 [
   {
+    "id": "kagura-control",
+    "package": "kagura-control",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": true,
+    "launch_cmd": "/usr/bin/kagura-control",
+    "name": "KaguCenter 2.0 (Denetim Masası + KaguReg + KaguExit)",
+    "desc_tr": "Sistemin birleşik Win98 Denetim Masası: Görüntü Özellikleri, 16 renk şeması, Kullanıcılar, KaguTurbo ve KaguReg.",
+    "desc_en": "Unified Win98 Control Panel: Display Properties, 16 color schemes, Users, KaguTurbo, KaguReg & KaguExit."
+  },
+  {
+    "id": "kagura-store",
+    "package": "kagura-store",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": true,
+    "launch_cmd": "",
+    "name": "KaguStore 2.0 (Mağaza & Güncelleme Merkezi)",
+    "desc_tr": "APT, Kagura APT, Flathub ve AppImage uygulama mağazası ile birleşik sistem güncelleme merkezi.",
+    "desc_en": "Unified APT, Kagura APT, Flathub & AppImage software storefront and system update center."
+  },
+  {
+    "id": "kagura-greeter",
+    "package": "kagura-greeter",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": true,
+    "launch_cmd": "/usr/bin/kagura-lock",
+    "name": "KaguLogon (Win98 Giriş & Kilit Ekranı)",
+    "desc_tr": "Klasik Windows 98 ağ girişi görünümünde LightDM karşılama ve PAM oturum kilidi.",
+    "desc_en": "Classic Windows 98 network-logon LightDM greeter and PAM screen lock."
+  },
+  {
+    "id": "kagura-monitor",
+    "package": "kagura-monitor",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-monitor",
+    "name": "KaguMon (Performans İzleyici — Ctrl+Alt+Del)",
+    "desc_tr": "Görev Yöneticisi Performans sekmesi dilinde CPU/GPU/RAM/Swap/Disk/Ağ izleyici, 5 renk eşiği ve canlı stres testi.",
+    "desc_en": "Classic Win98 Task Manager Performance monitor with 5-stage alert thresholds, thermal sensors, and live CPU stress test."
+  },
+  {
+    "id": "kagura-wine",
+    "package": "kagura-wine",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "games", "system"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-wine",
+    "name": "KaguWine (Windows .exe & .msi Köprüsü)",
+    "desc_tr": "Çift tıklanan .exe/.msi Windows kurulumlarını tek tıkla Wine + multiarch i386 katmanıyla çalıştırır.",
+    "desc_en": "One-click wizard to run Windows .exe/.msi files and manage multiarch Wine compatibility."
+  },
+  {
+    "id": "kagura-guard",
+    "package": "kagura-guard",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-guard",
+    "name": "KaguGuard (Dosya Bütünlük Kalkanı)",
+    "desc_tr": "Linux inotify + SHA-256 gerçek zamanlı dosya olay yakalama, chmod 777 izin alarmı ve fırtına korumalı yedekleme aracı.",
+    "desc_en": "Zero-polling Linux inotify + SHA-256 file integrity monitor, chmod 777 permission alert, and storm-safe backup shield."
+  },
+  {
+    "id": "kagura-classic-apps",
+    "package": "kagura-classic-apps",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "media", "games"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-paint",
+    "name": "KaguPaint & KaguMines (Klasik Uygulamalar)",
+    "desc_tr": "Cairo piksel sanat araç çubuklu Win95 Paint (KaguPaint) ve klasik Mayın Tarlası (KaguMines).",
+    "desc_en": "Cairo pixel-art Win95 Paint (KaguPaint) and classic Minesweeper (KaguMines)."
+  },
+  {
+    "id": "kagura-welcome",
+    "package": "kagura-welcome",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-welcome",
+    "name": "KaguWelcome (Karşılama & Profil Sihirbazı)",
+    "desc_tr": "İlk açılış sihirbazı, performans profili seçimi ve hızlı sistem araç kısayolları.",
+    "desc_en": "First-boot welcome wizard, performance profile switcher, and quick-launch shortcuts."
+  },
+  {
+    "id": "kagura-about",
+    "package": "kagura-about",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": false,
+    "launch_cmd": "/usr/bin/kagura-about",
+    "name": "KaguAbout (Sistem Özellikleri)",
+    "desc_tr": "Klasik Win95/98 Sistem Özellikleri görünümünde KaguraLinux sürümü, çekirdek ve donanım özeti.",
+    "desc_en": "Classic Win95/98 System Properties dialog displaying KaguraLinux release and hardware specs."
+  },
+  {
     "id": "firefox-esr",
     "package": "firefox-esr",
     "source": "apt",
@@ -358,24 +466,6 @@
     "name": "tmux",
     "desc_tr": "Bölünmüş pencereli ve oturumlu terminal çoklayıcısı.",
     "desc_en": "Terminal multiplexer for persistent split-pane sessions."
-  },
-  {
-    "id": "kagura-guard",
-    "package": "kagura-guard",
-    "source": "apt",
-    "category": "system",
-    "name": "KaguGuard (Dosya Bütünlük Kalkanı)",
-    "desc_tr": "Linux inotify + SHA-256 gerçek zamanlı dosya olay yakalama, chmod 777 izin alarmı ve fırtına korumalı yedekleme aracı.",
-    "desc_en": "Zero-polling Linux inotify + SHA-256 file integrity monitor, chmod 777 permission alert, and storm-safe backup shield."
-  },
-  {
-    "id": "kagura-monitor",
-    "package": "kagura-monitor",
-    "source": "apt",
-    "category": "system",
-    "name": "KaguMon (Performans İzleyici)",
-    "desc_tr": "Görev Yöneticisi Performans sekmesi dilinde CPU/GPU/RAM/Swap/Disk/Ağ izleyici, 5 renk eşiği ve canlı stres testi.",
-    "desc_en": "Classic Win98 Task Manager Performance monitor with 5-stage alert thresholds, thermal sensors, and live CPU stress test."
   },
   {
     "id": "gparted",

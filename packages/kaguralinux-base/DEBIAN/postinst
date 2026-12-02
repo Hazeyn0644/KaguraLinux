@@ -233,7 +233,7 @@ if [ "$1" = "configure" ]; then
     fi
   done
 
-  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+  if [ -x /usr/lib/kaguralinux/kaguturbo-apply ]; then
+    /usr/lib/kaguralinux/kaguturbo-apply || true
   fi
 fi

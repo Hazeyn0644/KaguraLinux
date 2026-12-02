@@ -1,0 +1,13 @@
+# KaguraLinux KaguTurbo — Fast X11/GTK3 D-Bus Session Environment
+# Eliminates 3-25s org.a11y.Bus / xdg-desktop-portal startup timeouts in Xfce.
+
+if [ ! -f "$HOME/.config/kaguralinux/enable_a11y" ]; then
+  export NO_AT_SPI=1
+fi
+
+export GTK_OVERLAY_SCROLLING=0
+
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd \
+    DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP NO_AT_SPI >/dev/null 2>&1 || true
+fi

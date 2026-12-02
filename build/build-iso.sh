@@ -29,6 +29,7 @@ docker run --rm --privileged --platform linux/amd64 \
     cp -a /src-config/. /var/tmp/kagura-work/config/
     rm -rf /var/tmp/kagura-work/config/auto
     cd /var/tmp/kagura-work
+    export MKSQUASHFS_OPTIONS="-comp zstd -Xcompression-level 19 -b 1048576"
     lb clean --purge || true
     lb config
     lb build
