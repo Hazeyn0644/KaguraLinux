@@ -6,53 +6,108 @@
 <title>KaguraLinux — Community, Story &amp; Source Build</title>
 <meta name="description" content="Connect with KaguraLinux creator Hamza Baybars Boyraz (Hazeyn0644), browse GitHub Discussions, support via Kreosus, or build ISOs from source.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux</span>
-      <span class="brand-tag">Debian 13 &bull; v1.3</span>
-    </a>
-
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
-      <div class="pill-switch" role="group" aria-label="Language switcher">
-        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+<header class="ms98-header">
+  <div class="ms98-topbar">
+    <div class="ms98-topbar-inner">
+      <span class="ms98-topbar-tag" data-tr>Özgür Topluluk &amp; Kaynak Kodu (GPL-3.0)</span>
+      <span class="ms98-topbar-tag" data-en>Open Source Community &amp; Build Guide (GPL-3.0)</span>
+      <div class="ms98-topbar-links">
+        <a href="releases.html" data-tr>Tüm Sürümler</a><a href="releases.html" data-en>All Releases</a>
+        <span class="ms98-pipe">|</span>
+        <a href="community.html" data-tr>Destek</a><a href="community.html" data-en>Support</a>
+        <span class="ms98-pipe">|</span>
+        <a href="kagusearch/index.html">KaguSearch</a>
+        <span class="ms98-pipe">|</span>
+        <a href="index.html" data-tr>KaguraLinux Ana Sayfa</a><a href="index.html" data-en>kaguralinux Home</a>
+        <span class="lang-switch-98" role="group" aria-label="Language switcher">
+          <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+          <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+        </span>
       </div>
-      <a class="nav-demo-pill" href="demo.html" data-tr>&#9654; Tarayıcıda Dene</a>
-      <a class="nav-demo-pill" href="demo.html" data-en>&#9654; Live Demo</a>
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+
+  <div class="ms98-masthead">
+    <div class="ms98-masthead-inner">
+      <div class="ms98-mast-left">
+        <a class="ms98-mast-blue" href="index.html">
+          <span class="ms98-mast-domain">kaguralinux.org</span>
+          <span class="ms98-mast-home" data-tr>Topluluk</span>
+          <span class="ms98-mast-home" data-en>Community</span>
+        </a>
+        <div class="ms98-mast-clouds" aria-hidden="true"></div>
+      </div>
+      <a class="ms98-mast-right" href="index.html">
+        <img src="assets/logo.png" alt="KaguraLinux">
+        <span class="ms98-wordmark">KaguraLinux<sup>v1.3</sup></span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="ms98-subnav" aria-label="Primary navigation">
+    <div class="ms98-subnav-inner">
+      <div class="ms98-subnav-links">
+        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+        <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+        <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
+      </div>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false">&#9776; Menu</button>
+    </div>
+  </nav>
 </header>
 
-<main>
-  <section class="page-header">
-    <div class="container">
+<div class="ms98-shell">
+  <aside class="ms98-sidebar" aria-label="Community Directory">
+    <div class="ms98-promo-box">
+      <img src="assets/logo.png" alt="KaguraLinux ISO">
+      <div>
+        <strong>KaguraLinux 1.3</strong>
+        <a href="download.html" data-tr>ISO İndir!</a>
+        <a href="download.html" data-en>Download ISO!</a>
+      </div>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Topluluk Bölümleri</div>
+      <div class="ms98-dir-title" data-en>Community Sections</div>
+      <ul class="ms98-dir-list">
+        <li><a href="#story" data-tr>Geliştirici &amp; Vizyon</a><a href="#story" data-en>Creator &amp; Philosophy</a></li>
+        <li><a href="#support" data-tr>Kanallar &amp; Destek</a><a href="#support" data-en>Channels &amp; Support</a></li>
+        <li><a href="#discussions" data-tr>Canlı BBS Tartışmaları</a><a href="#discussions" data-en>Live BBS Discussions</a></li>
+        <li><a href="#source-build" data-tr>Kaynaktan Derleme</a><a href="#source-build" data-en>Build From Source</a></li>
+      </ul>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Resmi Bağlantılar</div>
+      <div class="ms98-dir-title" data-en>Official Links</div>
+      <ul class="ms98-dir-list">
+        <li><a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub Repo</a></li>
+        <li><a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener">Discussions</a></li>
+        <li><a href="https://www.reddit.com/r/KaguraLinux/" target="_blank" rel="noopener">r/KaguraLinux</a></li>
+        <li><a href="https://kreosus.com/kaguralinux" target="_blank" rel="noopener">Kreosus</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="ms98-main">
+    <div class="ms98-page-intro">
       <span class="card-tag">OPEN SOURCE COMMUNITY</span>
       <h1 data-tr>Topluluk, Geliştirici Hikayesi &amp; Kaynaktan Derleme</h1>
       <h1 data-en>Community, Project Story &amp; Source Build</h1>
       <p data-tr>Geliştirici Hamza Baybars Boyraz (Hazeyn0644), GitHub Tartışmaları, Kreosus desteği ve tekrarlanabilir konteyner ISO derleme rehberi.</p>
       <p data-en>Meet creator Hamza Baybars Boyraz (Hazeyn0644), browse live GitHub Discussions, support development, or build KaguraLinux from source.</p>
     </div>
-  </section>
 
-  <section class="section">
-    <div class="container grid-2">
-      <article class="card">
+    <section class="grid-2">
+      <article id="story" class="card">
         <span class="card-tag">CREATOR &amp; PHILOSOPHY</span>
         <h3>Hamza Baybars Boyraz (Hazeyn0644)</h3>
         <p data-tr>
@@ -63,36 +118,32 @@
         </p>
       </article>
 
-      <article class="card">
+      <article id="support" class="card">
         <span class="card-tag green">OPEN CHANNELS</span>
         <h3 data-tr>Topluluk Kanalları &amp; Destek</h3>
         <h3 data-en>Community Channels &amp; Support</h3>
         <ul>
-          <li><a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">GitHub Discussions</a> &mdash; <span data-tr>Soru-cevap, donanım geri bildirimi &amp; öneriler</span><span data-en>Q&amp;A, hardware reports &amp; ideas</span></li>
-          <li><a href="https://github.com/Hazeyn0644/KaguraLinux/issues" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">GitHub Issues</a> &mdash; <span data-tr>Hata &amp; paket raporları</span><span data-en>Bug tracker &amp; package requests</span></li>
-          <li><a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">KaguraLinux APT Repository</a> &mdash; <span data-tr>GPG imzalı paket deposu</span><span data-en>GPG-signed Debian APT mirror</span></li>
-          <li><a href="https://www.reddit.com/r/KaguraLinux/" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">r/KaguraLinux</a> &bull; <a href="https://www.instagram.com/kaguralinux/" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">@kaguralinux</a></li>
+          <li><a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener"><strong>GitHub Discussions</strong></a> &mdash; <span data-tr>Soru-cevap &amp; öneriler</span><span data-en>Q&amp;A &amp; hardware reports</span></li>
+          <li><a href="https://github.com/Hazeyn0644/KaguraLinux/issues" target="_blank" rel="noopener"><strong>GitHub Issues</strong></a> &mdash; <span data-tr>Hata &amp; paket raporları</span><span data-en>Bug tracker &amp; requests</span></li>
+          <li><a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener"><strong>KaguraLinux APT Repository</strong></a> &mdash; <span data-tr>GPG imzalı paket deposu</span><span data-en>GPG-signed Debian mirror</span></li>
+          <li><a href="https://www.reddit.com/r/KaguraLinux/" target="_blank" rel="noopener"><strong>r/KaguraLinux</strong></a> &bull; <a href="https://www.instagram.com/kaguralinux/" target="_blank" rel="noopener"><strong>@kaguralinux</strong></a></li>
         </ul>
-        <div style="margin-top:14px">
-          <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&amp;utm_medium=badge&amp;utm_campaign=kaguralinux" target="_blank" rel="noopener" class="btn-primary" style="padding:9px 16px;font-size:13.5px" data-tr>&#9829; Kreosus ile Geliştirmeye Destek Ol</a>
-          <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&amp;utm_medium=badge&amp;utm_campaign=kaguralinux" target="_blank" rel="noopener" class="btn-secondary" style="padding:9px 16px;font-size:13.5px" data-en>&#9829; Support Development on Kreosus</a>
+        <div class="ms98-btn-row" style="margin-top:8px">
+          <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&amp;utm_medium=badge&amp;utm_campaign=kaguralinux" target="_blank" rel="noopener" class="btn-primary" data-tr>&#9829; Kreosus ile Destek Ol</a>
+          <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&amp;utm_medium=badge&amp;utm_campaign=kaguralinux" target="_blank" rel="noopener" class="btn-primary" data-en>&#9829; Support on Kreosus</a>
         </div>
       </article>
-    </div>
-  </section>
+    </section>
 
-  <section class="section alt-bg reveal">
-    <div class="container">
-      <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;max-width:none">
-        <div>
-          <h2 data-tr>Canlı Topluluk Tartışmaları (GitHub Discussions)</h2>
-          <h2 data-en>Live Community Discussions</h2>
-        </div>
+    <section id="discussions">
+      <div class="ms98-sec-head">
+        <h2 data-tr>Canlı Topluluk Tartışmaları (GitHub Discussions)</h2>
+        <h2 data-en>Live Community Discussions</h2>
         <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions/new/choose" target="_blank" rel="noopener" class="tool-mini" data-tr>+ Yeni Konu Aç</a>
         <a href="https://github.com/Hazeyn0644/KaguraLinux/discussions/new/choose" target="_blank" rel="noopener" class="tool-mini" data-en>+ New Discussion</a>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
+      <div class="table-scroll">
         <table class="bbs-table">
           <thead>
             <tr>
@@ -106,7 +157,7 @@
           <tbody id="bbs-tbody">
             <tr>
               <td><span class="card-tag" style="margin:0">BBS</span></td>
-              <td><a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">Welcome to KaguraLinux Discussions!</a></td>
+              <td><a href="https://github.com/Hazeyn0644/KaguraLinux/discussions" target="_blank" rel="noopener" style="font-weight:700">Welcome to KaguraLinux Discussions!</a></td>
               <td class="mono">Hazeyn0644</td>
               <td class="mono">2026</td>
               <td class="mono">--</td>
@@ -114,12 +165,10 @@
           </tbody>
         </table>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section reveal">
-    <div class="container">
-      <div class="section-head">
+    <section id="source-build">
+      <div class="ms98-sec-head">
         <h2 data-tr>Kaynaktan Kendin Derle (Reproducible Container Build)</h2>
         <h2 data-en>Build From Source (Reproducible Container Workflow)</h2>
       </div>
@@ -129,37 +178,15 @@ cd KaguraLinux
 ./build/build-iso.sh         # Full zstd Desktop ISO
 ./build/build-netinstall-iso.sh  # NetInstall (&lt;700 MB CD-R)</div>
       </div>
-    </div>
-  </section>
-</main>
+    </section>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <h4>KaguraLinux</h4>
-        <p data-tr>Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-        <p data-en>Created by Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-      </div>
-      <div>
-        <h4 data-tr>Sayfalar</h4><h4 data-en>Portal</h4>
-        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      </div>
-      <div>
-        <h4 data-tr>Bağlantılar</h4><h4 data-en>Links</h4>
-        <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
-        <a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
-    </div>
-  </div>
-</footer>
+    <footer class="ms98-footer">
+      <div>&copy; 2026 KaguraLinux &mdash; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</div>
+    </footer>
+  </main>
+</div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>

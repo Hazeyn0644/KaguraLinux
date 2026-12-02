@@ -6,47 +6,70 @@
 <title>KaguraLinux — Interactive Desktop Browser Demo</title>
 <meta name="description" content="Try KaguraLinux's interactive Win95/98 desktop simulator directly inside your browser: Start Menu, KaguMines, KaguCenter, and Terminal.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux</span>
-      <span class="brand-tag">Interactive Demo</span>
-    </a>
-
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
-      <div class="pill-switch" role="group" aria-label="Language switcher">
-        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+<header class="ms98-header">
+  <div class="ms98-topbar">
+    <div class="ms98-topbar-inner">
+      <span class="ms98-topbar-tag" data-tr>İnteraktif Tarayıcı Simülatörü &bull; Sıfır İndirme</span>
+      <span class="ms98-topbar-tag" data-en>Interactive Browser Simulator &bull; Zero Download</span>
+      <div class="ms98-topbar-links">
+        <a href="download.html" data-tr>ISO İndir</a><a href="download.html" data-en>Download ISO</a>
+        <span class="ms98-pipe">|</span>
+        <a href="community.html" data-tr>Destek</a><a href="community.html" data-en>Support</a>
+        <span class="ms98-pipe">|</span>
+        <a href="kagusearch/index.html">KaguSearch</a>
+        <span class="ms98-pipe">|</span>
+        <a href="index.html" data-tr>KaguraLinux Ana Sayfa</a><a href="index.html" data-en>kaguralinux Home</a>
+        <span class="lang-switch-98" role="group" aria-label="Language switcher">
+          <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+          <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+        </span>
       </div>
-      <a class="nav-demo-pill" href="download.html" data-tr>&#128190; ISO İndir</a>
-      <a class="nav-demo-pill" href="download.html" data-en>&#128190; Download ISO</a>
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+
+  <div class="ms98-masthead">
+    <div class="ms98-masthead-inner">
+      <div class="ms98-mast-left">
+        <a class="ms98-mast-blue" href="index.html">
+          <span class="ms98-mast-domain">kaguralinux.org</span>
+          <span class="ms98-mast-home" data-tr>Canlı Demo</span>
+          <span class="ms98-mast-home" data-en>Live Demo</span>
+        </a>
+        <div class="ms98-mast-clouds" aria-hidden="true"></div>
+      </div>
+      <a class="ms98-mast-right" href="index.html">
+        <img src="assets/logo.png" alt="KaguraLinux">
+        <span class="ms98-wordmark">KaguraLinux<sup>v1.3</sup></span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="ms98-subnav" aria-label="Primary navigation">
+    <div class="ms98-subnav-inner">
+      <div class="ms98-subnav-links">
+        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+        <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+        <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
+      </div>
+    </div>
+  </nav>
 </header>
 
-<main class="section" style="padding-top:28px;padding-bottom:36px">
+<main style="padding:14px 0 26px">
   <div class="container">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+    <div class="ms98-page-intro" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
       <div>
-        <h1 style="margin:0;font-size:22px;font-weight:800" data-tr>Tarayıcıda Etkileşimli KaguraLinux Masaüstü</h1>
-        <h1 style="margin:0;font-size:22px;font-weight:800" data-en>Interactive KaguraLinux Desktop Simulator</h1>
-        <p style="margin:2px 0 0;color:var(--muted);font-size:13.5px" data-tr>Pencereleri sürükleyin, <strong>Start</strong> menüsünü açın, <strong>KaguMines</strong> oynayın veya Uçbirimde <code>fastfetch</code> / <code>apt list</code> çalıştırın!</p>
-        <p style="margin:2px 0 0;color:var(--muted);font-size:13.5px" data-en>Drag windows, click <strong>Start</strong>, play <strong>KaguMines</strong>, switch wallpaper in KaguCenter, or run <code>fastfetch</code> / <code>apt list</code> in Terminal!</p>
+        <h1 data-tr>Tarayıcıda Etkileşimli KaguraLinux Masaüstü</h1>
+        <h1 data-en>Interactive KaguraLinux Desktop Simulator</h1>
+        <p data-tr>Pencereleri sürükleyin, <strong>Start</strong> menüsünü açın, <strong>KaguMines</strong> oynayın veya Uçbirimde <code>fastfetch</code> / <code>apt list</code> çalıştırın!</p>
+        <p data-en>Drag windows, click <strong>Start</strong>, play <strong>KaguMines</strong>, switch wallpaper in KaguCenter, or run <code>fastfetch</code> / <code>apt list</code> in Terminal!</p>
       </div>
       <span class="card-tag green" style="margin:0">ZERO DOWNLOAD SANDBOX</span>
     </div>
@@ -221,20 +244,15 @@ Memory: 382 MiB / 2048 MiB
       </div>
 
     </div>
+
+    <footer class="ms98-footer">
+      <div>&copy; 2026 KaguraLinux &mdash; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0 &bull; <a href="download.html" data-tr>Gerçek ISO İndir &raquo;</a><a href="download.html" data-en>Download Real ISO &raquo;</a></div>
+    </footer>
   </div>
 </main>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-bottom" style="margin-top:0;padding-top:0;border-top:0">
-      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
-      <span><a href="download.html" style="color:var(--brand);font-weight:700" data-tr>Gerçek ISO İndir &rarr;</a><a href="download.html" style="color:var(--brand);font-weight:700" data-en>Download Real ISO &rarr;</a></span>
-    </div>
-  </div>
-</footer>
-
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
-<script src="demo.js"></script>
+<script src="app.js?v=1.3.2"></script>
+<script src="demo.js?v=1.3.2"></script>
 </body>
 </html>

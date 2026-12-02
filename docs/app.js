@@ -1,8 +1,9 @@
 /* ============================================================================
    KaguraLinux Official Portal Core Engine (Zero External Dependencies)
-   - Clean Light / Deep Slate Dark Theme Switcher + Bilingual TR / EN Switcher
-   - Responsive Mobile Nav + Real-Time GitHub Releases API Gating (No 404s)
-   - Live Abacus Counters (Formatted) + Discussions BBS Feed + Hardware Wizard
+   - Authentic 1998 Portal Mode (OS dark mode never overrides the classic UI)
+   - Bilingual TR / EN Switcher + Mobile Directory Drawer
+   - Real-Time GitHub Releases API Gating (No 404s)
+   - Live Abacus Counters + Discussions BBS Feed + Hardware Wizard + Lightbox
    ============================================================================ */
 
 (function () {
@@ -60,25 +61,17 @@
     }
 
     function detectInitialTheme() {
-        try {
-            var saved = localStorage.getItem("kagura_theme_modern");
-            if (saved === "light" || saved === "dark") return saved;
-        } catch (e) {}
-        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-            return "dark";
-        }
         return "light";
     }
 
     function setTheme(theme) {
-        if (theme !== "light" && theme !== "dark") theme = "light";
+        if (theme !== "light") theme = "light";
         state.theme = theme;
         document.documentElement.setAttribute("data-theme", theme);
-        try { localStorage.setItem("kagura_theme_modern", theme); } catch (e) {}
         var btn = byId("theme-toggle");
         if (btn) {
-            btn.innerHTML = theme === "dark" ? "&#9728; Light" : "&#9790; Dark";
-            btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+            btn.innerHTML = "&#9728; Classic 98";
+            btn.setAttribute("aria-pressed", "false");
         }
     }
 
@@ -86,9 +79,11 @@
         var page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
         if (!page || page === "") page = "index.html";
 
-        qsa(".main-nav a").forEach(function (a) {
-            var href = (a.getAttribute("href") || "").toLowerCase();
-            a.classList.toggle("current", href === page);
+        qsa(".main-nav a, .ms98-subnav a, .ms98-sidebar a").forEach(function (a) {
+            var href = (a.getAttribute("href") || "").split("#")[0].toLowerCase();
+            if (href) {
+                a.classList.toggle("current", href === page);
+            }
         });
 
         qsa(".lang-btn").forEach(function (b) {
@@ -100,15 +95,16 @@
         var tBtn = byId("theme-toggle");
         if (tBtn) {
             tBtn.addEventListener("click", function () {
-                setTheme(state.theme === "dark" ? "light" : "dark");
+                setTheme("light");
             });
         }
 
         var mBtn = byId("mobile-menu-btn");
-        var nav = qs(".main-nav");
+        var nav = qs(".ms98-sidebar") || qs(".main-nav");
         if (mBtn && nav) {
             mBtn.addEventListener("click", function () {
-                nav.classList.toggle("open");
+                var open = nav.classList.toggle("open");
+                mBtn.setAttribute("aria-expanded", open ? "true" : "false");
             });
         }
     }

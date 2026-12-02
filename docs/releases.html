@@ -6,52 +6,106 @@
 <title>KaguraLinux — Release Timeline &amp; Roadmap</title>
 <meta name="description" content="Complete release changelog and future roadmap for KaguraLinux: from v1.0.0 to v1.3.1 KaguTurbo & KaguStore 2.0, KaguPlus! 1.4.0, and KaguXP 1.5.0.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux</span>
-      <span class="brand-tag">Debian 13 &bull; v1.3</span>
-    </a>
-
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
-      <div class="pill-switch" role="group" aria-label="Language switcher">
-        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+<header class="ms98-header">
+  <div class="ms98-topbar">
+    <div class="ms98-topbar-inner">
+      <span class="ms98-topbar-tag" data-tr>Sürüm Arşivi &amp; Yol Haritası</span>
+      <span class="ms98-topbar-tag" data-en>Release Archive &amp; Roadmap</span>
+      <div class="ms98-topbar-links">
+        <a href="releases.html" data-tr>Tüm Sürümler</a><a href="releases.html" data-en>All Releases</a>
+        <span class="ms98-pipe">|</span>
+        <a href="community.html" data-tr>Destek</a><a href="community.html" data-en>Support</a>
+        <span class="ms98-pipe">|</span>
+        <a href="kagusearch/index.html">KaguSearch</a>
+        <span class="ms98-pipe">|</span>
+        <a href="index.html" data-tr>KaguraLinux Ana Sayfa</a><a href="index.html" data-en>kaguralinux Home</a>
+        <span class="lang-switch-98" role="group" aria-label="Language switcher">
+          <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+          <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+        </span>
       </div>
-      <a class="nav-demo-pill" href="demo.html" data-tr>&#9654; Tarayıcıda Dene</a>
-      <a class="nav-demo-pill" href="demo.html" data-en>&#9654; Live Demo</a>
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+
+  <div class="ms98-masthead">
+    <div class="ms98-masthead-inner">
+      <div class="ms98-mast-left">
+        <a class="ms98-mast-blue" href="index.html">
+          <span class="ms98-mast-domain">kaguralinux.org</span>
+          <span class="ms98-mast-home" data-tr>Sürümler</span>
+          <span class="ms98-mast-home" data-en>Releases</span>
+        </a>
+        <div class="ms98-mast-clouds" aria-hidden="true"></div>
+      </div>
+      <a class="ms98-mast-right" href="index.html">
+        <img src="assets/logo.png" alt="KaguraLinux">
+        <span class="ms98-wordmark">KaguraLinux<sup>v1.3</sup></span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="ms98-subnav" aria-label="Primary navigation">
+    <div class="ms98-subnav-inner">
+      <div class="ms98-subnav-links">
+        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+        <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+        <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
+      </div>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false">&#9776; Menu</button>
+    </div>
+  </nav>
 </header>
 
-<main>
-  <section class="page-header">
-    <div class="container">
+<div class="ms98-shell">
+  <aside class="ms98-sidebar" aria-label="Releases Directory">
+    <div class="ms98-promo-box">
+      <img src="assets/logo.png" alt="KaguraLinux ISO">
+      <div>
+        <strong>KaguraLinux 1.3</strong>
+        <a href="download.html" data-tr>ISO İndir!</a>
+        <a href="download.html" data-en>Download ISO!</a>
+      </div>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Sürüm Bölümleri</div>
+      <div class="ms98-dir-title" data-en>Release Sections</div>
+      <ul class="ms98-dir-list">
+        <li><a href="#roadmap" data-tr>v1.4 &amp; v1.5 Yol Haritası</a><a href="#roadmap" data-en>v1.4 &amp; v1.5 Roadmap</a></li>
+        <li><a href="#timeline" data-tr>Zaman Çizelgesi</a><a href="#timeline" data-en>Release Timeline</a></li>
+        <li><a href="#live-feed" data-tr>Canlı GitHub İndirmeleri</a><a href="#live-feed" data-en>Live GitHub Assets</a></li>
+      </ul>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Diğer Sayfalar</div>
+      <div class="ms98-dir-title" data-en>Portal Pages</div>
+      <ul class="ms98-dir-list">
+        <li><a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a></li>
+        <li><a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a></li>
+        <li><a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a></li>
+        <li><a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="ms98-main">
+    <div class="ms98-page-intro">
       <span class="card-tag">RELEASE HISTORY &amp; ROADMAP</span>
       <h1 data-tr>Sürüm Zaman Çizelgesi &amp; Yol Haritası</h1>
       <h1 data-en>Release Timeline &amp; Roadmap</h1>
-      <p data-tr>v1.0.0 başlangıç sürümünden v1.3.1 KaguTurbo &amp; KaguStore 2.0 mimarisine kadar tüm gelişim adımları.</p>
-      <p data-en>Every milestone from the initial v1.0.0 build through v1.3.1 KaguTurbo &amp; KaguStore 2.0 and upcoming releases.</p>
+      <p data-tr>v1.0.0 başlangıç sürümünden v1.3.1 KaguTurbo &amp; KaguStore 2.0 mimarisine ve gelecek v1.5 KaguXP hedefine tüm adımlar.</p>
+      <p data-en>Every milestone from initial v1.0.0 through v1.3.1 KaguTurbo &amp; KaguStore 2.0 and upcoming XP-era milestones.</p>
     </div>
-  </section>
 
-  <section class="section">
-    <div class="container">
+    <section id="timeline">
       <div class="tl-filters">
         <button class="tool-mini tl-filter-btn active" type="button" data-filter="all" data-tr>Tümü</button>
         <button class="tool-mini tl-filter-btn active" type="button" data-filter="all" data-en>All</button>
@@ -63,17 +117,17 @@
       </div>
 
       <div class="timeline">
-        <article class="tl-item" data-kind="roadmap">
+        <article id="roadmap" class="tl-item" data-kind="roadmap">
           <div class="tl-head">
             <h3>v1.4.0 / v1.5.0 &mdash; <span data-tr>Gelecek Yol Haritası</span><span data-en>Upcoming Roadmap</span></h3>
             <span class="card-tag amber" style="margin:0">PLANNED</span>
           </div>
-          <p class="tl-meta">KaguPlus! 98 Edition &bull; KaguWalls &bull; KaguXPerience (KaguXP) &bull; Light Browser</p>
+          <p class="tl-meta">KaguPlus! 98 Edition &bull; KaguWalls &bull; KaguXPerience (KaguXP) &bull; Era Portal Evolution</p>
           <ul>
-            <li data-tr><strong>v1.4.0 KaguPlus! 98:</strong> Tam tema paketleri, duvar kağıdı galerisi (<code>KaguWalls</code>), retro ekran koruyucular, <code>KagUSB</code>, <code>KaguRadio</code> ve hafif web tarayıcısı hazırlığı.</li>
+            <li data-tr><strong>v1.4.0 KaguPlus! 98:</strong> Tam tema paketleri, duvar kağıdı galerisi (<code>KaguWalls</code>), retro ekran koruyucular, <code>KagUSB</code>, <code>KaguRadio</code> ve hafif web tarayıcısı.</li>
             <li data-en><strong>v1.4.0 KaguPlus! 98:</strong> Complete desktop theme packs, <code>KaguWalls</code> gallery, retro screensavers, <code>KagUSB</code>, and <code>KaguRadio</code>.</li>
-            <li data-tr><strong>v1.5.0 KaguXP:</strong> Windows XP Luna dönemini yaşatan yeni arayüz ailesi.</li>
-            <li data-en><strong>v1.5.0 KaguXP:</strong> Windows XP Luna generation visual shell milestone.</li>
+            <li data-tr><strong>v1.5.0 KaguXP:</strong> Windows XP Luna görsel kabuğu ve 2001 XP-dönemi web portalı geçişi.</li>
+            <li data-en><strong>v1.5.0 KaguXP:</strong> Windows XP Luna desktop shell milestone paired with the 2001 XP-era web portal look.</li>
           </ul>
         </article>
 
@@ -133,58 +187,34 @@
         <article class="tl-item" data-kind="desktop">
           <div class="tl-head">
             <h3>v1.0.0 &amp; v1.1.4 &mdash; Initial Release &amp; DistroWatch Milestone</h3>
-            <span class="tl-meta">Debian 13 Trixie + Xfce + Chicago95 + 32-bit ARGB Cursors</span>
           </div>
+          <p class="tl-meta">Debian 13 Trixie + Xfce + Chicago95 + 32-bit ARGB Cursors</p>
           <ul>
             <li data-tr>Hibrit BIOS/UEFI ISO, <code>zram-tools</code>, <code>earlyoom</code>, onarılmış 32-bit ARGB Win95 imleci ve DistroWatch başvurusu.</li>
             <li data-en>Hybrid BIOS/UEFI ISO, <code>zram-tools</code>, <code>earlyoom</code>, repaired 32-bit ARGB Win95 hourglass cursor, and DistroWatch listing submission.</li>
           </ul>
         </article>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section alt-bg reveal">
-    <div class="container">
-      <div class="section-head">
+    <section id="live-feed">
+      <div class="ms98-sec-head">
         <h2 data-tr>Canlı GitHub Releases &amp; İndirme Sayıları</h2>
         <h2 data-en>Live GitHub Releases Feed</h2>
       </div>
-      <div id="live-releases-feed" class="card" style="overflow-x:auto">
+      <div id="live-releases-feed" class="table-scroll">
         <span data-tr>GitHub API üzerinden yayınlar yükleniyor...</span>
         <span data-en>Fetching live release assets from GitHub API...</span>
       </div>
-    </div>
-  </section>
-</main>
+    </section>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <h4>KaguraLinux</h4>
-        <p data-tr>Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-        <p data-en>Created by Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-      </div>
-      <div>
-        <h4 data-tr>Sayfalar</h4><h4 data-en>Portal</h4>
-        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      </div>
-      <div>
-        <h4 data-tr>Topluluk</h4><h4 data-en>Community</h4>
-        <a href="community.html" data-tr>BBS &amp; Kreosus Destek</a><a href="community.html" data-en>Discussions &amp; Support</a>
-        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
-    </div>
-  </div>
-</footer>
+    <footer class="ms98-footer">
+      <div>&copy; 2026 KaguraLinux &mdash; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</div>
+    </footer>
+  </main>
+</div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>

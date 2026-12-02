@@ -6,61 +6,123 @@
 <title>KaguraLinux — Features, KaguTurbo &amp; Architecture</title>
 <meta name="description" content="Explore KaguraLinux's KaguTurbo zero-lag engine, Pardus-style KaguStore 2.0, KaguWine .exe bridge, KaguMon, and KaguGuard architecture.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux</span>
-      <span class="brand-tag">Debian 13 &bull; v1.3</span>
-    </a>
-
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
-      <div class="pill-switch" role="group" aria-label="Language switcher">
-        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+<header class="ms98-header">
+  <div class="ms98-topbar">
+    <div class="ms98-topbar-inner">
+      <span class="ms98-topbar-tag" data-tr>Debian 13 (Trixie) &bull; v1.3.1 APT Yayında</span>
+      <span class="ms98-topbar-tag" data-en>Debian 13 (Trixie) &bull; v1.3.1 APT Live</span>
+      <div class="ms98-topbar-links">
+        <a href="releases.html" data-tr>Tüm Sürümler</a><a href="releases.html" data-en>All Releases</a>
+        <span class="ms98-pipe">|</span>
+        <a href="community.html" data-tr>Destek</a><a href="community.html" data-en>Support</a>
+        <span class="ms98-pipe">|</span>
+        <a href="kagusearch/index.html">KaguSearch</a>
+        <span class="ms98-pipe">|</span>
+        <a href="index.html" data-tr>KaguraLinux Ana Sayfa</a><a href="index.html" data-en>kaguralinux Home</a>
+        <span class="lang-switch-98" role="group" aria-label="Language switcher">
+          <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+          <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+        </span>
       </div>
-      <a class="nav-demo-pill" href="demo.html" data-tr>&#9654; Tarayıcıda Dene</a>
-      <a class="nav-demo-pill" href="demo.html" data-en>&#9654; Live Demo</a>
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+
+  <div class="ms98-masthead">
+    <div class="ms98-masthead-inner">
+      <div class="ms98-mast-left">
+        <a class="ms98-mast-blue" href="index.html">
+          <span class="ms98-mast-domain">kaguralinux.org</span>
+          <span class="ms98-mast-home" data-tr>Özellikler</span>
+          <span class="ms98-mast-home" data-en>Features</span>
+        </a>
+        <div class="ms98-mast-clouds" aria-hidden="true"></div>
+      </div>
+      <a class="ms98-mast-right" href="index.html">
+        <img src="assets/logo.png" alt="KaguraLinux">
+        <span class="ms98-wordmark">KaguraLinux<sup>v1.3</sup></span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="ms98-subnav" aria-label="Primary navigation">
+    <div class="ms98-subnav-inner">
+      <div class="ms98-subnav-links">
+        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+        <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+        <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
+      </div>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false">&#9776; Menu</button>
+    </div>
+  </nav>
 </header>
 
-<main>
-  <section class="page-header">
-    <div class="container">
+<div class="ms98-shell">
+  <aside class="ms98-sidebar" aria-label="KaguraLinux Directory">
+    <div class="ms98-promo-box">
+      <img src="assets/logo.png" alt="KaguraLinux ISO">
+      <div>
+        <strong>KaguraLinux 1.3</strong>
+        <a href="download.html" data-tr>Ücretsiz İndir!</a>
+        <a href="download.html" data-en>Download it free!</a>
+      </div>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Mimari Bölümler</div>
+      <div class="ms98-dir-title" data-en>Architecture</div>
+      <ul class="ms98-dir-list">
+        <li><a href="#kaguturbo">KaguTurbo Engine</a></li>
+        <li><a href="#hardware" data-tr>RAM &amp; Uyumluluk</a><a href="#hardware" data-en>RAM &amp; Compatibility</a></li>
+        <li><a href="#suite" data-tr>Kagu* Uygulama Ailesi</a><a href="#suite" data-en>Kagu* App Suite</a></li>
+        <li><a href="#screenshots" data-tr>Ekran Görüntüleri</a><a href="#screenshots" data-en>Screenshots</a></li>
+      </ul>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Kagu* Uygulamaları</div>
+      <div class="ms98-dir-title" data-en>Kagu* Applications</div>
+      <ul class="ms98-dir-list">
+        <li><a href="#kagustore">KaguStore 2.0</a></li>
+        <li><a href="#kaguwine">KaguWine (.exe)</a></li>
+        <li><a href="#kagumon">KaguMon</a></li>
+        <li><a href="#kagucenter">KaguCenter &amp; KaguReg</a></li>
+        <li><a href="#kaguguard">KaguGuard</a></li>
+      </ul>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Diğer Sayfalar</div>
+      <div class="ms98-dir-title" data-en>Portal Pages</div>
+      <ul class="ms98-dir-list">
+        <li><a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a></li>
+        <li><a href="download.html" data-tr>İndirme Merkezi</a><a href="download.html" data-en>Download Center</a></li>
+        <li><a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a></li>
+        <li><a href="demo.html" data-tr>Canlı Demo</a><a href="demo.html" data-en>Live Demo</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="ms98-main">
+    <div class="ms98-page-intro">
       <span class="card-tag">v1.3.1 OSAKITASANN ARCHITECTURE</span>
-      <h1 data-tr>KaguTurbo Hız Motoru, Kagu* Ekosistemi &amp; Düşük RAM</h1>
+      <h1 data-tr>KaguTurbo Hız Motoru, Kagu* Ekosistemi &amp; Düşük RAM Mimarisi</h1>
       <h1 data-en>KaguTurbo Speed Engine, Custom Suite &amp; Low-RAM Architecture</h1>
       <p data-tr>KaguraLinux; yalnızca nostaljik görünüm sunmakla kalmaz, D-Bus zaman aşımlarını, ikon tarama gecikmelerini ve yüksek RAM tüketimini çekirdekten çözer.</p>
       <p data-en>Engineered to feel instantaneous on 2008 Core 2 Duo laptops and modern VMs while shipping a cohesive GTK3 desktop application suite.</p>
     </div>
-  </section>
 
-  <!-- KaguTurbo Deep Dive -->
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <span class="card-tag">KAGUTURBO ENGINE</span>
-        <h2 data-tr>Neden Diğer Hafif Dağıtımlardan Daha Seri Tepki Verir?</h2>
+    <section id="kaguturbo">
+      <div class="ms98-sec-head">
+        <h2 data-tr>KaguTurbo Hız Motoru (4 Çekirdek Optimizasyon)</h2>
         <h2 data-en>Four Engineering Optimizations Behind KaguTurbo</h2>
-        <p data-tr>Her pencere açılışındaki 3-10 saniyelik bekleme süresini ve açılış darboğazlarını ortadan kaldıran 4 mekanizma.</p>
-        <p data-en>How KaguraLinux 1.3.1 eliminates multi-second GTK3 freezes and long VM boot delays.</p>
       </div>
-
       <div class="grid-2">
         <article class="card">
           <span class="card-tag green">0 MS ICON LOOKUP</span>
@@ -94,19 +156,14 @@
           <p data-en>Detects QEMU/KVM, UTM, VMware, or VirtualBox automatically and configures <code>spice-vdagent</code> and <code>qemu-guest-agent</code> for smoother display scaling and clipboard sharing.</p>
         </article>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- RAM Footprint -->
-  <section class="section alt-bg reveal">
-    <div class="container">
-      <div class="section-head">
-        <h2 data-tr>Boşta RAM Tüketimi Karşılaştırması</h2>
-        <h2 data-en>Idle RAM Footprint Comparison</h2>
-        <p data-tr>Temiz açılışta ölçülen bellek kullanımı (zram + earlyoom + compositing=false)</p>
-        <p data-en>Measured on clean boots with non-composited Xfwm4, zram, and earlyoom</p>
+    <section id="hardware">
+      <div class="ms98-sec-head">
+        <h2 data-tr>Boşta RAM Tüketimi &amp; Donanım Matrisi</h2>
+        <h2 data-en>Idle RAM Footprint &amp; Hardware Matrix</h2>
       </div>
-      <div class="card">
+      <div class="card" style="margin-bottom:12px">
         <div class="ram-row">
           <div class="ram-meta"><span>KaguraLinux Lite Profile (xfwm4 compositing=false)</span><span>~340 MB</span></div>
           <div class="ram-bar"><div class="ram-fill" style="width:18%;background:#16a34a">340 MB</div></div>
@@ -124,21 +181,42 @@
           <div class="ram-bar"><div class="ram-fill" style="width:96%;background:#dc2626">2.9+ GB</div></div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- Complete Custom Kagu* Suite -->
-  <section class="section reveal">
-    <div class="container">
-      <div class="section-head">
+      <div class="grid-2">
+        <article class="card">
+          <h3 data-tr>Donanım Uyumluluk Matrisi</h3>
+          <h3 data-en>Hardware Compatibility Matrix</h3>
+          <ul>
+            <li data-tr><strong>İşlemci:</strong> Intel Core 2 Duo (<code>x86_64-v1</code>) dahil tüm 64-bit x86 işlemciler.</li>
+            <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline <code>x86_64-v1</code> (Core 2 Duo / Athlon 64 X2).</li>
+            <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve <code>KaguWine</code> için <code>i386</code> mimarisi hazır gelir.</li>
+            <li data-en><strong>Multiarch:</strong> <code>i386</code> pre-enabled out of the box for <code>KaguWine</code> and 32-bit software.</li>
+            <li data-tr><strong>Önyükleme:</strong> Hem Legacy BIOS (ISOLINUX) hem UEFI (GRUB2) hibrit ISO desteği.</li>
+            <li data-en><strong>Boot:</strong> Hybrid ISO supporting both Legacy BIOS (ISOLINUX) and modern UEFI (GRUB2).</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3 data-tr>Çift Dilli Masaüstü &amp; Yerinde APT Yükseltme</h3>
+          <h3 data-en>Bilingual Setup &amp; Seamless APT Upgrades</h3>
+          <ul>
+            <li data-tr>Tüm özel <code>Kagu*</code> uygulamaları Türkçe ve İngilizce tam destekle çalışır.</li>
+            <li data-en>Every custom <code>Kagu*</code> app natively supports both Turkish and English interfaces.</li>
+            <li data-tr>Türkçe Q (<code>tr</code>) ve ABD (<code>us</code>) klavye düzenleri canlı oturumda hazırdır.</li>
+            <li data-en>Pre-configured Turkish Q (<code>tr</code>) and US (<code>us</code>) keyboard layouts out of the box.</li>
+            <li data-tr>GPG imzalı <code>kaguralinux-apt</code> deposu sayesinde ISO beklemeden güncelleme alın.</li>
+            <li data-en>GPG-signed <code>kaguralinux-apt</code> repository keeps existing installations up to date in place.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="suite">
+      <div class="ms98-sec-head">
         <h2 data-tr>Pardus Düzeninde Kagu* Masaüstü Uygulama Ailesi</h2>
         <h2 data-en>Complete Native Kagu* Application Suite</h2>
-        <p data-tr>Tüm yerel uygulamalar KaguStore 2.0 üzerinden tek ekrandan yönetilir ve güncellenir.</p>
-        <p data-en>Every native Kagura tool is showcased, launched, updated, or modularly toggled inside KaguStore 2.0.</p>
       </div>
-
       <div class="grid-3">
-        <article class="card">
+        <article id="kagustore" class="card">
           <span class="card-tag">CORE HUB</span>
           <h3 data-tr>KaguStore 2.0 (Mağaza &amp; Güncelleme)</h3>
           <h3 data-en>KaguStore 2.0 (Store &amp; Updates)</h3>
@@ -146,7 +224,7 @@
           <p data-en>Instant launch via pure-Python dpkg parsing. Combines the native <strong>Kagura Suite</strong> showcase, 70+ curated apps, live search, and unified APT + Flathub + AppImage updates.</p>
         </article>
 
-        <article class="card">
+        <article id="kaguwine" class="card">
           <span class="card-tag green">1-CLICK .EXE</span>
           <h3 data-tr>KaguWine (Windows Köprüsü)</h3>
           <h3 data-en>KaguWine (Windows .exe Bridge)</h3>
@@ -154,7 +232,7 @@
           <p data-en>Handles double-clicked Windows <code>.exe</code> / <code>.msi</code> files with a guided Win98 wizard, 1-click multiarch Wine install, <code>winecfg</code>, and Desktop pinning.</p>
         </article>
 
-        <article class="card">
+        <article id="kagumon" class="card">
           <span class="card-tag">CTRL+ALT+DEL</span>
           <h3 data-tr>KaguMon (Performans İzleyici)</h3>
           <h3 data-en>KaguMon (Hardware &amp; Stress)</h3>
@@ -162,7 +240,7 @@
           <p data-en>Task Manager Performance view tracking CPU/GPU load &amp; temps, RAM/Swap, Disk I/O, Network throughput, 5-stage thresholds, and built-in CPU stress test.</p>
         </article>
 
-        <article class="card">
+        <article id="kagucenter" class="card">
           <span class="card-tag">SETTINGS ENGINE</span>
           <h3 data-tr>KaguCenter 2.0 &amp; KaguReg</h3>
           <h3 data-en>KaguCenter 2.0 &amp; KaguReg</h3>
@@ -170,7 +248,7 @@
           <p data-en>16 Win98 color schemes, full-width gradient titlebars, Users &amp; Passwords, <code>KaguTurbo</code> repair tool, and Win98 Regedit-style <code>KaguReg</code>.</p>
         </article>
 
-        <article class="card">
+        <article id="kaguguard" class="card">
           <span class="card-tag amber">OPTIONAL SHIELD</span>
           <h3 data-tr>KaguGuard (Dosya Bütünlük Kalkanı)</h3>
           <h3 data-en>KaguGuard (inotify Security)</h3>
@@ -186,68 +264,63 @@
           <p data-en>Win98 LightDM greeter &amp; PAM lock, dithered Shut Down dialog, Cairo pixel-art <strong>KaguPaint</strong>, and classic <strong>KaguMines</strong>.</p>
         </article>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- System Matrix -->
-  <section class="section alt-bg reveal">
-    <div class="container grid-2">
-      <article class="card">
-        <h3 data-tr>Donanım Uyumluluk Matrisi</h3>
-        <h3 data-en>Hardware Compatibility Matrix</h3>
-        <ul>
-          <li data-tr><strong>İşlemci:</strong> Intel Core 2 Duo (<code>x86_64-v1</code>) dahil tüm 64-bit x86 işlemciler.</li>
-          <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline <code>x86_64-v1</code> (Core 2 Duo / Athlon 64 X2).</li>
-          <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve <code>KaguWine</code> için <code>i386</code> mimarisi hazır gelir.</li>
-          <li data-en><strong>Multiarch:</strong> <code>i386</code> pre-enabled out of the box for <code>KaguWine</code> and 32-bit software.</li>
-          <li data-tr><strong>Önyükleme:</strong> Hem Legacy BIOS (ISOLINUX) hem UEFI (GRUB2) hibrit ISO desteği.</li>
-          <li data-en><strong>Boot:</strong> Hybrid ISO supporting both Legacy BIOS (ISOLINUX) and modern UEFI (GRUB2).</li>
-        </ul>
-      </article>
-      <article class="card">
-        <h3 data-tr>Çift Dilli Masaüstü &amp; Yerinde APT Yükseltme</h3>
-        <h3 data-en>Bilingual Setup &amp; Seamless APT Upgrades</h3>
-        <ul>
-          <li data-tr>Tüm özel <code>Kagu*</code> uygulamaları Türkçe ve İngilizce tam destekle çalışır.</li>
-          <li data-en>Every custom <code>Kagu*</code> app natively supports both Turkish and English interfaces.</li>
-          <li data-tr>Türkçe Q (<code>tr</code>) ve ABD (<code>us</code>) klavye düzenleri canlı oturumda hazırdır.</li>
-          <li data-en>Pre-configured Turkish Q (<code>tr</code>) and US (<code>us</code>) keyboard layouts out of the box.</li>
-          <li data-tr>GPG imzalı <code>kaguralinux-apt</code> deposu sayesinde ISO beklemeden güncelleme alın.</li>
-          <li data-en>GPG-signed <code>kaguralinux-apt</code> repository keeps existing installations up to date in place.</li>
-        </ul>
-      </article>
-    </div>
-  </section>
-</main>
+    <section id="screenshots">
+      <div class="ms98-sec-head">
+        <h2 data-tr>Canlı Masaüstü &amp; Sistem Ekran Görüntüleri</h2>
+        <h2 data-en>Real Desktop &amp; System Screenshots</h2>
+      </div>
+      <div class="shots-grid">
+        <div class="shot-card" data-full="assets/screenshots/desktop-start.jpg" tabindex="0">
+          <img src="assets/screenshots/desktop-start.jpg" alt="KaguraLinux Start Menu and Chicago95">
+          <div class="shot-cap" data-tr>KaguraLinux Başlat Menüsü &amp; Win98 Masaüstü</div>
+          <div class="shot-cap" data-en>KaguraLinux Start Menu &amp; Classic Desktop</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/control-updater.jpg" tabindex="0">
+          <img src="assets/screenshots/control-updater.jpg" alt="KaguCenter & System Controls">
+          <div class="shot-cap" data-tr>KaguCenter 2.0 Denetim Masası &amp; Sistem Güncellemeleri</div>
+          <div class="shot-cap" data-en>KaguCenter 2.0 Control Panel &amp; System Updates</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/system-properties.jpg" tabindex="0">
+          <img src="assets/screenshots/system-properties.jpg" alt="KaguAbout System Properties">
+          <div class="shot-cap" data-tr>KaguAbout &mdash; Sistem Özellikleri &amp; Donanım Özeti</div>
+          <div class="shot-cap" data-en>KaguAbout &mdash; System Properties &amp; Hardware Identity</div>
+        </div>
+        <div class="shot-card" data-full="assets/screenshots/kagusearch.png" tabindex="0">
+          <img src="assets/screenshots/kagusearch.png" alt="KaguSearch Web 1.0 Portal">
+          <div class="shot-cap" data-tr>Firefox ESR + Yerleşik KaguSearch Başlangıç Portalı</div>
+          <div class="shot-cap" data-en>Firefox ESR + Built-in KaguSearch Start Portal</div>
+        </div>
+      </div>
+    </section>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <h4>KaguraLinux</h4>
-        <p data-tr>Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0 Açık Kaynak Masaüstü İşletim Sistemi.</p>
-        <p data-en>Created by Hamza Baybars Boyraz (Hazeyn0644) &bull; Open-Source GPL-3.0 Debian 13 Distribution.</p>
-      </div>
-      <div>
-        <h4 data-tr>Sayfalar</h4><h4 data-en>Portal</h4>
-        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-        <a href="download.html" data-tr>İndir &amp; Kurulum</a><a href="download.html" data-en>Download</a>
-        <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
-      </div>
-      <div>
-        <h4 data-tr>Kaynaklar</h4><h4 data-en>Resources</h4>
-        <a href="demo.html" data-tr>Tarayıcıda Canlı Demo</a><a href="demo.html" data-en>Interactive Demo</a>
-        <a href="community.html" data-tr>Topluluk &amp; Destek</a><a href="community.html" data-en>Community</a>
-        <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub</a>
-      </div>
+    <footer class="ms98-footer">
+      <div>&copy; 2026 KaguraLinux &mdash; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</div>
+    </footer>
+  </main>
+</div>
+
+<div id="kagura-lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lightbox-dialog">
+    <div class="lightbox-head">
+      <span>KaguraLinux Preview</span>
+      <button id="lb-close" class="tool-mini" type="button">✕</button>
     </div>
-    <div class="footer-bottom">
-      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
+    <div class="lightbox-body">
+      <img id="lb-img" src="" alt="Screenshot">
+    </div>
+    <div class="lightbox-foot">
+      <span id="lb-cap"></span>
+      <div style="display:flex;gap:8px">
+        <button id="lb-prev" class="tool-mini" type="button">&larr; Prev</button>
+        <button id="lb-next" class="tool-mini" type="button">Next &rarr;</button>
+      </div>
     </div>
   </div>
-</footer>
+</div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>

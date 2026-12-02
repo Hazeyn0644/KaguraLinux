@@ -6,105 +6,156 @@
 <title>KaguraLinux — Download ISO &amp; VM Optimization Guide</title>
 <meta name="description" content="Download verified KaguraLinux Full & NetInstall ISO images, pick your hardware profile, and follow UTM / VirtualBox / QEMU VM speed tuning tips.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.3.2">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand-link" href="index.html">
-      <img src="assets/logo.png" alt="KaguraLinux">
-      <span>KaguraLinux</span>
-      <span class="brand-tag">Debian 13 &bull; v1.3</span>
-    </a>
-
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-      <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-      <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
-      <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
-      <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">&#9790; Dark</button>
-      <div class="pill-switch" role="group" aria-label="Language switcher">
-        <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
-        <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+<header class="ms98-header">
+  <div class="ms98-topbar">
+    <div class="ms98-topbar-inner">
+      <span class="ms98-topbar-tag" data-tr>Debian 13 (Trixie) &bull; Hibrit BIOS + UEFI ISO</span>
+      <span class="ms98-topbar-tag" data-en>Debian 13 (Trixie) &bull; Hybrid BIOS + UEFI ISO</span>
+      <div class="ms98-topbar-links">
+        <a href="releases.html" data-tr>Tüm Sürümler</a><a href="releases.html" data-en>All Releases</a>
+        <span class="ms98-pipe">|</span>
+        <a href="community.html" data-tr>Destek</a><a href="community.html" data-en>Support</a>
+        <span class="ms98-pipe">|</span>
+        <a href="kagusearch/index.html">KaguSearch</a>
+        <span class="ms98-pipe">|</span>
+        <a href="index.html" data-tr>KaguraLinux Ana Sayfa</a><a href="index.html" data-en>kaguralinux Home</a>
+        <span class="lang-switch-98" role="group" aria-label="Language switcher">
+          <button class="lang-btn" type="button" data-set-lang="tr">TR</button>
+          <button class="lang-btn active" type="button" data-set-lang="en">EN</button>
+        </span>
       </div>
-      <a class="nav-demo-pill" href="demo.html" data-tr>&#9654; Tarayıcıda Dene</a>
-      <a class="nav-demo-pill" href="demo.html" data-en>&#9654; Live Demo</a>
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu">&#9776;</button>
     </div>
   </div>
+
+  <div class="ms98-masthead">
+    <div class="ms98-masthead-inner">
+      <div class="ms98-mast-left">
+        <a class="ms98-mast-blue" href="index.html">
+          <span class="ms98-mast-domain">kaguralinux.org</span>
+          <span class="ms98-mast-home" data-tr>İndirme Merkezi</span>
+          <span class="ms98-mast-home" data-en>Downloads</span>
+        </a>
+        <div class="ms98-mast-clouds" aria-hidden="true"></div>
+      </div>
+      <a class="ms98-mast-right" href="index.html">
+        <img src="assets/logo.png" alt="KaguraLinux">
+        <span class="ms98-wordmark">KaguraLinux<sup>v1.3</sup></span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="ms98-subnav" aria-label="Primary navigation">
+    <div class="ms98-subnav-inner">
+      <div class="ms98-subnav-links">
+        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
+        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
+        <a href="download.html" data-tr>İndir</a><a href="download.html" data-en>Download</a>
+        <a href="releases.html" data-tr>Sürümler</a><a href="releases.html" data-en>Releases</a>
+        <a href="community.html" data-tr>Topluluk</a><a href="community.html" data-en>Community</a>
+        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a>
+      </div>
+      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false">&#9776; Menu</button>
+    </div>
+  </nav>
 </header>
 
-<main>
-  <section class="page-header">
-    <div class="container">
+<div class="ms98-shell">
+  <aside class="ms98-sidebar" aria-label="Downloads Directory">
+    <div class="ms98-promo-box">
+      <img src="assets/logo.png" alt="KaguraLinux ISO">
+      <div>
+        <strong>KaguraLinux 1.3</strong>
+        <a href="#iso-cards" data-tr>Doğrulanmış ISO Al</a>
+        <a href="#iso-cards" data-en>Get Verified ISO</a>
+      </div>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>İndirme Seçenekleri</div>
+      <div class="ms98-dir-title" data-en>Download Sections</div>
+      <ul class="ms98-dir-list">
+        <li><a href="#wizard" data-tr>Donanım Sihirbazı</a><a href="#wizard" data-en>Hardware Wizard</a></li>
+        <li><a href="#iso-cards" data-tr>Full &amp; NetInstall ISO</a><a href="#iso-cards" data-en>Full &amp; NetInstall ISO</a></li>
+        <li><a href="#vm-tuning" data-tr>APT &amp; USB &amp; VM İpuçları</a><a href="#vm-tuning" data-en>APT, USB &amp; VM Tuning</a></li>
+      </ul>
+    </div>
+
+    <div class="ms98-dir-group">
+      <div class="ms98-dir-title" data-tr>Diğer Sayfalar</div>
+      <div class="ms98-dir-title" data-en>Portal Pages</div>
+      <ul class="ms98-dir-list">
+        <li><a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a></li>
+        <li><a href="features.html" data-tr>Özellikler &amp; KaguTurbo</a><a href="features.html" data-en>Features &amp; KaguTurbo</a></li>
+        <li><a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a></li>
+        <li><a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Live Demo</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="ms98-main">
+    <div class="ms98-page-intro">
       <span class="card-tag">VERIFIED GITHUB RELEASES</span>
       <h1 data-tr>ISO İndirme Merkezi &amp; Donanım Sihirbazı</h1>
       <h1 data-en>ISO Download Center &amp; Hardware Wizard</h1>
       <p data-tr>Tüm bağlantılar GitHub Releases API üzerinden canlı doğrulanır; derlemesi süren kalıplar için kırık 404 bağlantısı sunulmaz.</p>
       <p data-en>All ISO links are dynamically verified against GitHub Releases so unfinished builds never expose broken 404 downloads.</p>
     </div>
-  </section>
 
-  <!-- Hardware Wizard -->
-  <section class="section">
-    <div class="container">
-      <div class="wizard-box">
-        <div class="section-head" style="margin-bottom:16px">
-          <h2 data-tr>&#129517; Donanım &amp; Profil Öneri Sihirbazı</h2>
-          <h2 data-en>&#129517; Hardware &amp; Profile Recommender Wizard</h2>
-          <p data-tr>Bilgisayarınızın RAM ve bağlantı durumunu seçin; en uygun kalıbı önerelim.</p>
-          <p data-en>Select your hardware tier and connection below for the ideal image &amp; profile.</p>
-        </div>
+    <section id="wizard" class="wizard-box">
+      <h3 style="margin:0 0 4px" data-tr>&#129517; Donanım &amp; Profil Öneri Sihirbazı</h3>
+      <h3 style="margin:0 0 4px" data-en>&#129517; Hardware &amp; Profile Recommender Wizard</h3>
+      <p style="margin:0 0 10px" data-tr>Bilgisayarınızın RAM ve bağlantı durumunu seçin; en uygun kalıbı önerelim.</p>
+      <p style="margin:0 0 10px" data-en>Select your hardware tier and connection below for the ideal image &amp; profile.</p>
 
-        <div class="wizard-grid">
-          <div>
-            <div class="wizard-group">
-              <label for="wiz-ram" data-tr>Donanım / RAM Düzeyi:</label>
-              <label for="wiz-ram" data-en>Hardware / RAM Tier:</label>
-              <select id="wiz-ram">
-                <option value="2gb">Core 2 Duo / 2 GB RAM (Legacy BIOS)</option>
-                <option value="4gb" selected>4 GB RAM / Laptop (Daily Linux)</option>
-                <option value="8gb">8+ GB RAM / Modern UEFI PC</option>
-              </select>
-            </div>
-            <div class="wizard-group" style="margin-bottom:0">
-              <label for="wiz-net" data-tr>Kurulum Sırasında İnternet:</label>
-              <label for="wiz-net" data-en>Internet During Setup:</label>
-              <select id="wiz-net">
-                <option value="online" selected>Ethernet / Wi-Fi Available</option>
-                <option value="offline">Offline / No Internet</option>
-              </select>
-            </div>
+      <div class="wizard-grid">
+        <div>
+          <div class="wizard-group">
+            <label for="wiz-ram" data-tr>Donanım / RAM Düzeyi:</label>
+            <label for="wiz-ram" data-en>Hardware / RAM Tier:</label>
+            <select id="wiz-ram">
+              <option value="2gb">Core 2 Duo / 2 GB RAM (Legacy BIOS)</option>
+              <option value="4gb" selected>4 GB RAM / Laptop (Daily Linux)</option>
+              <option value="8gb">8+ GB RAM / Modern UEFI PC</option>
+            </select>
           </div>
-          <div id="wiz-result" class="wizard-result"></div>
+          <div class="wizard-group" style="margin-bottom:0">
+            <label for="wiz-net" data-tr>Kurulum Sırasında İnternet:</label>
+            <label for="wiz-net" data-en>Internet During Setup:</label>
+            <select id="wiz-net">
+              <option value="online" selected>Ethernet / Wi-Fi Available</option>
+              <option value="offline">Offline / No Internet</option>
+            </select>
+          </div>
         </div>
+        <div id="wiz-result" class="wizard-result"></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Verified ISO Cards -->
-  <section class="section alt-bg">
-    <div class="container grid-2">
+    <div id="iso-cards" class="ms98-sec-head">
+      <h2 data-tr>Doğrulanmış ISO Kalıpları</h2>
+      <h2 data-en>Verified Release Images</h2>
+    </div>
+
+    <section class="grid-2">
       <article class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
           <span class="card-tag" style="margin:0">FULL LIVE ISO</span>
-          <span id="full-status-pill" class="status-pill status-building" data-tr>Kontrol Ediliyor...</span>
+          <span id="full-status-pill" class="status-pill status-building"><span data-tr>Kontrol Ediliyor...</span><span data-en>Checking...</span></span>
         </div>
         <h3 data-tr>KaguraLinux Tam Kurulum ISO</h3>
         <h3 data-en>KaguraLinux Full Desktop ISO</h3>
         <p data-tr>İnternet olmadan doğrudan masaüstüyle açılır ve Calamares sihirbazı ile diske kurulur. Canlı giriş: <code>kagura</code> / <code>live</code>.</p>
         <p data-en>Complete offline Live Desktop + Calamares setup wizard ready out of the box. Live login: <code>kagura</code> / <code>live</code>.</p>
-        <p class="mono" style="font-size:12.5px">
+        <p class="mono" style="font-size:11.5px">
           <strong data-tr>Sürüm:</strong><strong data-en>Version:</strong> <span id="full-version">Checking...</span><br>
           <strong data-tr>Boyut:</strong><strong data-en>Size:</strong> <span id="full-size">--</span>
         </p>
-        <p id="full-build-note" style="font-size:12.5px"></p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <p id="full-build-note" style="font-size:11px"></p>
+        <div class="ms98-btn-row">
           <a id="full-dl-btn" class="btn-primary btn-disabled" aria-disabled="true">
             <span data-tr>&#128190; Full ISO İndir</span>
             <span data-en>&#128190; Download Full ISO</span>
@@ -114,7 +165,7 @@
       </article>
 
       <article class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
           <span class="card-tag green" style="margin:0">NETINSTALL ISO (&lt;700 MB CD-R)</span>
           <span id="net-status-pill" class="status-pill status-building"><span data-tr>Kapalı Testte • Yakında</span><span data-en>Private Testing • Coming Soon</span></span>
         </div>
@@ -122,12 +173,12 @@
         <h3 data-en>KaguraLinux NetInstall ISO (CD-R Fit)</h3>
         <p data-tr>Eski CD sürücülerine sığan (&lt;700 MB) minimal Live ağ kurucu. Lite, Standard veya Modern profilini kurulum sırasında internetten çeker.</p>
         <p data-en>Compact &lt;700 MB CD-R compatible Live installer pulling Lite, Standard, or Modern profiles during installation.</p>
-        <p class="mono" style="font-size:12.5px">
+        <p class="mono" style="font-size:11.5px">
           <strong data-tr>Sürüm:</strong><strong data-en>Version:</strong> <span id="net-version">netinstall-v1.0</span><br>
           <strong data-tr>Boyut:</strong><strong data-en>Size:</strong> <span id="net-size">~465 MB (CD-R &lt;700 MB)</span>
         </p>
-        <p id="net-build-note" style="font-size:12.5px"><span data-tr>NetInstall sürümü şu anda kapalı test aşamasındadır.</span><span data-en>NetInstall is currently in private testing.</span></p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <p id="net-build-note" style="font-size:11px"><span data-tr>NetInstall sürümü şu anda kapalı test aşamasındadır.</span><span data-en>NetInstall is currently in private testing.</span></p>
+        <div class="ms98-btn-row">
           <a id="net-dl-btn" class="btn-primary btn-disabled" aria-disabled="true">
             <span data-tr>&#128191; NetInstall ISO İndir</span>
             <span data-en>&#128191; Download NetInstall ISO</span>
@@ -135,82 +186,54 @@
           <a id="net-sha-btn" class="btn-secondary btn-disabled" aria-disabled="true">.sha256</a>
         </div>
       </article>
+    </section>
+
+    <div id="vm-tuning" class="ms98-sec-head">
+      <h2 data-tr>APT Yükseltme, USB Yazdırma &amp; Sanal Makine Hız İpuçları</h2>
+      <h2 data-en>APT Upgrade, USB Flash &amp; VM Acceleration Tips</h2>
     </div>
-  </section>
 
-  <!-- Commands + VM Speed Tips -->
-  <section class="section reveal">
-    <div class="container">
-      <div class="section-head">
-        <h2 data-tr>APT Yükseltme, USB Yazdırma ve Sanal Makine Hızlandırma</h2>
-        <h2 data-en>APT Upgrade, USB Flash &amp; VM Acceleration Tips</h2>
-      </div>
-
-      <div class="grid-3">
-        <div class="card">
-          <h3 data-tr>Kurulu Sistemi KaguTurbo 1.3.1&rsquo;e Yükseltme</h3>
-          <h3 data-en>Upgrade Existing VM / PC to 1.3.1</h3>
-          <p data-tr>Mevcut KaguraLinux 1.0+ veya 1.3.0 kurulumunuzu tek komutla veya <strong>KaguStore 2.0 &rarr; Güncellemeler</strong> ile yükseltin:</p>
-          <p data-en>Upgrade any existing KaguraLinux installation to KaguTurbo + KaguStore 2.0 in place:</p>
-          <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sudo apt update
+    <section class="grid-2">
+      <div class="card">
+        <h3 data-tr>Kurulu Sistemi KaguTurbo 1.3.1&rsquo;e Yükseltme</h3>
+        <h3 data-en>Upgrade Existing VM / PC to 1.3.1</h3>
+        <p data-tr>Mevcut KaguraLinux 1.0+ veya 1.3.0 kurulumunuzu tek komutla veya <strong>KaguStore 2.0 &rarr; Güncellemeler</strong> ile yükseltin:</p>
+        <p data-en>Upgrade any existing KaguraLinux installation to KaguTurbo + KaguStore 2.0 in place:</p>
+        <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sudo apt update
 sudo apt full-upgrade -y
 sudo /usr/lib/kaguralinux/kaguturbo-apply</div>
-        </div>
+      </div>
 
-        <div class="card">
-          <h3 data-tr>SHA256 Doğrulama &amp; Linux dd</h3>
-          <h3 data-en>SHA256 Verify &amp; USB Flash (dd)</h3>
-          <p data-tr>USB belleğe yazdırmadan önce mutlaka sağlama toplamını doğrulayın:</p>
-          <p data-en>Verify ISO integrity before flashing to USB media:</p>
-          <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sha256sum -c kaguralinux-*.iso.sha256
+      <div class="card">
+        <h3 data-tr>SHA256 Doğrulama &amp; Linux dd</h3>
+        <h3 data-en>SHA256 Verify &amp; USB Flash (dd)</h3>
+        <p data-tr>USB belleğe yazdırmadan önce mutlaka sağlama toplamını doğrulayın:</p>
+        <p data-en>Verify ISO integrity before flashing to USB media:</p>
+        <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sha256sum -c kaguralinux-*.iso.sha256
 sudo dd if=kaguralinux-*-osakitasann-amd64.iso \
   of=/dev/sdX bs=4M status=progress oflag=sync</div>
-        </div>
+      </div>
+    </section>
 
-        <div class="card">
-          <span class="card-tag green">VM TUNING</span>
-          <h3 data-tr>UTM / VirtualBox / KVM Hız İpuçları</h3>
-          <h3 data-en>UTM / VirtualBox / KVM Performance</h3>
-          <ul>
-            <li data-tr><strong>VirtualBox / KVM (x86 PC):</strong> <code>KVM/Paravirtualization</code> + <code>virtio-gpu</code> veya <code>VMSVGA</code> ve en az <strong>2 çekirdek / 2 GB RAM</strong> seçin.</li>
-            <li data-en><strong>x86_64 PC Hosts:</strong> Enable hardware virtualization (<code>VT-x / AMD-V</code>) and <code>virtio-gpu</code> or <code>VMSVGA</code>.</li>
-            <li data-tr><strong>Apple Silicon (M1–M4 UTM):</strong> <code>x86_64</code> ISO&rsquo;su öykünme (TCG) kullandığından UTM &rarr; QEMU ayarlarında <strong>Use Hypervisor / Rosetta</strong> olmadan CPU çekirdeklerini en fazla 4 verip <code>virtio-ramfb-gl</code> + <code>kaguturbo-apply</code> kullanın.</li>
-            <li data-en><strong>Apple Silicon (UTM):</strong> Because <code>x86_64</code> runs under QEMU TCG emulation on ARM hosts, allocate 4 vCPUs, <code>virtio-ramfb</code>, and keep compositor OFF (default).</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
+    <article class="card" style="margin-top:12px">
+      <span class="card-tag green">VM TUNING</span>
+      <h3 data-tr>UTM / VirtualBox / KVM Performans Ayarları</h3>
+      <h3 data-en>UTM / VirtualBox / KVM Performance Settings</h3>
+      <ul>
+        <li data-tr><strong>VirtualBox / KVM (x86 PC):</strong> <code>KVM/Paravirtualization</code> + <code>virtio-gpu</code> veya <code>VMSVGA</code> ve en az <strong>2 çekirdek / 2 GB RAM</strong> seçin.</li>
+        <li data-en><strong>x86_64 PC Hosts:</strong> Enable hardware virtualization (<code>VT-x / AMD-V</code>) and <code>virtio-gpu</code> or <code>VMSVGA</code>.</li>
+        <li data-tr><strong>Apple Silicon (M1–M4 UTM):</strong> <code>x86_64</code> ISO&rsquo;su öykünme (TCG) kullandığından UTM &rarr; QEMU ayarlarında en fazla 4 çekirdek verip <code>virtio-ramfb-gl</code> + <code>kaguturbo-apply</code> kullanın.</li>
+        <li data-en><strong>Apple Silicon (UTM):</strong> Because <code>x86_64</code> runs under QEMU TCG emulation on ARM hosts, allocate 4 vCPUs, <code>virtio-ramfb</code>, and keep compositor OFF (default).</li>
+      </ul>
+    </article>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <h4>KaguraLinux</h4>
-        <p data-tr>Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-        <p data-en>Created by Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</p>
-      </div>
-      <div>
-        <h4 data-tr>Sayfalar</h4><h4 data-en>Portal</h4>
-        <a href="index.html" data-tr>Ana Sayfa</a><a href="index.html" data-en>Home</a>
-        <a href="features.html" data-tr>Özellikler</a><a href="features.html" data-en>Features</a>
-        <a href="releases.html" data-tr>Sürüm Günlüğü</a><a href="releases.html" data-en>Releases</a>
-      </div>
-      <div>
-        <h4 data-tr>APT &amp; Kaynak</h4><h4 data-en>Repositories</h4>
-        <a href="https://hazeyn0644.github.io/kaguralinux-apt/" target="_blank" rel="noopener">APT Repository</a>
-        <a href="https://github.com/Hazeyn0644/KaguraLinux" target="_blank" rel="noopener">GitHub Source</a>
-        <a href="demo.html" data-tr>Tarayıcıda Dene</a><a href="demo.html" data-en>Try in Browser</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>&copy; 2026 KaguraLinux &bull; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</span>
-    </div>
-  </div>
-</footer>
+    <footer class="ms98-footer">
+      <div>&copy; 2026 KaguraLinux &mdash; Hamza Baybars Boyraz (Hazeyn0644) &bull; GPL-3.0</div>
+    </footer>
+  </main>
+</div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>
