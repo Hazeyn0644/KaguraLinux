@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-shot KaguraLinux update notification helper (0 MB steady-state RAM)."""
+"""One-shot KaguraLinux system update notification helper (0 MB steady-state RAM)."""
 
 import os
 import subprocess
@@ -43,11 +43,11 @@ def main() -> None:
         return
 
     tr = is_turkish()
-    title = "KaguraLinux Güncellemeleri Hazır" if tr else "KaguraLinux Updates Available"
+    title = "KaguraLinux Sistem Güncellemeleri Hazır" if tr else "KaguraLinux System Updates Available"
     body = (
-        f"{count} paket güncellenebilir. Kurmak için KaguStore -> Güncellemeler sekmesini açın."
+        f"{count} paket güncellenebilir. Kurmak için Başlat -> KagUpdater (Sistem Güncelleme) açın."
         if tr
-        else f"{count} package update(s) ready. Open KaguStore -> Updates tab to install."
+        else f"{count} system update(s) ready. Open Start -> KagUpdater to review and install."
     )
     subprocess.run(
         ["notify-send", "-i", "kaguralinux", title, body],

@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KaguraLinux — Features, KaguTurbo &amp; Architecture</title>
-<meta name="description" content="Explore KaguraLinux's KaguTurbo zero-lag engine, Pardus-style KaguStore 2.0, KaguWine .exe bridge, KaguMon, and KaguGuard architecture.">
+<meta name="description" content="Explore KaguraLinux's KaguTurbo zero-lag engine, 1998 V2 KagUpdater, KaguStore 2.1 app center, KaguWine .exe bridge, KaguMon, and KaguGuard architecture.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css?v=1.3.2">
+<link rel="stylesheet" href="style.css?v=1.3.3">
 </head>
 <body>
 
 <header class="ms98-header">
   <div class="ms98-topbar">
     <div class="ms98-topbar-inner">
-      <span class="ms98-topbar-tag" data-tr>Debian 13 (Trixie) &bull; v1.3.1 APT Yayında</span>
-      <span class="ms98-topbar-tag" data-en>Debian 13 (Trixie) &bull; v1.3.1 APT Live</span>
+      <span class="ms98-topbar-tag" data-tr>Debian 13 (Trixie) &bull; v1.3.2 APT Yayında</span>
+      <span class="ms98-topbar-tag" data-en>Debian 13 (Trixie) &bull; v1.3.2 APT Live</span>
       <div class="ms98-topbar-links">
         <a href="releases.html" data-tr>Tüm Sürümler</a><a href="releases.html" data-en>All Releases</a>
         <span class="ms98-pipe">|</span>
@@ -89,7 +89,8 @@
       <div class="ms98-dir-title" data-tr>Kagu* Uygulamaları</div>
       <div class="ms98-dir-title" data-en>Kagu* Applications</div>
       <ul class="ms98-dir-list">
-        <li><a href="#kagustore">KaguStore 2.0</a></li>
+        <li><a href="#kagustore">KaguStore 2.1</a></li>
+        <li><a href="#kagupdater">KagUpdater 2.1 (V2)</a></li>
         <li><a href="#kaguwine">KaguWine (.exe)</a></li>
         <li><a href="#kagumon">KaguMon</a></li>
         <li><a href="#kagucenter">KaguCenter &amp; KaguReg</a></li>
@@ -111,11 +112,11 @@
 
   <main class="ms98-main">
     <div class="ms98-page-intro">
-      <span class="card-tag">v1.3.1 OSAKITASANN ARCHITECTURE</span>
+      <span class="card-tag">v1.3.2 OSAKITASANN ARCHITECTURE</span>
       <h1 data-tr>KaguTurbo Hız Motoru, Kagu* Ekosistemi &amp; Düşük RAM Mimarisi</h1>
       <h1 data-en>KaguTurbo Speed Engine, Custom Suite &amp; Low-RAM Architecture</h1>
-      <p data-tr>KaguraLinux; yalnızca nostaljik görünüm sunmakla kalmaz, D-Bus zaman aşımlarını, ikon tarama gecikmelerini ve yüksek RAM tüketimini çekirdekten çözer.</p>
-      <p data-en>Engineered to feel instantaneous on 2008 Core 2 Duo laptops and modern VMs while shipping a cohesive GTK3 desktop application suite.</p>
+      <p data-tr>KaguraLinux; yalnızca nostaljik görünüm sunmakla kalmaz, D-Bus zaman aşımlarını, ikon tarama gecikmelerini ve yüksek RAM tüketimini çekirdekten çözer; tek çalışma alanı kilidi ile Windows alışkanlıklarını korur.</p>
+      <p data-en>Engineered to feel instantaneous on 2008 Core 2 Duo laptops and modern VMs while shipping a cohesive GTK3 desktop suite with locked single-workspace ergonomics.</p>
     </div>
 
     <section id="kaguturbo">
@@ -212,16 +213,24 @@
 
     <section id="suite">
       <div class="ms98-sec-head">
-        <h2 data-tr>Pardus Düzeninde Kagu* Masaüstü Uygulama Ailesi</h2>
+        <h2 data-tr>KaguraLinux Yerel Kagu* Masaüstü Uygulama Ailesi</h2>
         <h2 data-en>Complete Native Kagu* Application Suite</h2>
       </div>
       <div class="grid-3">
         <article id="kagustore" class="card">
-          <span class="card-tag">CORE HUB</span>
-          <h3 data-tr>KaguStore 2.0 (Mağaza &amp; Güncelleme)</h3>
-          <h3 data-en>KaguStore 2.0 (Store &amp; Updates)</h3>
-          <p data-tr>Saf Python <code>dpkg</code> okuyucu ile anında açılır. <strong>Kagura Uygulamaları</strong> vitrini, 70+ kürasyonlu uygulama, canlı APT/Flathub araması ve birleşik güncelleme merkezi bir arada.</p>
-          <p data-en>Instant launch via pure-Python dpkg parsing. Combines the native <strong>Kagura Suite</strong> showcase, 70+ curated apps, live search, and unified APT + Flathub + AppImage updates.</p>
+          <span class="card-tag">APP HUB</span>
+          <h3 data-tr>KaguStore 2.1 (Uygulama Mağazası)</h3>
+          <h3 data-en>KaguStore 2.1 (App Store &amp; App Updates)</h3>
+          <p data-tr>Saf Python <code>dpkg</code> okuyucu ile anında açılır. <strong>Kagura Uygulamaları</strong> vitrini, 70+ kürasyonlu uygulama, canlı APT/Flathub araması ve kullanıcı uygulamaları için güncelleme sekmesi sunar.</p>
+          <p data-en>Instant launch via pure-Python dpkg parsing. Features the native <strong>Kagura Suite</strong> showcase, 70+ curated apps, live search, and dedicated per-app updates across APT, Flathub &amp; AppImage.</p>
+        </article>
+
+        <article id="kagupdater" class="card">
+          <span class="card-tag">1998 V2 UPDATER</span>
+          <h3 data-tr>KagUpdater 2.1 (Windows Update V2 Tarzı)</h3>
+          <h3 data-en>KagUpdater 2.1 (1998 Windows Update V2)</h3>
+          <p data-tr>1998 Windows Update V2 tasarımını yaşatan bağımsız sistem güncelleyici: Kritik güvenlik yamaları, Kagura bileşenleri, çekirdek, sürücüler ve 1-2-3 indirme listesi tek ekranda.</p>
+          <p data-en>Standalone 1998 Windows Update V2-style OS updater organizing critical patches, Kagura core components, kernels, and drivers with a guided 1-2-3 download checklist.</p>
         </article>
 
         <article id="kaguwine" class="card">
@@ -321,6 +330,6 @@
 </div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=1.3.2"></script>
+<script src="app.js?v=1.3.3"></script>
 </body>
 </html>

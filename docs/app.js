@@ -439,12 +439,12 @@
         if (!el) return;
         var lines = [
             "$ fastfetch --short",
-            "OS: KaguraLinux 1.3.1 (Osakitasann) x86_64",
+            "OS: KaguraLinux 1.3.2 (Osakitasann) x86_64",
             "Kernel: Linux 6.12 LTS (zstd + Hybrid BIOS/UEFI)",
             "Desktop: Xfce 4.20 + Chicago95 (Compositing OFF)",
             "Memory: 382 MiB / 2048 MiB (zram + earlyoom)",
             "Turbo: Chicago95 icon mmap cache + XML xfconf (<20ms)",
-            "Apps: KaguStore 2.0, KaguMon (Ctrl+Alt+Del), KaguWine (.exe)",
+            "Apps: KaguStore 2.1, KagUpdater (Win98 V2), KaguMon, KaguWine",
             "Creator: Hamza Baybars Boyraz (Hazeyn0644)"
         ];
         var fullText = lines.join("\n");
@@ -487,8 +487,8 @@
             } else if (ram === "4gb") {
                 title = isTr ? "Önerilen Profil: Standard (Önerilen) — ~420 MB RAM" : "Recommended Profile: Standard (Recommended) — ~420 MB RAM";
                 desc = isTr
-                    ? "Günlük Linux kullanımı: KaguStore 2.0 (70+ uygulama + güncellemeler), KaguWine (.exe), Audacious Winamp, KaguMon & KaguPaint."
-                    : "Daily Linux workstation: KaguStore 2.0 (70+ apps + unified updates), KaguWine (.exe), Winamp Audacious & KaguMon.";
+                    ? "Günlük Linux kullanımı: KaguStore 2.1 (70+ uygulama), 1998 tarzı KagUpdater, KaguWine (.exe), Audacious Winamp & KaguMon."
+                    : "Daily Linux workstation: KaguStore 2.1 (70+ apps), 1998 V2 KagUpdater, KaguWine (.exe), Winamp Audacious & KaguMon.";
             } else {
                 title = isTr ? "Önerilen Profil: Modern (Akıcı Masaüstü) — 8+ GB RAM" : "Recommended Profile: Modern (Smooth Desktop) — 8+ GB RAM";
                 desc = isTr

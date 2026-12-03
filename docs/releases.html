@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KaguraLinux — Release Timeline &amp; Roadmap</title>
-<meta name="description" content="Complete release changelog and future roadmap for KaguraLinux: from v1.0.0 to v1.3.1 KaguTurbo & KaguStore 2.0, KaguPlus! 1.4.0, and KaguXP 1.5.0.">
+<meta name="description" content="Complete release changelog and future roadmap for KaguraLinux: from v1.0.0 through v1.3.2 (1998 V2 KagUpdater, Single Workspace, KaguStore 2.1, KaguTurbo) and KaguXP 1.5.0.">
 <link rel="icon" type="image/png" href="assets/logo.png">
-<link rel="stylesheet" href="style.css?v=1.3.2">
+<link rel="stylesheet" href="style.css?v=1.3.3">
 </head>
 <body>
 
@@ -101,8 +101,8 @@
       <span class="card-tag">RELEASE HISTORY &amp; ROADMAP</span>
       <h1 data-tr>Sürüm Zaman Çizelgesi &amp; Yol Haritası</h1>
       <h1 data-en>Release Timeline &amp; Roadmap</h1>
-      <p data-tr>v1.0.0 başlangıç sürümünden v1.3.1 KaguTurbo &amp; KaguStore 2.0 mimarisine ve gelecek v1.5 KaguXP hedefine tüm adımlar.</p>
-      <p data-en>Every milestone from initial v1.0.0 through v1.3.1 KaguTurbo &amp; KaguStore 2.0 and upcoming XP-era milestones.</p>
+      <p data-tr>v1.0.0 başlangıç sürümünden v1.3.2 KaguTurbo, 1998 V2 KagUpdater &amp; tek çalışma alanı kilidine ve gelecek v1.5 KaguXP hedefine tüm adımlar.</p>
+      <p data-en>Every milestone from initial v1.0.0 through v1.3.2 (1998 V2 KagUpdater, KaguTurbo &amp; Single-Workspace Lock) and upcoming XP-era milestones.</p>
     </div>
 
     <section id="timeline">
@@ -133,15 +133,31 @@
 
         <article class="tl-item" data-kind="desktop">
           <div class="tl-head">
-            <h3>v1.3.1 &mdash; KaguTurbo, KaguStore 2.0 &amp; KaguWine</h3>
+            <h3>v1.3.2 &mdash; KagUpdater V2 (1998), KaguStore 2.1 &amp; Tek Çalışma Alanı</h3>
             <span class="card-tag green" style="margin:0">NEW &bull; APT ROLLOUT</span>
           </div>
-          <p class="tl-meta">KaguTurbo Zero-Lag Engine &bull; Pardus-Style KaguStore 2.0 &bull; KaguWine (.exe) &bull; Ctrl+Alt+Del KaguMon</p>
+          <p class="tl-meta">1998 Windows Update V2 Style KagUpdater &bull; App-Scoped KaguStore 2.1 &bull; Single Workspace Lock</p>
+          <ul>
+            <li data-tr><strong>Bağımsız 1998 V2 KagUpdater:</strong> Sistem, çekirdek, sürücü ve güvenlik güncellemeleri Windows Update V2 (1998) düzeninde bağımsız uygulamaya ayrıldı (<code>kagura-updater 2.1.0</code>).</li>
+            <li data-en><strong>Standalone 1998 V2 KagUpdater:</strong> OS kernels, security patches, core packages, and drivers split into a dedicated 1998 Windows Update V2-style app (<code>kagura-updater 2.1.0</code>).</li>
+            <li data-tr><strong>KaguStore 2.1 (Uygulama Odaklı):</strong> Mağaza içi güncelleme sekmesi yalnızca masaüstü uygulamaları, Flathub ve AppImage paketlerine odaklandı; tüm harici dağıtım kıyaslamaları temizlendi.</li>
+            <li data-en><strong>KaguStore 2.1 (App-Scoped):</strong> In-store update view focuses strictly on user applications (APT apps, Flathub &amp; AppImage) with toolbar shortcut to <code>KagUpdater</code>.</li>
+            <li data-tr><strong>Tek Çalışma Alanı &amp; Kaydırma Kilidi:</strong> Görev çubuğunda veya masaüstünde kaydırma ile yanlışlıkla boş masaüstüne geçme sorunu <code>workspace_count=1</code> ve <code>scroll_workspaces=false</code> ile kaldırıldı.</li>
+            <li data-en><strong>Single-Workspace Classic Lock:</strong> Locked to 1 workspace with scroll/wrap workspace switching disabled so users never lose open windows by accident.</li>
+          </ul>
+        </article>
+
+        <article class="tl-item" data-kind="desktop">
+          <div class="tl-head">
+            <h3>v1.3.1 &mdash; KaguTurbo, KaguStore 2.0 &amp; KaguWine</h3>
+            <span class="card-tag" style="margin:0">APT MILESTONE</span>
+          </div>
+          <p class="tl-meta">KaguTurbo Zero-Lag Engine &bull; KaguStore 2.0 &bull; KaguWine (.exe) &bull; Ctrl+Alt+Del KaguMon</p>
           <ul>
             <li data-tr><strong>KaguTurbo Motoru:</strong> <code>Chicago95</code> ikon önbelleği (<code>mmap</code>), <code>xfce-portals.conf</code>, <code>NO_AT_SPI=1</code>, doğrudan XML <code>xfconf</code> (&lt;20 ms) okuyucu, <code>NetworkManager-wait-online</code> maskeleme, VM misafir optimizasyonu ve ISO için <code>zstd</code> sıkıştırma.</li>
             <li data-en><strong>KaguTurbo Engine:</strong> Pre-built <code>Chicago95</code> mmap icon cache, <code>xfce-portals.conf</code>, <code>NO_AT_SPI=1</code>, direct XML <code>xfconf</code> (&lt;20 ms), masked wait-online service, VM guest tuning, and <code>zstd</code> compression.</li>
-            <li data-tr><strong>Pardus Düzeninde KaguStore 2.0:</strong> &ldquo;Kagura Uygulamaları&rdquo; vitrini, çekirdek koruması + modüler kaldırılabilir araçlar, tek merkezden APT/Kagura/Flathub/AppImage güncellemeleri ve <code>KagUpdater</code> birleşimi.</li>
-            <li data-en><strong>Pardus-Style KaguStore 2.0:</strong> Native <strong>Kagura Suite</strong> showcase, protected core shell, unified APT/Kagura/Flathub/AppImage updates center, and merged <code>KagUpdater</code> flow.</li>
+            <li data-tr><strong>KaguStore 2.0 Vitrini:</strong> &ldquo;Kagura Uygulamaları&rdquo; kategorisi, çekirdek koruması + modüler kaldırılabilir araçlar, tek merkezden APT/Flathub/AppImage araması ve toplu işlem desteği.</li>
+            <li data-en><strong>KaguStore 2.0 Catalog:</strong> Native <strong>Kagura Suite</strong> showcase, protected core shell, live APT/Flathub/AppImage search, and batch install/remove workflows.</li>
             <li data-tr><strong>KaguWine + Ctrl+Alt+Del:</strong> Çift tıklanan <code>.exe</code> / <code>.msi</code> dosyaları için tek tık Wine sihirbazı ve <code>Ctrl+Alt+Del</code> ile anında açılan <code>KaguMon</code>.</li>
             <li data-en><strong>KaguWine + Ctrl+Alt+Del:</strong> 1-click Windows <code>.exe</code> / <code>.msi</code> bridge and instant <code>Ctrl+Alt+Del</code> shortcut to <code>KaguMon</code>.</li>
           </ul>
@@ -215,6 +231,6 @@
 </div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=1.3.2"></script>
+<script src="app.js?v=1.3.3"></script>
 </body>
 </html>

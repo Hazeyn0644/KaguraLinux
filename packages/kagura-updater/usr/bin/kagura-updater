@@ -1,14 +1,1400 @@
 #!/usr/bin/env python3
-"""KagUpdater launcher — opens KaguStore 2.0 directly in the Unified Updates center."""
+"""KagUpdater 2.1 — 1998 Windows Update V2-Style System Update Manager for KaguraLinux.
 
+Creator: Hamza Baybars Boyraz (Hazeyn0644)
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import html
+import math
 import os
-import sys
+import re
+import shlex
+import subprocess
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
+
+BADGE_PATH = "/usr/share/pixmaps/kaguralinux-badge.png"
+RELEASES_URL = "https://github.com/Hazeyn0644/KaguraLinux/releases"
+APT_HISTORY_LOG = "/var/log/apt/history.log"
+SOUND_BIN = "/usr/bin/kagura-play-sound"
+PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]+$")
+UPGRADABLE_RE = re.compile(r"^([^\s/]+)/\S+\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]")
+
+CRITICAL_PREFIXES = (
+    "linux-image",
+    "linux-headers",
+    "systemd",
+    "libc6",
+    "openssl",
+    "openssh",
+    "dbus",
+    "apt",
+    "dpkg",
+    "sudo",
+    "polkit",
+    "ca-certificates",
+    "grub-",
+    "initramfs-tools",
+    "tzdata",
+)
+
+DRIVER_PREFIXES = (
+    "firmware-",
+    "intel-microcode",
+    "amd64-microcode",
+    "mesa-",
+    "libgl1-mesa",
+    "xserver-xorg",
+    "spice-vdagent",
+    "qemu-guest-agent",
+    "open-vm-tools",
+    "virtualbox-",
+)
+
+REBOOT_PREFIXES = (
+    "linux-image",
+    "linux-headers",
+    "systemd",
+    "libc6",
+    "dbus",
+    "xserver-xorg",
+    "lightdm",
+    "xfce4-session",
+    "xfwm4",
+    "kaguralinux-base",
+    "grub-",
+    "initramfs-tools",
+    "firmware-",
+    "intel-microcode",
+    "amd64-microcode",
+)
+
+CATEGORIES = (
+    ("all", "Tüm Güncellemeler", "All Updates"),
+    ("critical", "Kritik Güncellemeler", "Critical Updates"),
+    ("kagura", "Kagura Bileşenleri", "Kagura Components"),
+    ("drivers", "Sürücüler & Donanım", "Device Drivers"),
+    ("recommended", "Önerilen Paketler", "Recommended Updates"),
+)
+
+DEMO_UPDATES = [
+    {
+        "pkg": "kaguralinux-base",
+        "cur_ver": "1.3.1",
+        "new_ver": "1.3.2",
+        "category": "kagura",
+        "desc": "Core OS identity (1.3.2), single-workspace taskbar lock, and KaguTurbo fast-path engine.",
+        "size_str": "1.8 MB",
+    },
+    {
+        "pkg": "kagura-store",
+        "cur_ver": "2.0.0",
+        "new_ver": "2.1.0",
+        "category": "kagura",
+        "desc": "KaguStore 2.1 application software center and per-app update manager.",
+        "size_str": "64 KB",
+    },
+    {
+        "pkg": "linux-image-6.12.22-amd64",
+        "cur_ver": "6.12.20-1",
+        "new_ver": "6.12.22-1",
+        "category": "critical",
+        "desc": "Linux 6.12 LTS kernel security & stability update for 64-bit PCs.",
+        "size_str": "78.4 MB",
+    },
+    {
+        "pkg": "systemd",
+        "cur_ver": "257.3-1",
+        "new_ver": "257.5-1",
+        "category": "critical",
+        "desc": "System and service manager security hardening and fast boot fixes.",
+        "size_str": "6.2 MB",
+    },
+    {
+        "pkg": "spice-vdagent",
+        "cur_ver": "0.22.1-4",
+        "new_ver": "0.22.1-5",
+        "category": "drivers",
+        "desc": "SPICE guest agent for smoother QEMU/UTM display scaling and clipboard sharing.",
+        "size_str": "72 KB",
+    },
+    {
+        "pkg": "ca-certificates",
+        "cur_ver": "20241223",
+        "new_ver": "20250419",
+        "category": "recommended",
+        "desc": "Updated PEM root certificate bundle for HTTPS and APT verification.",
+        "size_str": "165 KB",
+    },
+]
+
+UPDATER_CSS = b"""
+window, .wuv2-root {
+    background-color: #ffffff;
+    color: #000000;
+}
+.wuv2-masthead {
+    background-color: #ffffff;
+}
+.wuv2-blackbar {
+    background-color: #000000;
+    color: #ffffff;
+    padding: 3px 10px;
+}
+.wuv2-navbtn {
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 8px;
+}
+.wuv2-navbtn:hover {
+    color: #ffff99;
+    text-decoration: underline;
+}
+.wuv2-linkbtn {
+    background: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: #003399;
+    font-size: 11px;
+    padding: 2px 6px;
+}
+.wuv2-linkbtn:hover {
+    color: #cc0000;
+}
+.wuv2-sidebar {
+    background-color: #ffffff;
+    border-right: 1px solid #808080;
+}
+.wuv2-side-hdr {
+    background-color: #003399;
+    color: #ffffff;
+    padding: 6px 8px;
+}
+.wuv2-side-item {
+    background: #ffffff;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid #003399;
+    border-radius: 0;
+    box-shadow: none;
+    color: #003399;
+    font-size: 11.5px;
+    font-weight: bold;
+    padding: 6px 8px;
+}
+.wuv2-side-item:hover {
+    background-color: #eaf2fb;
+    color: #000066;
+}
+.wuv2-side-item.active {
+    background-color: #e2ecfb;
+    color: #000000;
+}
+.wuv2-side-box {
+    background-color: #ffffff;
+    border: 1px solid #003399;
+    margin: 10px 8px;
+    padding: 4px;
+}
+.wuv2-main,
+.wuv2-list,
+viewport,
+scrolledwindow {
+    background-color: #ffffff;
+    color: #000000;
+}
+.wuv2-rule {
+    background-color: #003399;
+    min-height: 2px;
+}
+.wuv2-sec-hdr {
+    background-color: #003399;
+    color: #ffffff;
+    padding: 3px 8px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+.wuv2-blue-btn {
+    background-color: #2d63c8;
+    background-image: linear-gradient(to bottom, #4b82e5, #1f50ab);
+    color: #ffffff;
+    font-weight: bold;
+    border-top: 1px solid #8bb4ff;
+    border-left: 1px solid #8bb4ff;
+    border-right: 1px solid #0e2e6d;
+    border-bottom: 1px solid #0e2e6d;
+    border-radius: 0;
+    padding: 5px 12px;
+}
+.wuv2-blue-btn:hover {
+    background-image: linear-gradient(to bottom, #5a8ff0, #2558ba);
+}
+.wuv2-blue-btn:disabled {
+    background-color: #9e9e9e;
+    background-image: linear-gradient(to bottom, #b5b5b5, #8d8d8d);
+    color: #eeeeee;
+    border-color: #777777;
+}
+.wuv2-step-num {
+    color: #003399;
+    font-size: 22px;
+    font-weight: bold;
+}
+.wuv2-card-box {
+    background-color: #f4f7fc;
+    border: 1px solid #8cacdf;
+    padding: 10px 12px;
+}
+.wuv2-statusbar {
+    background-color: #c0c0c0;
+    color: #000000;
+    border-top: 1px solid #808080;
+    padding: 3px 8px;
+}
+"""
+
+
+def is_turkish(override: str = "") -> bool:
+    if override in ("tr", "en"):
+        return override == "tr"
+    lang = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not lang and os.path.exists("/etc/default/locale"):
+        try:
+            with open("/etc/default/locale", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("LANG="):
+                        lang = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except OSError:
+            pass
+    return lang.lower().startswith("tr")
+
+
+def read_pretty_name() -> str:
+    try:
+        with open("/etc/os-release", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("PRETTY_NAME="):
+                    val = line.split("=", 1)[1].strip().strip('"')
+                    if val:
+                        return val
+    except OSError:
+        pass
+    return "KaguraLinux 1.3.2 (Osakitasann)"
+
+
+def classify_package(pkg: str) -> str:
+    low = pkg.lower()
+    if low.startswith("kagura"):
+        return "kagura"
+    if any(low.startswith(prefix) for prefix in DRIVER_PREFIXES):
+        return "drivers"
+    if any(low.startswith(prefix) for prefix in CRITICAL_PREFIXES):
+        return "critical"
+    return "recommended"
+
+
+def needs_reboot(pkgs: list[str]) -> bool:
+    if os.path.exists("/var/run/reboot-required") or os.path.exists("/run/reboot-required"):
+        return True
+    for pkg in pkgs:
+        low = pkg.lower()
+        if any(low.startswith(prefix) for prefix in REBOOT_PREFIXES):
+            return True
+    return False
+
+
+def format_bytes(num_bytes: int) -> str:
+    if num_bytes <= 0:
+        return ""
+    if num_bytes < 1024:
+        return f"{num_bytes} B"
+    if num_bytes < 1024 * 1024:
+        return f"{max(1, num_bytes // 1024)} KB"
+    return f"{num_bytes / (1024 * 1024):.1f} MB"
+
+
+def fetch_pkg_metadata(pkg_names: list[str]) -> dict[str, tuple[str, str]]:
+    """Return {pkg: (short_description, formatted_size)} via one batched apt-cache call."""
+    meta: dict[str, tuple[str, str]] = {}
+    clean = [p for p in pkg_names if PKG_RE.fullmatch(p)]
+    if not clean:
+        return meta
+    try:
+        out = subprocess.check_output(
+            ["apt-cache", "show", "--no-all-versions", "--", *clean],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+            timeout=12,
+        )
+        for stanza in out.split("\n\n"):
+            pkg = ""
+            desc = ""
+            size_b = 0
+            for line in stanza.splitlines():
+                if line.startswith("Package: "):
+                    pkg = line[9:].strip()
+                elif line.startswith("Description-en: ") or (not desc and line.startswith("Description: ")):
+                    desc = line.split(": ", 1)[1].strip()
+                elif line.startswith("Size: "):
+                    try:
+                        size_b = int(line[6:].strip())
+                    except ValueError:
+                        pass
+            if pkg:
+                meta[pkg] = (desc, format_bytes(size_b))
+    except Exception:
+        pass
+    return meta
+
+
+def list_upgradable() -> tuple[list[dict], str]:
+    """Return (upgradable_items, total_estimated_download_size)."""
+    rows: list[dict] = []
+    try:
+        out = subprocess.check_output(
+            ["apt", "list", "--upgradable"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "LC_ALL": "C"},
+            timeout=15,
+        )
+    except Exception:
+        return rows, ""
+
+    parsed: list[tuple[str, str, str]] = []
+    for line in out.splitlines():
+        m = UPGRADABLE_RE.match(line.strip())
+        if m:
+            pkg, new_ver, cur_ver = m.groups()
+            parsed.append((pkg, cur_ver, new_ver))
+
+    meta = fetch_pkg_metadata([p[0] for p in parsed])
+    for pkg, cur_ver, new_ver in parsed:
+        desc, size_str = meta.get(pkg, ("", ""))
+        rows.append(
+            {
+                "pkg": pkg,
+                "cur_ver": cur_ver,
+                "new_ver": new_ver,
+                "category": classify_package(pkg),
+                "desc": desc,
+                "size_str": size_str,
+            }
+        )
+
+    order = {"critical": 0, "kagura": 1, "drivers": 2, "recommended": 3}
+    rows.sort(key=lambda d: (order.get(d["category"], 9), d["pkg"]))
+
+    dl_size = ""
+    if rows:
+        try:
+            sim = subprocess.check_output(
+                ["apt-get", "-s", "full-upgrade"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                env={**os.environ, "LC_ALL": "C"},
+                timeout=12,
+            )
+            m = re.search(r"Need to get\s+([0-9.,]+\s*\S+)", sim)
+            if m:
+                dl_size = m.group(1).rstrip(".")
+        except Exception:
+            pass
+    return rows, dl_size
+
+
+def read_apt_history(limit: int = 20) -> str:
+    if not os.path.isfile(APT_HISTORY_LOG):
+        return ""
+    try:
+        with open(APT_HISTORY_LOG, "r", encoding="utf-8", errors="replace") as fh:
+            blocks = [b.strip() for b in fh.read().split("\n\n") if b.strip()]
+    except OSError:
+        return ""
+    kept = []
+    for blk in reversed(blocks[-limit:]):
+        lines = [
+            ln
+            for ln in blk.splitlines()
+            if ln.startswith(("Start-Date:", "Commandline:", "Upgrade:", "Install:", "End-Date:"))
+        ]
+        if lines:
+            kept.append("\n".join(lines))
+    return "\n\n" + ("\n" + "-" * 58 + "\n").join(kept) if kept else ""
+
+
+def draw_v2_banner(_widget, cr, w: int, h: int) -> None:
+    """Draw the iconic 1998 diagonal blue keyboard motif + dark-blue globe tile."""
+    cr.set_source_rgb(0.22, 0.49, 0.85)
+    cr.rectangle(0, 0, w, h)
+    cr.fill()
+
+    # Angled retro blue keys motif on the left 130px
+    cr.save()
+    cr.rectangle(0, 0, 132, h)
+    cr.clip()
+    cr.rotate(-0.32)
+    for row in range(-1, 5):
+        for col in range(-1, 6):
+            kx = col * 26 - 10
+            ky = row * 20 + 6
+            cr.set_source_rgb(0.11, 0.31, 0.66)
+            cr.rectangle(kx + 2, ky + 2, 22, 16)
+            cr.fill()
+            cr.set_source_rgb(0.45, 0.70, 0.96)
+            cr.rectangle(kx, ky, 22, 16)
+            cr.fill()
+            cr.set_source_rgb(0.30, 0.56, 0.89)
+            cr.rectangle(kx + 2, ky + 2, 18, 12)
+            cr.fill()
+    cr.restore()
+
+    # Crisp dark-navy globe + update square tile on the right (58px)
+    tx = 132
+    tw = w - tx
+    cr.set_source_rgb(0.0, 0.0, 0.45)
+    cr.rectangle(tx, 0, tw, h)
+    cr.fill()
+    cr.set_source_rgb(1.0, 1.0, 1.0)
+    cr.rectangle(tx, 0, 2, h)
+    cr.fill()
+
+    # Globe circle
+    gx, gy = tx + tw / 2.0 + 2, h / 2.0 + 4
+    cr.set_source_rgb(0.15, 0.72, 0.45)
+    cr.arc(gx, gy, 15, 0, 2 * math.pi)
+    cr.fill()
+    cr.set_source_rgb(0.10, 0.46, 0.88)
+    cr.set_line_width(1.4)
+    cr.arc(gx, gy, 15, 0, 2 * math.pi)
+    cr.stroke()
+    cr.move_to(gx - 15, gy)
+    cr.line_to(gx + 15, gy)
+    cr.move_to(gx, gy - 15)
+    cr.line_to(gx, gy + 15)
+    cr.stroke()
+
+    # Small Win98 window overlapping top-left of tile with red sparkle
+    wx, wy = tx + 6, 8
+    cr.set_source_rgb(1.0, 1.0, 1.0)
+    cr.rectangle(wx, wy, 20, 16)
+    cr.fill()
+    cr.set_source_rgb(0.0, 0.20, 0.65)
+    cr.rectangle(wx, wy, 20, 4)
+    cr.fill()
+    cr.set_line_width(1.2)
+    cr.rectangle(wx, wy, 20, 16)
+    cr.stroke()
+    cr.set_source_rgb(0.90, 0.12, 0.08)
+    cr.move_to(wx + 10, wy + 7)
+    cr.line_to(wx + 10, wy + 13)
+    cr.move_to(wx + 7, wy + 10)
+    cr.line_to(wx + 13, wy + 10)
+    cr.stroke()
+
+
+def draw_hand_card(_widget, cr, w: int, h: int, on_dark: bool = False) -> None:
+    """Draw the classic V2 pixel window-card + sparkle icon."""
+    cr.set_line_width(1.5)
+    # Card outline
+    cr.set_source_rgb(1.0, 1.0, 1.0)
+    cr.rectangle(10, 3, 18, 16)
+    cr.fill()
+    cr.set_source_rgb(0.0, 0.20, 0.65)
+    cr.rectangle(10, 3, 18, 4)
+    cr.fill()
+    border_col = (1.0, 1.0, 1.0) if on_dark else (0.0, 0.0, 0.0)
+    cr.set_source_rgb(*border_col)
+    cr.rectangle(10, 3, 18, 16)
+    cr.stroke()
+
+    # Red update starburst
+    cr.set_source_rgb(0.88, 0.12, 0.08)
+    cx, cy = 19.0, 12.0
+    for ang in range(0, 180, 45):
+        r = math.radians(ang)
+        cr.move_to(cx - 4 * math.cos(r), cy - 4 * math.sin(r))
+        cr.line_to(cx + 4 * math.cos(r), cy + 4 * math.sin(r))
+    cr.stroke()
+
+    # Pixel hand holding the card
+    cr.set_source_rgb(0.96, 0.96, 0.98)
+    cr.rectangle(2, 14, 12, 6)
+    cr.fill()
+    cr.set_source_rgb(0.10, 0.28, 0.65)
+    cr.rectangle(2, 14, 12, 6)
+    cr.stroke()
+
+
+class KaguraUpdaterV2(Gtk.Window):
+    """1998 Windows Update V2-style system updater for KaguraLinux."""
+
+    def __init__(
+        self,
+        lang_override: str = "",
+        demo_data: bool = False,
+        start_view: str = "catalog",
+    ) -> None:
+        self.tr = is_turkish(lang_override)
+        self.demo_data = demo_data
+        super().__init__(
+            title="KagUpdater — KaguraLinux Update"
+            if not self.tr
+            else "KagUpdater — KaguraLinux Güncelleme"
+        )
+        self.set_default_size(920, 610)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        if os.path.exists(BADGE_PATH):
+            try:
+                self.set_icon_from_file(BADGE_PATH)
+            except Exception:
+                pass
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(UPDATER_CSS)
+        screen = Gdk.Screen.get_default()
+        if screen is not None:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+
+        self.busy = False
+        self.scanning = False
+        self.pulse_id = 0
+        self.active_cat = "all"
+        self.items: list[dict] = []
+        self.selected_pkgs: set[str] = set()
+        self.dl_size_all = ""
+        self.cat_btns: dict[str, Gtk.Button] = {}
+        self.cat_lbls: dict[str, Gtk.Label] = {}
+        self.catalog_checks: dict[str, Gtk.CheckButton] = {}
+        self.basket_checks: dict[str, Gtk.CheckButton] = {}
+        self.last_upgraded_pkgs: list[str] = []
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        root.get_style_context().add_class("wuv2-root")
+        self.add(root)
+
+        root.pack_start(self._build_masthead(), False, False, 0)
+        root.pack_start(self._build_blackbar(), False, False, 0)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        body.pack_start(self._build_sidebar(), False, False, 0)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.NONE)
+        self.stack.get_style_context().add_class("wuv2-main")
+        self.stack.add_named(self._build_catalog_page(), "catalog")
+        self.stack.add_named(self._build_basket_page(), "basket")
+        self.stack.add_named(self._build_history_page(), "history")
+        body.pack_start(self.stack, True, True, 0)
+        root.pack_start(body, True, True, 0)
+
+        root.pack_end(self._build_statusbar(), False, False, 0)
+
+        if self.demo_data:
+            self._apply_scan_results([dict(d) for d in DEMO_UPDATES], "86.7 MB")
+        else:
+            GLib.idle_add(self._kickoff_scan)
+
+        if start_view in ("catalog", "basket", "history"):
+            GLib.idle_add(lambda: (self._switch_page(start_view), False)[1])
+
+    def _t(self, tr_s: str, en_s: str) -> str:
+        return tr_s if self.tr else en_s
+
+    def _build_masthead(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.get_style_context().add_class("wuv2-masthead")
+
+        banner = Gtk.DrawingArea()
+        banner.set_size_request(190, 56)
+        banner.connect("draw", lambda w, cr: draw_v2_banner(w, cr, 190, 56))
+        box.pack_start(banner, False, False, 0)
+
+        title_lbl = Gtk.Label()
+        title_lbl.set_xalign(0.0)
+        title_lbl.set_markup(
+            "<span size='small' foreground='#222222'><b>KaguraLinux®</b></span>\n"
+            "<span size='xx-large' foreground='#000000'><b>KagUpdater</b></span>"
+        )
+        box.pack_start(title_lbl, True, True, 4)
+
+        about_btn = Gtk.Button(
+            label=self._t("? KagUpdater Hakkında", "? About KagUpdater")
+        )
+        about_btn.get_style_context().add_class("wuv2-linkbtn")
+        about_btn.set_valign(Gtk.Align.CENTER)
+        about_btn.connect("clicked", self._on_about_clicked)
+        box.pack_end(about_btn, False, False, 10)
+        return box
+
+    def _build_blackbar(self) -> Gtk.Widget:
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        bar.get_style_context().add_class("wuv2-blackbar")
+
+        specs = [
+            (self._t("YENİDEN TARA", "SCAN UPDATES"), self._on_scan_repos_clicked),
+            (self._t("KURULUM GEÇMİŞİ", "VIEW HISTORY"), lambda *_: self._switch_page("history")),
+            (self._t("SİSTEM TEMİZLİĞİ", "SYSTEM CLEANUP"), self._on_cleanup_clicked),
+            (
+                self._t("SÜRÜM NOTLARI", "RELEASE NOTES"),
+                lambda *_: subprocess.Popen(["xdg-open", RELEASES_URL], start_new_session=True),
+            ),
+        ]
+        for label, cb in specs:
+            b = Gtk.Button(label=label)
+            b.get_style_context().add_class("wuv2-navbtn")
+            b.connect("clicked", cb)
+            bar.pack_start(b, False, False, 0)
+
+        brand = Gtk.Label()
+        brand.set_markup("<i><b>KaguraLinux Update</b></i>")
+        bar.pack_end(brand, False, False, 6)
+        return bar
+
+    def _build_sidebar(self) -> Gtk.Widget:
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        side.set_size_request(205, -1)
+        side.get_style_context().add_class("wuv2-sidebar")
+
+        # Blue header: Product Updates + Hand/Card Icon
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        hdr.get_style_context().add_class("wuv2-side-hdr")
+        ico = Gtk.DrawingArea()
+        ico.set_size_request(30, 24)
+        ico.connect("draw", lambda w, cr: draw_hand_card(w, cr, 30, 24, on_dark=True))
+        hdr.pack_start(ico, False, False, 0)
+        hlbl = Gtk.Label()
+        hlbl.set_xalign(0.0)
+        hlbl.set_markup(
+            "<b>"
+            + self._t("ÜRÜN\nGÜNCELLEMELERİ", "PRODUCT\nUPDATES")
+            + "</b>"
+        )
+        hdr.pack_start(hlbl, True, True, 0)
+        side.pack_start(hdr, False, False, 0)
+
+        for cid, tr_lbl, en_lbl in CATEGORIES:
+            btn = Gtk.Button()
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.get_style_context().add_class("wuv2-side-item")
+            if cid == self.active_cat:
+                btn.get_style_context().add_class("active")
+            lbl = Gtk.Label(label=f"{tr_lbl if self.tr else en_lbl} (0)")
+            lbl.set_xalign(0.0)
+            btn.add(lbl)
+            btn.connect("clicked", lambda _w, c=cid: self._select_category(c))
+            side.pack_start(btn, False, False, 0)
+            self.cat_btns[cid] = btn
+            self.cat_lbls[cid] = lbl
+
+        # Support & Apps outlined V2 box
+        sup_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        sup_box.get_style_context().add_class("wuv2-side-box")
+
+        sup_hdr = Gtk.Label()
+        sup_hdr.set_xalign(0.0)
+        sup_hdr.set_markup(
+            f"<span foreground='#003399' size='small'><b>{self._t('DESTEK &amp; UYGULAMALAR', 'SUPPORT &amp; APPS')}</b></span>"
+        )
+        sup_hdr.set_margin_start(4)
+        sup_hdr.set_margin_top(2)
+        sup_hdr.set_margin_bottom(2)
+        sup_box.pack_start(sup_hdr, False, False, 0)
+
+        for label, cb in (
+            (self._t("Kurulum Geçmişi", "Installation History"), lambda *_: self._switch_page("history")),
+            (
+                self._t("KaguStore (Uygulamalar)", "KaguStore (Apps)"),
+                lambda *_: subprocess.Popen(["/usr/bin/kagura-store", "--updates"], start_new_session=True)
+                if os.path.exists("/usr/bin/kagura-store")
+                else None,
+            ),
+            (
+                self._t("KaguAbout (Sistem Özeti)", "KaguAbout (System Info)"),
+                lambda *_: subprocess.Popen(["/usr/bin/kagura-about"], start_new_session=True)
+                if os.path.exists("/usr/bin/kagura-about")
+                else None,
+            ),
+        ):
+            lb = Gtk.Button(label=label)
+            lb.set_relief(Gtk.ReliefStyle.NONE)
+            lb.get_style_context().add_class("wuv2-linkbtn")
+            lb.set_halign(Gtk.Align.START)
+            lb.connect("clicked", cb)
+            sup_box.pack_start(lb, False, False, 0)
+
+        side.pack_start(sup_box, False, False, 8)
+        return side
+
+    def _build_catalog_page(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(12)
+
+        # Top Selected Software strip + arrow Download button
+        sel_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        sel_left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        sel_hdr = Gtk.Label()
+        sel_hdr.set_xalign(0.0)
+        sel_hdr.set_markup(
+            f"<span foreground='#003399'><b>{self._t('Seçilen Güncellemeler', 'Selected Software')}</b></span>"
+        )
+        self.selected_summary_lbl = Gtk.Label(
+            label=self._t("Sistem taranıyor...", "Scanning installed packages...")
+        )
+        self.selected_summary_lbl.set_xalign(0.0)
+        sel_left.pack_start(sel_hdr, False, False, 0)
+        sel_left.pack_start(self.selected_summary_lbl, False, False, 0)
+        sel_bar.pack_start(sel_left, True, True, 0)
+
+        self.goto_basket_btn = Gtk.Button(label=self._t("İndir ▸", "Download ▸"))
+        self.goto_basket_btn.get_style_context().add_class("wuv2-blue-btn")
+        self.goto_basket_btn.set_valign(Gtk.Align.CENTER)
+        self.goto_basket_btn.connect("clicked", lambda *_: self._switch_page("basket"))
+        sel_bar.pack_end(self.goto_basket_btn, False, False, 0)
+        box.pack_start(sel_bar, False, False, 0)
+
+        rule = Gtk.Box()
+        rule.get_style_context().add_class("wuv2-rule")
+        box.pack_start(rule, False, False, 2)
+
+        # V2 Heading with hand icon
+        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        h_ico = Gtk.DrawingArea()
+        h_ico.set_size_request(34, 28)
+        h_ico.connect("draw", lambda w, cr: draw_hand_card(w, cr, 34, 28, on_dark=False))
+        hero.pack_start(h_ico, False, False, 0)
+
+        hero_txt = Gtk.Label()
+        hero_txt.set_xalign(0.0)
+        hero_txt.set_markup(
+            f"<span foreground='#003399' size='small'><b>{self._t('Ürün Güncellemeleri', 'Product Updates')}</b></span>\n"
+            f"<span foreground='#003399' size='x-large'><b>{self._t('Güncelleme Seçin', 'Select Software')}</b></span>"
+        )
+        hero.pack_start(hero_txt, True, True, 0)
+        box.pack_start(hero, False, False, 0)
+
+        intro = Gtk.Label(
+            label=self._t(
+                "KaguraLinux işletim sisteminiz için mevcut sistem, güvenlik ve sürücü güncellemeleri aşağıdadır. Kurmak istediğiniz bileşenlerin yanındaki kutucukları işaretleyip sağ üstteki İndir ▸ düğmesine tıklayın.",
+                "The following system, security, and driver updates are available for your KaguraLinux installation. Tick each update you want to install, then click Download ▸.",
+            )
+        )
+        intro.set_xalign(0.0)
+        intro.set_line_wrap(True)
+        box.pack_start(intro, False, False, 2)
+
+        # V2 Royal-Blue 3 Action Buttons
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.sel_all_btn = Gtk.Button(label=self._t("Tümünü Seç", "Select All"))
+        self.sel_all_btn.get_style_context().add_class("wuv2-blue-btn")
+        self.sel_all_btn.connect("clicked", self._on_select_all_visible)
+
+        self.clear_sel_btn = Gtk.Button(label=self._t("Seçimi Temizle", "Clear Selection"))
+        self.clear_sel_btn.get_style_context().add_class("wuv2-blue-btn")
+        self.clear_sel_btn.connect("clicked", self._on_clear_selection)
+
+        self.scan_btn = Gtk.Button(
+            label=self._t("Depoları Yenile (apt update)", "Check for Updates (apt update)")
+        )
+        self.scan_btn.get_style_context().add_class("wuv2-blue-btn")
+        self.scan_btn.connect("clicked", self._on_scan_repos_clicked)
+
+        btn_row.pack_start(self.sel_all_btn, False, False, 0)
+        btn_row.pack_start(self.clear_sel_btn, False, False, 0)
+        btn_row.pack_start(self.scan_btn, False, False, 0)
+        box.pack_start(btn_row, False, False, 4)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.catalog_list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.catalog_list_box.get_style_context().add_class("wuv2-list")
+        scroll.add(self.catalog_list_box)
+        box.pack_start(scroll, True, True, 0)
+        return box
+
+    def _build_basket_page(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(12)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        back_btn = Gtk.Button(label=self._t("◂ Kataloğa Dön", "◂ Back to Updates"))
+        back_btn.connect("clicked", lambda *_: self._switch_page("catalog"))
+        top.pack_start(back_btn, False, False, 0)
+
+        h_ico = Gtk.DrawingArea()
+        h_ico.set_size_request(34, 28)
+        h_ico.connect("draw", lambda w, cr: draw_hand_card(w, cr, 34, 28, on_dark=False))
+        top.pack_start(h_ico, False, False, 0)
+
+        hlbl = Gtk.Label()
+        hlbl.set_xalign(0.0)
+        hlbl.set_markup(
+            f"<span foreground='#003399' size='x-large'><b>{self._t('İndirme Listesi', 'Download Checklist')}</b></span>"
+        )
+        top.pack_start(hlbl, True, True, 0)
+        box.pack_start(top, False, False, 0)
+
+        rule = Gtk.Box()
+        rule.get_style_context().add_class("wuv2-rule")
+        box.pack_start(rule, False, False, 2)
+
+        # Step 1: Confirm Selection
+        step1 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        n1 = Gtk.Label(label="1")
+        n1.get_style_context().add_class("wuv2-step-num")
+        n1.set_valign(Gtk.Align.START)
+        step1.pack_start(n1, False, False, 4)
+
+        s1_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.basket_hdr_lbl = Gtk.Label()
+        self.basket_hdr_lbl.set_xalign(0.0)
+        s1_body.pack_start(self.basket_hdr_lbl, False, False, 0)
+
+        bscroll = Gtk.ScrolledWindow()
+        bscroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        bscroll.set_min_content_height(135)
+        self.basket_list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.basket_list_box.get_style_context().add_class("wuv2-list")
+        bscroll.add(self.basket_list_box)
+        s1_body.pack_start(bscroll, True, True, 0)
+        step1.pack_start(s1_body, True, True, 0)
+        box.pack_start(step1, True, True, 0)
+
+        # Step 2: Installation Notes / Reboot Check
+        step2 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        n2 = Gtk.Label(label="2")
+        n2.get_style_context().add_class("wuv2-step-num")
+        n2.set_valign(Gtk.Align.START)
+        step2.pack_start(n2, False, False, 4)
+
+        self.basket_note_lbl = Gtk.Label()
+        self.basket_note_lbl.set_xalign(0.0)
+        self.basket_note_lbl.set_line_wrap(True)
+        step2.pack_start(self.basket_note_lbl, True, True, 0)
+        box.pack_start(step2, False, False, 2)
+
+        # Step 3: Start Download & Install
+        step3 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        n3 = Gtk.Label(label="3")
+        n3.get_style_context().add_class("wuv2-step-num")
+        n3.set_valign(Gtk.Align.START)
+        step3.pack_start(n3, False, False, 4)
+
+        s3_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        act_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.start_dl_btn = Gtk.Button(
+            label=self._t("İndirmeyi Başlat ▸", "Start Download ▸")
+        )
+        self.start_dl_btn.get_style_context().add_class("wuv2-blue-btn")
+        self.start_dl_btn.connect("clicked", self._on_start_install_clicked)
+
+        self.reboot_btn = Gtk.Button(
+            label=self._t("Şimdi Yeniden Başlat", "Reboot Now")
+        )
+        self.reboot_btn.set_no_show_all(True)
+        self.reboot_btn.connect("clicked", lambda *_: subprocess.Popen(["systemctl", "reboot"]))
+
+        act_row.pack_start(self.start_dl_btn, False, False, 0)
+        act_row.pack_start(self.reboot_btn, False, False, 0)
+        s3_body.pack_start(act_row, False, False, 0)
+
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_no_show_all(True)
+        s3_body.pack_start(self.progress, False, False, 0)
+
+        self.expander = Gtk.Expander(
+            label=self._t("Terminal Çıktısı (APT)", "Terminal Output (APT)")
+        )
+        log_scroll = Gtk.ScrolledWindow()
+        log_scroll.set_shadow_type(Gtk.ShadowType.IN)
+        log_scroll.set_min_content_height(105)
+        self.log_buf = Gtk.TextBuffer()
+        self.log_view = Gtk.TextView(buffer=self.log_buf)
+        self.log_view.set_editable(False)
+        self.log_view.set_monospace(True)
+        log_scroll.add(self.log_view)
+        self.expander.add(log_scroll)
+        s3_body.pack_start(self.expander, False, False, 0)
+
+        step3.pack_start(s3_body, True, True, 0)
+        box.pack_start(step3, False, False, 2)
+        return box
+
+    def _build_history_page(self) -> Gtk.Widget:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(12)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        back_btn = Gtk.Button(label=self._t("◂ Kataloğa Dön", "◂ Back to Updates"))
+        back_btn.connect("clicked", lambda *_: self._switch_page("catalog"))
+        top.pack_start(back_btn, False, False, 0)
+
+        hlbl = Gtk.Label()
+        hlbl.set_xalign(0.0)
+        hlbl.set_markup(
+            f"<span foreground='#003399' size='x-large'><b>{self._t('Kurulum Geçmişi', 'Installation History')}</b></span>"
+        )
+        top.pack_start(hlbl, True, True, 0)
+        box.pack_start(top, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_shadow_type(Gtk.ShadowType.IN)
+        self.history_view = Gtk.TextView()
+        self.history_view.set_editable(False)
+        self.history_view.set_monospace(True)
+        scroll.add(self.history_view)
+        box.pack_start(scroll, True, True, 0)
+        return box
+
+    def _build_statusbar(self) -> Gtk.Widget:
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        bar.get_style_context().add_class("wuv2-statusbar")
+
+        self.status_lbl = Gtk.Label(
+            label=self._t("Hazır", "Ready")
+        )
+        self.status_lbl.set_xalign(0.0)
+        bar.pack_start(self.status_lbl, True, True, 0)
+
+        zone_lbl = Gtk.Label(
+            label=f"{read_pretty_name()}  |  KaguraLinux APT"
+        )
+        bar.pack_end(zone_lbl, False, False, 4)
+        return bar
+
+    def _switch_page(self, page: str) -> None:
+        if page == "basket":
+            self._rebuild_basket_ui()
+        elif page == "history":
+            txt = read_apt_history()
+            if not txt:
+                txt = self._t(
+                    "Henüz APT kurulum geçmişi kaydı bulunamadı (/var/log/apt/history.log).",
+                    "No APT transaction history found yet (/var/log/apt/history.log).",
+                )
+            self.history_view.get_buffer().set_text(txt.strip())
+        self.stack.set_visible_child_name(page)
+
+    def _select_category(self, cat_id: str) -> None:
+        self.active_cat = cat_id
+        for cid, btn in self.cat_btns.items():
+            ctx = btn.get_style_context()
+            if cid == cat_id:
+                ctx.add_class("active")
+            else:
+                ctx.remove_class("active")
+        self._rebuild_catalog_ui()
+        self.stack.set_visible_child_name("catalog")
+
+    def _kickoff_scan(self) -> bool:
+        if self.scanning or self.busy:
+            return False
+        self.scanning = True
+        self.status_lbl.set_text(
+            self._t("Paket güncellemeleri kontrol ediliyor...", "Checking available system updates...")
+        )
+
+        def worker() -> None:
+            rows, dl_size = list_upgradable()
+            GLib.idle_add(self._apply_scan_results, rows, dl_size)
+
+        threading.Thread(target=worker, daemon=True).start()
+        return False
+
+    def _apply_scan_results(self, rows: list[dict], dl_size: str) -> None:
+        self.scanning = False
+        self.items = rows
+        self.dl_size_all = dl_size
+        existing = {r["pkg"] for r in rows}
+        if not self.selected_pkgs:
+            self.selected_pkgs = set(existing)
+        else:
+            self.selected_pkgs &= existing
+
+        counts = {cid: 0 for cid, _, _ in CATEGORIES}
+        counts["all"] = len(rows)
+        for item in rows:
+            c = item["category"]
+            if c in counts:
+                counts[c] += 1
+
+        for cid, tr_lbl, en_lbl in CATEGORIES:
+            lbl = self.cat_lbls.get(cid)
+            if lbl:
+                base = tr_lbl if self.tr else en_lbl
+                lbl.set_text(f"{base} ({counts.get(cid, 0)})")
+
+        now_s = datetime.now().strftime("%H:%M")
+        self.status_lbl.set_text(
+            self._t(
+                f"Son tarama: {now_s} — {len(rows)} güncelleme bulundu.",
+                f"Last scan: {now_s} — {len(rows)} update(s) found.",
+            )
+        )
+        self._rebuild_catalog_ui()
+        if self.stack.get_visible_child_name() == "basket":
+            self._rebuild_basket_ui()
+
+    def _sync_selection_summary(self) -> None:
+        cnt = len(self.selected_pkgs)
+        self.goto_basket_btn.set_sensitive((cnt > 0) and (not self.busy))
+        if cnt == 0:
+            self.selected_summary_lbl.set_text(
+                self._t("Hiçbir bileşen seçilmedi", "No components selected")
+            )
+        elif cnt == len(self.items) and self.dl_size_all:
+            self.selected_summary_lbl.set_text(
+                self._t(
+                    f"{cnt} güncelleme seçildi • Toplam indirme: {self.dl_size_all}",
+                    f"{cnt} update(s) selected • Total download: {self.dl_size_all}",
+                )
+            )
+        else:
+            self.selected_summary_lbl.set_text(
+                self._t(f"{cnt} güncelleme seçildi", f"{cnt} update(s) selected")
+            )
+
+    def _rebuild_catalog_ui(self) -> None:
+        for child in self.catalog_list_box.get_children():
+            self.catalog_list_box.remove(child)
+        self.catalog_checks.clear()
+
+        visible = [
+            it for it in self.items if self.active_cat == "all" or it["category"] == self.active_cat
+        ]
+        if not visible:
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card.get_style_context().add_class("wuv2-card-box")
+            title = Gtk.Label()
+            title.set_xalign(0.0)
+            title.set_markup(
+                f"<span foreground='#003399'><b>{self._t('✔ Bu kategoride bekleyen güncelleme yok.', '✔ No updates pending in this category.')}</b></span>"
+            )
+            sub = Gtk.Label(
+                label=self._t(
+                    "KaguraLinux sisteminiz güncel görünüyor. Uzak depoları taramak için 'Depoları Yenile (apt update)' düğmesine tıklayabilirsiniz.",
+                    "Your KaguraLinux system looks up to date. Click 'Check for Updates (apt update)' to sync remote APT mirrors.",
+                )
+            )
+            sub.set_xalign(0.0)
+            sub.set_line_wrap(True)
+            card.pack_start(title, False, False, 0)
+            card.pack_start(sub, False, False, 0)
+            self.catalog_list_box.pack_start(card, False, False, 4)
+            self.catalog_list_box.show_all()
+            self._sync_selection_summary()
+            return
+
+        grouped: dict[str, list[dict]] = {}
+        for item in visible:
+            grouped.setdefault(item["category"], []).append(item)
+
+        for cid, tr_lbl, en_lbl in CATEGORIES:
+            if cid == "all" or cid not in grouped:
+                continue
+            hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+            hdr.get_style_context().add_class("wuv2-sec-hdr")
+            hlbl = Gtk.Label()
+            hlbl.set_xalign(0.0)
+            hlbl.set_markup(f"<b>{html.escape(tr_lbl if self.tr else en_lbl)}</b>")
+            hdr.pack_start(hlbl, True, True, 0)
+            self.catalog_list_box.pack_start(hdr, False, False, 0)
+
+            for item in grouped[cid]:
+                pkg = item["pkg"]
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                cb = Gtk.CheckButton()
+                cb.set_active(pkg in self.selected_pkgs)
+                cb.set_valign(Gtk.Align.START)
+                cb.connect("toggled", self._on_pkg_toggled, pkg)
+                self.catalog_checks[pkg] = cb
+                row.pack_start(cb, False, False, 2)
+
+                info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                size_note = f"  ({item['size_str']})" if item.get("size_str") else ""
+                reb_note = (
+                    self._t("  [Yeniden başlatma gerektirir]", "  [Requires reboot]")
+                    if needs_reboot([pkg])
+                    else ""
+                )
+                top_lbl = Gtk.Label()
+                top_lbl.set_xalign(0.0)
+                top_lbl.set_markup(
+                    f"<b>{html.escape(pkg)}</b>  "
+                    f"<span size='small' foreground='#444444'>{html.escape(item['cur_ver'])} → {html.escape(item['new_ver'])}{html.escape(size_note)}</span>"
+                    f"<span size='small' foreground='#990000'><b>{html.escape(reb_note)}</b></span>"
+                )
+                info.pack_start(top_lbl, False, False, 0)
+
+                if item.get("desc"):
+                    desc_lbl = Gtk.Label(label=item["desc"])
+                    desc_lbl.set_xalign(0.0)
+                    desc_lbl.set_line_wrap(True)
+                    info.pack_start(desc_lbl, False, False, 0)
+
+                row.pack_start(info, True, True, 0)
+                self.catalog_list_box.pack_start(row, False, False, 3)
+
+        self.catalog_list_box.show_all()
+        self._sync_selection_summary()
+
+    def _rebuild_basket_ui(self) -> None:
+        for child in self.basket_list_box.get_children():
+            self.basket_list_box.remove(child)
+        self.basket_checks.clear()
+
+        chosen = [it for it in self.items if it["pkg"] in self.selected_pkgs]
+        size_part = (
+            f" ({self.dl_size_all})"
+            if len(chosen) == len(self.items) and self.dl_size_all
+            else ""
+        )
+        self.basket_hdr_lbl.set_markup(
+            f"<span foreground='#003399'><b>{self._t('Seçimi Onayla', 'Confirm Selection')}</b></span> — "
+            f"{self._t(f'Kurulacak toplam {len(chosen)} paket{size_part}:', f'{len(chosen)} package(s) ready to install{size_part}:')}"
+        )
+
+        for item in chosen:
+            pkg = item["pkg"]
+            cb = Gtk.CheckButton(
+                label=f"{pkg}   ({item['cur_ver']} → {item['new_ver']})"
+                + (f"  —  {item['size_str']}" if item.get("size_str") else "")
+            )
+            cb.set_active(True)
+            cb.connect("toggled", self._on_pkg_toggled, pkg)
+            self.basket_checks[pkg] = cb
+            self.basket_list_box.pack_start(cb, False, False, 0)
+
+        self.basket_list_box.show_all()
+
+        if chosen and needs_reboot([it["pkg"] for it in chosen]):
+            self.basket_note_lbl.set_markup(
+                "<span foreground='#990000'><b>"
+                + self._t(
+                    "Kurulum Notu: Çekirdek veya temel sistem bileşenleri güncelleneceği için kurulum sonunda yeniden başlatma önerilecektir.",
+                    "Note: Kernel or core system packages are included; a system reboot will be recommended after installation.",
+                )
+                + "</b></span>"
+            )
+        else:
+            self.basket_note_lbl.set_markup(
+                self._t(
+                    "<b>Kurulum Notu:</b> Seçili paketler yeniden başlatma gerekmeden kurulabilir.",
+                    "<b>Note:</b> Selected packages can be applied without rebooting.",
+                )
+            )
+        self.start_dl_btn.set_sensitive((len(chosen) > 0) and (not self.busy))
+
+    def _on_pkg_toggled(self, cb: Gtk.CheckButton, pkg: str) -> None:
+        if cb.get_active():
+            self.selected_pkgs.add(pkg)
+        else:
+            self.selected_pkgs.discard(pkg)
+        self._sync_selection_summary()
+        if self.stack.get_visible_child_name() == "basket":
+            self.start_dl_btn.set_sensitive((len(self.selected_pkgs) > 0) and (not self.busy))
+
+    def _on_select_all_visible(self, *_) -> None:
+        for pkg, cb in self.catalog_checks.items():
+            self.selected_pkgs.add(pkg)
+            cb.set_active(True)
+        self._sync_selection_summary()
+
+    def _on_clear_selection(self, *_) -> None:
+        for pkg, cb in self.catalog_checks.items():
+            self.selected_pkgs.discard(pkg)
+            cb.set_active(False)
+        self._sync_selection_summary()
+
+    def _on_about_clicked(self, *_) -> None:
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            flags=0,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text="KagUpdater 2.1 (Windows Update V2 Edition)",
+        )
+        dlg.format_secondary_text(
+            self._t(
+                f"İşletim Sistemi: {read_pretty_name()}\n"
+                "KaguraLinux & Debian sistem güncellemeleri, güvenlik yamaları ve sürücüler için klasik 1998 arayüzlü yönetici.\n\n"
+                "Geliştirici: Hamza Baybars Boyraz (Hazeyn0644)",
+                f"OS: {read_pretty_name()}\n"
+                "Classic 1998-style system update manager for KaguraLinux OS components, Debian security patches, and drivers.\n\n"
+                "Creator: Hamza Baybars Boyraz (Hazeyn0644)",
+            )
+        )
+        dlg.run()
+        dlg.destroy()
+
+    def _set_busy(self, busy: bool) -> None:
+        self.busy = busy
+        for w in (self.sel_all_btn, self.clear_sel_btn, self.scan_btn):
+            w.set_sensitive(not busy)
+        self.goto_basket_btn.set_sensitive((not busy) and len(self.selected_pkgs) > 0)
+        self.start_dl_btn.set_sensitive((not busy) and len(self.selected_pkgs) > 0)
+        if busy:
+            self.progress.show()
+            if not self.pulse_id:
+                self.pulse_id = GLib.timeout_add(90, self._pulse_progress)
+        else:
+            if self.pulse_id:
+                GLib.source_remove(self.pulse_id)
+                self.pulse_id = 0
+            self.progress.hide()
+
+    def _pulse_progress(self) -> bool:
+        if not self.busy:
+            self.pulse_id = 0
+            return False
+        self.progress.pulse()
+        return True
+
+    def _append_log(self, text: str) -> None:
+        end_it = self.log_buf.get_end_iter()
+        self.log_buf.insert(end_it, text)
+        mark = self.log_buf.create_mark(None, self.log_buf.get_end_iter(), False)
+        self.log_view.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
+
+    def _run_pkexec(self, shell_cmd: str, status_msg: str, track_pkgs: list[str] | None = None) -> None:
+        if self.busy:
+            return
+        self.last_upgraded_pkgs = list(track_pkgs or [])
+        self.log_buf.set_text("")
+        self.status_lbl.set_text(status_msg)
+        self._set_busy(True)
+
+        def worker() -> None:
+            rc = 1
+            try:
+                proc = subprocess.Popen(
+                    ["pkexec", "sh", "-c", shell_cmd],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    GLib.idle_add(self._append_log, line)
+                rc = proc.wait()
+            except Exception as exc:
+                GLib.idle_add(self._append_log, f"\nError: {exc}\n")
+            GLib.idle_add(self._finish_pkexec, rc)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_pkexec(self, rc: int) -> None:
+        self._set_busy(False)
+        self._kickoff_scan()
+        if rc == 0:
+            if os.path.exists(SOUND_BIN):
+                subprocess.Popen([SOUND_BIN, "notify"], start_new_session=True)
+            if self.last_upgraded_pkgs and needs_reboot(self.last_upgraded_pkgs):
+                self.reboot_btn.show()
+                self.status_lbl.set_text(
+                    self._t(
+                        "Güncelleme tamamlandı — Değişiklikler için yeniden başlatmanız önerilir.",
+                        "Updates installed — Reboot recommended to apply system changes.",
+                    )
+                )
+            else:
+                self.status_lbl.set_text(
+                    self._t("İşlem başarıyla tamamlandı.", "Operation completed successfully.")
+                )
+        else:
+            self.status_lbl.set_text(
+                self._t("İşlem iptal edildi veya hata oluştu.", "Operation cancelled or failed.")
+            )
+        self.last_upgraded_pkgs = []
+
+    def _on_scan_repos_clicked(self, *_) -> None:
+        self._switch_page("basket")
+        self.expander.set_expanded(True)
+        self._run_pkexec(
+            "DEBIAN_FRONTEND=noninteractive apt-get update",
+            self._t("APT paket depoları yenileniyor...", "Refreshing APT repositories..."),
+        )
+
+    def _on_cleanup_clicked(self, *_) -> None:
+        self._switch_page("basket")
+        self.expander.set_expanded(True)
+        self._run_pkexec(
+            "DEBIAN_FRONTEND=noninteractive apt-get autoremove -y && apt-get autoclean -y",
+            self._t("Gereksiz paketler ve APT önbelleği temizleniyor...", "Cleaning obsolete packages & APT cache..."),
+        )
+
+    def _on_start_install_clicked(self, *_) -> None:
+        if not self.selected_pkgs:
+            return
+        if self.demo_data:
+            self.expander.set_expanded(True)
+            self.log_buf.set_text(
+                "[DEMO] DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y\n"
+                "[DEMO] Upgrading kaguralinux-base (1.3.1 -> 1.3.2)...\n"
+                "[DEMO] Done.\n"
+            )
+            return
+
+        chosen = sorted(p for p in self.selected_pkgs if PKG_RE.fullmatch(p))
+        if not chosen:
+            return
+        self.expander.set_expanded(True)
+        all_pkgs = {it["pkg"] for it in self.items}
+        if set(chosen) == all_pkgs:
+            cmd = "DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y"
+        else:
+            quoted = " ".join(shlex.quote(p) for p in chosen)
+            cmd = f"DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -- {quoted}"
+        self._run_pkexec(
+            cmd,
+            self._t(
+                f"Sistem güncellemeleri kuruluyor ({len(chosen)} paket)...",
+                f"Installing system updates ({len(chosen)} package(s))...",
+            ),
+            track_pkgs=chosen,
+        )
 
 
 def main() -> None:
-    if os.path.exists("/usr/bin/kagura-store"):
-        os.execv("/usr/bin/kagura-store", ["/usr/bin/kagura-store", "--updates", *sys.argv[1:]])
-    raise SystemExit("kagura-store is not installed.")
+    parser = argparse.ArgumentParser(description="KagUpdater 2.1 — KaguraLinux System Updater")
+    parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
+    parser.add_argument("--view", choices=("catalog", "basket", "history"), default="catalog", help="Initial page")
+    parser.add_argument("--demo-data", action="store_true", help="Populate sample updates for visual verification")
+    parser.add_argument("--selftest", action="store_true", help="Exit shortly after rendering first frame")
+    args, _ = parser.parse_known_args()
+
+    win = KaguraUpdaterV2(lang_override=args.lang, demo_data=args.demo_data, start_view=args.view)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    if not win.busy:
+        win.progress.hide()
+    win.reboot_btn.hide()
+
+    if args.selftest or os.environ.get("KAGURA_SELFTEST") == "1":
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        GLib.timeout_add(450, lambda: (Gtk.main_quit(), False)[1])
+
+    Gtk.main()
 
 
 if __name__ == "__main__":

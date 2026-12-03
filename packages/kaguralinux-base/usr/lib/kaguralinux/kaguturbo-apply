@@ -38,69 +38,130 @@ for path in glob.glob("/usr/bin/kagura-*"):
 PY
 fi
 
-# Bind Ctrl+Alt+Delete -> KaguMon (Windows Task Manager muscle memory) safely in XML/xfconf
+# Bind Ctrl+Alt+Delete -> KaguMon & lock single workspace (no accidental scroll switching) in XML/xfconf
 if command -v python3 >/dev/null 2>&1; then
   python3 - <<'PY' >/dev/null 2>&1 || true
 import os
+import pwd
 import shutil
 import xml.etree.ElementTree as ET
 
-def ensure_ctrl_alt_del(xml_path: str) -> bool:
-    base_xdg = "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
+
+def _find_or_create_prop(parent: ET.Element, name: str, ptype: str = "empty") -> ET.Element:
+    for child in parent.findall("property"):
+        if child.get("name") == name:
+            return child
+    return ET.SubElement(parent, "property", name=name, type=ptype)
+
+
+def ensure_xml_props(
+    xml_path: str,
+    channel_name: str,
+    base_xdg: str,
+    specs: list[tuple[tuple[str, ...], str, str, bool]],
+) -> bool:
+    """Ensure xfconf XML contains requested properties. Each spec is (path_parts, type, value, force)."""
     os.makedirs(os.path.dirname(xml_path), exist_ok=True)
     if not os.path.exists(xml_path):
-        if os.path.exists(base_xdg):
+        if base_xdg and os.path.exists(base_xdg):
             shutil.copy2(base_xdg, xml_path)
         else:
-            root = ET.Element("channel", name="xfce4-keyboard-shortcuts", version="1.0")
+            root = ET.Element("channel", name=channel_name, version="1.0")
             ET.ElementTree(root).write(xml_path, encoding="UTF-8", xml_declaration=True)
     try:
         tree = ET.parse(xml_path)
     except Exception:
         return False
-    root = tree.getroot()
-    cmds = None
-    for child in root.findall("property"):
-        if child.get("name") == "commands":
-            cmds = child
-            break
-    if cmds is None:
-        cmds = ET.SubElement(root, "property", name="commands", type="empty")
-    custom = None
-    for child in cmds.findall("property"):
-        if child.get("name") == "custom":
-            custom = child
-            break
-    if custom is None:
-        custom = ET.SubElement(cmds, "property", name="custom", type="empty")
-    for prop in custom.findall("property"):
-        if prop.get("name") == "<Primary><Alt>Delete":
-            return False
-    ET.SubElement(
-        custom,
-        "property",
-        name="<Primary><Alt>Delete",
-        type="string",
-        value="/usr/bin/kagura-monitor",
-    )
-    tree.write(xml_path, encoding="UTF-8", xml_declaration=True)
-    return True
 
-ensure_ctrl_alt_del("/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml")
+    root = tree.getroot()
+    changed = False
+    for path_parts, ptype, pval, force in specs:
+        parent = root
+        for part in path_parts[:-1]:
+            parent = _find_or_create_prop(parent, part, "empty")
+        leaf_name = path_parts[-1]
+        existing = None
+        for child in parent.findall("property"):
+            if child.get("name") == leaf_name:
+                existing = child
+                break
+        if existing is None:
+            ET.SubElement(parent, "property", name=leaf_name, type=ptype, value=pval)
+            changed = True
+        elif force and (existing.get("type") != ptype or existing.get("value") != pval):
+            existing.set("type", ptype)
+            existing.set("value", pval)
+            changed = True
+
+    if changed:
+        tree.write(xml_path, encoding="UTF-8", xml_declaration=True)
+    return changed
+
+
+def apply_user_xml_defaults(cfg_root: str, uid: int | None = None, gid: int | None = None) -> None:
+    targets = [
+        (
+            "xfce4-keyboard-shortcuts.xml",
+            "xfce4-keyboard-shortcuts",
+            "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml",
+            [(("commands", "custom", "<Primary><Alt>Delete"), "string", "/usr/bin/kagura-monitor", False)],
+        ),
+        (
+            "xfwm4.xml",
+            "xfwm4",
+            "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml",
+            [
+                (("general", "workspace_count"), "int", "1", True),
+                (("general", "scroll_workspaces"), "bool", "false", True),
+                (("general", "wrap_workspaces"), "bool", "false", True),
+                (("general", "toggle_workspaces"), "bool", "false", True),
+            ],
+        ),
+        (
+            "xfce4-desktop.xml",
+            "xfce4-desktop",
+            "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml",
+            [(("workspace-cycling",), "bool", "false", True)],
+        ),
+        (
+            "xfce4-panel.xml",
+            "xfce4-panel",
+            "/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml",
+            [(("plugins", "plugin-3", "include-all-workspaces"), "bool", "true", True)],
+        ),
+    ]
+    for fname, ch, base_xdg, specs in targets:
+        p = os.path.join(cfg_root, fname)
+        if ensure_xml_props(p, ch, base_xdg, specs) and uid is not None and gid is not None:
+            try:
+                os.chown(p, uid, gid)
+            except Exception:
+                pass
+
+
+apply_user_xml_defaults("/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml")
 if os.path.isdir("/home"):
     for entry in os.listdir("/home"):
         home_dir = os.path.join("/home", entry)
         if os.path.isdir(home_dir):
-            p = os.path.join(home_dir, ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml")
-            if ensure_ctrl_alt_del(p):
-                try:
-                    import pwd
-                    pw = pwd.getpwnam(entry)
-                    os.chown(p, pw.pw_uid, pw.pw_gid)
-                except Exception:
-                    pass
+            try:
+                pw = pwd.getpwnam(entry)
+                uid, gid = pw.pw_uid, pw.pw_gid
+            except Exception:
+                uid, gid = None, None
+            apply_user_xml_defaults(
+                os.path.join(home_dir, ".config/xfce4/xfconf/xfce-perchannel-xml"),
+                uid,
+                gid,
+            )
 PY
 fi
+
+set_xfconf() {
+  _u="$1"; _uid="$2"; _ch="$3"; _prop="$4"; _type="$5"; _val="$6"
+  su -s /bin/sh "$_u" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${_uid}/bus xfconf-query -c '$_ch' -p '$_prop' -s '$_val'" >/dev/null 2>&1 || \
+    su -s /bin/sh "$_u" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${_uid}/bus xfconf-query -c '$_ch' -p '$_prop' -n -t '$_type' -s '$_val'" >/dev/null 2>&1 || true
+}
 
 for homedir in /home/*; do
   [ -d "$homedir" ] || continue
@@ -109,8 +170,14 @@ for homedir in /home/*; do
   if [ -n "$uid" ] && [ -S "/run/user/${uid}/bus" ] && command -v xfconf-query >/dev/null 2>&1; then
     cur_cad="$(su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>Delete' 2>/dev/null" || true)"
     if [ -z "$cur_cad" ]; then
-      su -s /bin/sh "$user" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus xfconf-query -c xfce4-keyboard-shortcuts -p '/commands/custom/<Primary><Alt>Delete' -n -t string -s '/usr/bin/kagura-monitor'" >/dev/null 2>&1 || true
+      set_xfconf "$user" "$uid" xfce4-keyboard-shortcuts '/commands/custom/<Primary><Alt>Delete' string '/usr/bin/kagura-monitor'
     fi
+    set_xfconf "$user" "$uid" xfwm4 /general/workspace_count int 1
+    set_xfconf "$user" "$uid" xfwm4 /general/scroll_workspaces bool false
+    set_xfconf "$user" "$uid" xfwm4 /general/wrap_workspaces bool false
+    set_xfconf "$user" "$uid" xfwm4 /general/toggle_workspaces bool false
+    set_xfconf "$user" "$uid" xfce4-desktop /workspace-cycling bool false
+    set_xfconf "$user" "$uid" xfce4-panel /plugins/plugin-3/include-all-workspaces bool true
   fi
 done
 

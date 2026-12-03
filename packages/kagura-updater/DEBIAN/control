@@ -1,10 +1,11 @@
 Package: kagura-updater
-Version: 2.0.0
+Version: 2.1.0
 Section: admin
 Priority: optional
 Architecture: all
-Depends: python3, kagura-store (>= 2.0.0), libnotify-bin
+Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, pkexec, apt, libnotify-bin
 Maintainer: Hamza Baybars Boyraz <Hazeyn0644@users.noreply.github.com>
-Description: KagUpdater — Background update notifier & KaguStore 2.0 Updates launcher
- Provides a zero-idle-RAM background login update checker and routes
- KagUpdater shortcuts directly into KaguStore 2.0's unified Updates center.
+Description: KagUpdater — 1998 Windows Update V2-Style System Update Manager
+ Standalone classic GTK 3 + Cairo system updater for KaguraLinux OS components,
+ security patches, kernels, and drivers, featuring a 1998 V2 catalog,
+ categorized update sidebar, and guided 1-2-3 download checklist.

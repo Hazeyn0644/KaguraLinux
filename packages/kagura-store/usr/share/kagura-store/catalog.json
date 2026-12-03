@@ -19,9 +19,21 @@
     "categories": ["kagura", "system"],
     "protected": true,
     "launch_cmd": "",
-    "name": "KaguStore 2.0 (Mağaza & Güncelleme Merkezi)",
-    "desc_tr": "APT, Kagura APT, Flathub ve AppImage uygulama mağazası ile birleşik sistem güncelleme merkezi.",
-    "desc_en": "Unified APT, Kagura APT, Flathub & AppImage software storefront and system update center."
+    "name": "KaguStore 2.1 (Uygulama Mağazası)",
+    "desc_tr": "Kagura Suite, APT, Flathub ve AppImage uygulama mağazası ile uygulama güncelleme merkezi.",
+    "desc_en": "Instant-launch APT, Flathub & AppImage software storefront and per-application updater."
+  },
+  {
+    "id": "kagura-updater",
+    "package": "kagura-updater",
+    "source": "apt",
+    "category": "kagura",
+    "categories": ["kagura", "system"],
+    "protected": true,
+    "launch_cmd": "/usr/bin/kagura-updater",
+    "name": "KagUpdater (1998 Sistem Güncelleme)",
+    "desc_tr": "Klasik 1998 güncelleme arayüzüyle güvenlik yamaları, çekirdek, sürücüler ve Kagura sistem güncellemeleri.",
+    "desc_en": "Classic 1998 Windows Update-style manager for OS security patches, kernels, drivers, and core packages."
   },
   {
     "id": "kagura-greeter",

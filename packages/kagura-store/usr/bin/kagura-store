@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KaguStore 2.0 — Pardus-style Unified Software Center & System Updater for KaguraLinux.
+"""KaguStore 2.1 — Unified Application Store & App Updater for KaguraLinux.
 
 Creator: Hamza Baybars Boyraz (Hazeyn0644)
 """
@@ -94,7 +94,7 @@ window, .kagustore-root {
 
 CATEGORIES = (
     ("kagura", "★ Kagura Uygulamaları", "★ Kagura Suite"),
-    ("updates", "↻ Güncellemeler (0)", "↻ Updates (0)"),
+    ("updates", "↻ Uygulama Güncellemeleri (0)", "↻ App Updates (0)"),
     ("all", "Vitrin (Tümü)", "Featured (All)"),
     ("flathub", "Flathub Popüler", "Flathub Popular"),
     ("internet", "İnternet & İletişim", "Internet"),
@@ -108,6 +108,7 @@ CATEGORIES = (
 
 DEFAULT_LAUNCH_CMDS = {
     "kagura-control": "/usr/bin/kagura-control",
+    "kagura-updater": "/usr/bin/kagura-updater",
     "kagura-greeter": "/usr/bin/kagura-lock",
     "kagura-monitor": "/usr/bin/kagura-monitor",
     "kagura-wine": "/usr/bin/kagura-wine",
@@ -126,7 +127,37 @@ DEFAULT_LAUNCH_CMDS = {
     "bleachbit": "bleachbit",
 }
 
-CORE_PROTECTED_PKGS = frozenset({"kagura-control", "kagura-store", "kagura-greeter"})
+CORE_PROTECTED_PKGS = frozenset({"kagura-control", "kagura-store", "kagura-greeter", "kagura-updater"})
+
+SYSTEM_EXCLUDED_PKGS = frozenset({"kaguralinux-base", "kagura-updater", "kagura-control", "kagura-greeter"})
+SYSTEM_PREFIXES = (
+    "linux-",
+    "systemd",
+    "libc",
+    "lib",
+    "xfce4-",
+    "xfwm4",
+    "lightdm",
+    "xserver-",
+    "grub-",
+    "apt",
+    "dpkg",
+    "kaguralinux-",
+    "kagura-updater",
+    "kagura-control",
+    "kagura-greeter",
+    "firmware-",
+    "intel-microcode",
+    "amd64-microcode",
+    "initramfs-tools",
+    "dbus",
+    "openssl",
+    "openssh",
+    "sudo",
+    "polkit",
+    "ca-certificates",
+    "tzdata",
+)
 
 
 def is_turkish(override: str = "") -> bool:
@@ -239,9 +270,43 @@ def flathub_configured() -> bool:
         return False
 
 
-def scan_upgradable_apt() -> tuple[list[dict], str]:
-    """Return (apt_updates, estimated_download_size) safely."""
+def get_desktop_app_packages() -> set[str]:
+    """Return installed APT package names owning at least one .desktop launcher."""
+    pkgs: set[str] = set()
+    info_dir = "/var/lib/dpkg/info"
+    if not os.path.isdir(info_dir):
+        return pkgs
+    try:
+        for fname in os.listdir(info_dir):
+            if not fname.endswith(".list"):
+                continue
+            pkg = fname[:-5].split(":", 1)[0]
+            fpath = os.path.join(info_dir, fname)
+            try:
+                with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
+                    if "/usr/share/applications/" in fh.read():
+                        pkgs.add(pkg)
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return pkgs
+
+
+def is_user_app_package(pkg: str, catalog_app_pkgs: set[str], desktop_pkgs: set[str]) -> bool:
+    """Return True if pkg is a user-facing application (OS/core upgrades stay in KagUpdater)."""
+    low = pkg.lower()
+    if low in SYSTEM_EXCLUDED_PKGS:
+        return False
+    if any(low.startswith(prefix) for prefix in SYSTEM_PREFIXES):
+        return False
+    return (pkg in catalog_app_pkgs) or (pkg in desktop_pkgs)
+
+
+def scan_upgradable_apt(catalog_app_pkgs: set[str]) -> tuple[list[dict], str]:
+    """Return (user_app_apt_updates, estimated_download_size) safely."""
     updates: list[dict] = []
+    desktop_pkgs = get_desktop_app_packages()
     try:
         out = subprocess.check_output(
             ["apt", "list", "--upgradable"],
@@ -255,11 +320,13 @@ def scan_upgradable_apt() -> tuple[list[dict], str]:
             if not m:
                 continue
             pkg, new_ver, cur_ver = m.groups()
+            if not is_user_app_package(pkg, catalog_app_pkgs, desktop_pkgs):
+                continue
             is_kagura = pkg.startswith("kagura")
             updates.append(
                 {
                     "source": "apt",
-                    "source_label": "Kagura APT" if is_kagura else "Sistem APT",
+                    "source_label": "Kagura APT" if is_kagura else "Uygulama APT",
                     "package": pkg,
                     "name": pkg,
                     "cur_ver": cur_ver,
@@ -272,19 +339,21 @@ def scan_upgradable_apt() -> tuple[list[dict], str]:
 
     dl_size = ""
     if updates:
-        try:
-            out = subprocess.check_output(
-                ["apt-get", "-s", "full-upgrade"],
-                text=True,
-                stderr=subprocess.DEVNULL,
-                env={**os.environ, "LC_ALL": "C"},
-                timeout=12,
-            )
-            m = re.search(r"Need to get\s+([0-9.,]+\s*\S+)", out)
-            if m:
-                dl_size = m.group(1).rstrip(".")
-        except Exception:
-            pass
+        app_pkgs = [u["package"] for u in updates if PKG_RE.fullmatch(u["package"])]
+        if app_pkgs:
+            try:
+                out = subprocess.check_output(
+                    ["apt-get", "-s", "install", "--only-upgrade", "--", *app_pkgs],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                    env={**os.environ, "LC_ALL": "C"},
+                    timeout=12,
+                )
+                m = re.search(r"Need to get\s+([0-9.,]+\s*\S+)", out)
+                if m:
+                    dl_size = m.group(1).rstrip(".")
+            except Exception:
+                pass
 
     updates.sort(key=lambda d: (0 if d["is_kagura"] else 1, d["package"]))
     return updates, dl_size
@@ -424,15 +493,13 @@ def build_batch_remove_cmd(items: list[tuple[str, str]]) -> str:
     return " && ".join(parts)
 
 
-def build_batch_update_cmd(items: list[tuple[str, str]], update_all_apt: bool = False) -> str:
+def build_batch_update_cmd(items: list[tuple[str, str]]) -> str:
     apts = [shlex.quote(pkg) for src, pkg in items if src == "apt" and PKG_RE.fullmatch(pkg)]
     fhs = [shlex.quote(pkg) for src, pkg in items if src == "flathub" and PKG_RE.fullmatch(pkg)]
     apps = [shlex.quote(pkg) for src, pkg in items if src == "appimage" and PKG_RE.fullmatch(pkg)]
 
     parts: list[str] = []
-    if update_all_apt:
-        parts.append("DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y")
-    elif apts:
+    if apts:
         parts.append(f"DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -- {' '.join(apts)}")
     if fhs:
         parts.append(f"flatpak update -y {' '.join(fhs)}")
@@ -508,14 +575,14 @@ def search_live_repos(query: str, include_flathub: bool) -> list[dict]:
 
 
 class KaguraStore(Gtk.Window):
-    """Pardus-style unified KaguStore 2.0: native Kagu* suite + Updates + Repos."""
+    """Unified KaguStore 2.1: native Kagura Suite + desktop apps + app updates."""
 
     def __init__(self, initial_cat: str = "kagura", check_on_open: bool = False, lang_override: str = "") -> None:
         self.tr = is_turkish(lang_override)
         super().__init__(
-            title="KaguStore 2.0 — Uygulama ve Güncelleme Merkezi"
+            title="KaguStore 2.1 — Uygulama Mağazası"
             if self.tr
-            else "KaguStore 2.0 — Software & Update Center"
+            else "KaguStore 2.1 — Application Store"
         )
         self.set_default_size(1060, 620)
         self.set_position(Gtk.WindowPosition.CENTER)
@@ -580,9 +647,9 @@ class KaguraStore(Gtk.Window):
         hdr_lbl.set_markup(
             "<b>"
             + (
-                "KaguStore 2.0 — Kagura Uygulamaları &amp; Birleşik Güncelleme Merkezi"
+                "KaguStore 2.1 — Kagura Uygulamaları &amp; Yazılım Mağazası"
                 if self.tr
-                else "KaguStore 2.0 — Kagura Suite &amp; Unified Update Center"
+                else "KaguStore 2.1 — Kagura Suite &amp; Application Store"
             )
             + "</b>"
         )
@@ -676,6 +743,17 @@ class KaguraStore(Gtk.Window):
         self.flatpak_btn.connect("clicked", self._on_setup_flatpak)
         bar.pack_start(self.flatpak_btn, False, False, 0)
 
+        self.sys_upd_btn = Gtk.Button(
+            label="Sistem Güncelleme (KagUpdater)" if self.tr else "System Update (KagUpdater)"
+        )
+        self.sys_upd_btn.connect(
+            "clicked",
+            lambda *_: subprocess.Popen(["/usr/bin/kagura-updater"], start_new_session=True)
+            if os.path.exists("/usr/bin/kagura-updater")
+            else None,
+        )
+        bar.pack_start(self.sys_upd_btn, False, False, 0)
+
         syn_btn = Gtk.Button(label="Synaptic")
         syn_btn.connect("clicked", lambda *_: subprocess.Popen(["pkexec", "synaptic"], start_new_session=True))
         bar.pack_start(syn_btn, False, False, 0)
@@ -729,7 +807,7 @@ class KaguraStore(Gtk.Window):
             ("Durum" if self.tr else "Status", 1, 95, False),
             ("Kaynak" if self.tr else "Source", 2, 70, False),
             ("Uygulama" if self.tr else "Application", 3, 215, True),
-            ("Açıklama / Sürüm Farkı" if self.tr else "Description / Version", 4, 305, True),
+            ("Açıklama / Sürüm Farkı" if self.tr else "Description / Version", 4, 250, True),
             ("Paket / Kimlik" if self.tr else "Package / ID", 5, 115, False),
         )
         for title, idx, min_w, do_ellipsize in cols:
@@ -801,13 +879,18 @@ class KaguraStore(Gtk.Window):
             return False
         self.reloading = True
         catalog_snapshot = list(self.catalog)
+        catalog_app_pkgs = {
+            str(it.get("package", ""))
+            for it in catalog_snapshot
+            if it.get("source") == "apt" and it.get("package") and it.get("package") not in SYSTEM_EXCLUDED_PKGS
+        }
 
         def worker() -> None:
             apt_vers = get_installed_apt_versions()
             fh_ok = flathub_configured()
             fp_inst = get_installed_flatpaks()
             ai_inst = get_installed_appimages()
-            apt_upds, dl_size = scan_upgradable_apt()
+            apt_upds, dl_size = scan_upgradable_apt(catalog_app_pkgs)
             fp_upds = scan_upgradable_flatpaks() if fh_ok else []
             ai_upds = scan_upgradable_appimages(catalog_snapshot, ai_inst) if ai_inst else []
             all_upds = apt_upds + fp_upds + ai_upds
@@ -851,7 +934,7 @@ class KaguraStore(Gtk.Window):
         if upd_lbl:
             cnt = len(all_upds)
             upd_lbl.set_text(
-                f"↻ Güncellemeler ({cnt})" if self.tr else f"↻ Updates ({cnt})"
+                f"↻ Uygulama Güncellemeleri ({cnt})" if self.tr else f"↻ App Updates ({cnt})"
             )
 
         self._populate_apps()
@@ -1020,7 +1103,7 @@ class KaguraStore(Gtk.Window):
             else ("Flathub kapalı" if self.tr else "Flathub off")
         )
 
-        # Update Info Banner per category (Pardus clarity)
+        # Update Info Banner per category
         if self.live_results is not None:
             self.info_banner.set_text(
                 self._t_str(
@@ -1055,15 +1138,15 @@ class KaguraStore(Gtk.Window):
             if cnt == 0:
                 self.info_banner.set_text(
                     self._t_str(
-                        "✔ Sistem ve tüm Kagura/Flathub/AppImage paketleri güncel! Uzak depoları taramak için '↻ Güncellemeleri Denetle'ye basın.",
-                        "✔ System and all Kagura/Flathub/AppImage apps are up to date! Click Check Updates to sync remote repos.",
+                        "✔ Tüm masaüstü uygulamaları, Flathub ve AppImage paketleri güncel! İşletim sistemi, çekirdek ve güvenlik yamaları için araç çubuğundaki 'Sistem Güncelleme (KagUpdater)' düğmesini kullanın.",
+                        "✔ All installed desktop apps, Flathub & AppImage packages are up to date! For OS, kernel, and security updates, open 'System Update (KagUpdater)' in the toolbar.",
                     )
                 )
             else:
                 self.info_banner.set_text(
                     self._t_str(
-                        f"↻ {cnt} güncelleme bekliyor ({kag_cnt} Kagura aracı dahil{size_part}). 'Tümünü Güncelle' veya kutucukları kullanın.",
-                        f"↻ {cnt} update(s) ready ({kag_cnt} Kagura apps included{size_part}). Use Update All or select individual packages.",
+                        f"↻ {cnt} uygulama güncellemesi bekliyor ({kag_cnt} Kagura uygulaması{size_part}). İşletim sistemi güncellemeleri ise KagUpdater üzerinden yapılır.",
+                        f"↻ {cnt} app update(s) ready ({kag_cnt} Kagura apps{size_part}). OS & kernel upgrades are handled in KagUpdater.",
                     )
                 )
             for u in self.upgradable_list:
@@ -1094,8 +1177,8 @@ class KaguraStore(Gtk.Window):
         if self.current_cat == "kagura":
             self.info_banner.set_text(
                 self._t_str(
-                    "★ Pardus Mağaza düzeninde KaguraLinux yerel uygulamaları: Sistem çekirdeği araçları korumalıdır; diğer araçları buradan kurup kaldırabilir veya ▶ Aç ile başlatabilirsiniz.",
-                    "★ Native KaguraLinux Desktop Suite: Core shell tools are protected; modular utilities can be installed, removed, updated, or launched with ▶ Open.",
+                    "★ KaguraLinux Yerel Uygulamaları: Çekirdek masaüstü araçları korumalıdır; isteğe bağlı araçları buradan kurup kaldırabilir veya ▶ Aç ile başlatabilirsiniz.",
+                    "★ Native KaguraLinux Desktop Suite: Core shell tools are protected; optional utilities can be installed, removed, updated, or launched with ▶ Open.",
                 )
             )
         else:
@@ -1387,14 +1470,13 @@ class KaguraStore(Gtk.Window):
         if not self.upgradable_list:
             return
         targets = [(u["source"], u["package"]) for u in self.upgradable_list]
-        has_apt = any(src == "apt" for src, _ in targets)
-        cmd = build_batch_update_cmd(targets, update_all_apt=has_apt)
+        cmd = build_batch_update_cmd(targets)
         if not cmd:
             return
         self.pending_clear_keys = list(targets)
         msg = self._t_str(
-            f"Tüm güncellemeler kuruluyor ({len(targets)} paket)...",
-            f"Installing all updates ({len(targets)} packages)...",
+            f"Uygulama güncellemeleri kuruluyor ({len(targets)} paket)...",
+            f"Updating applications ({len(targets)} packages)...",
         )
         self._run_pkexec(cmd, msg, track_pkgs=[pkg for src, pkg in targets if src == "apt"])
 
@@ -1405,7 +1487,7 @@ class KaguraStore(Gtk.Window):
             inst_targets = [(src, pkg) for (src, pkg) in self.checked_items if not self._is_installed(pkg, src)]
             if in_updates or (upd_targets and not inst_targets):
                 targets = upd_targets
-                cmd = build_batch_update_cmd(targets, update_all_apt=False)
+                cmd = build_batch_update_cmd(targets)
                 action_tr, action_en = "Güncelleniyor", "Updating"
             else:
                 targets = inst_targets
@@ -1420,7 +1502,7 @@ class KaguraStore(Gtk.Window):
             targets = [(src, pkg)]
             names = [name]
             if (src, pkg) in self.upgradable_map:
-                cmd = build_batch_update_cmd(targets, update_all_apt=False)
+                cmd = build_batch_update_cmd(targets)
                 action_tr, action_en = "Güncelleniyor", "Updating"
             elif not self._is_installed(pkg, src):
                 cmd = build_batch_install_cmd(targets, self.has_flathub)
@@ -1471,8 +1553,8 @@ class KaguraStore(Gtk.Window):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="KaguStore 2.0 — KaguraLinux Software & Update Center")
-    parser.add_argument("--updates", action="store_true", help="Open directly on the Unified Updates center")
+    parser = argparse.ArgumentParser(description="KaguStore 2.1 — KaguraLinux Application Store & App Updater")
+    parser.add_argument("--updates", action="store_true", help="Open directly on the App Updates view")
     parser.add_argument("--tab", default="", help="Open directly on a category ID (e.g. kagura, updates, system)")
     parser.add_argument("--lang", choices=("tr", "en"), default="", help="Override UI language")
     parser.add_argument("--startup-bench", action="store_true", help="Measure cold window init + first-frame timing")
@@ -1493,7 +1575,7 @@ def main() -> None:
         while Gtk.events_pending():
             Gtk.main_iteration_do(False)
         elapsed_ms = (time.monotonic() - t0) * 1000.0
-        print(f"KaguStore 2.0 first-frame startup: {elapsed_ms:.1f} ms", flush=True)
+        print(f"KaguStore 2.1 first-frame startup: {elapsed_ms:.1f} ms", flush=True)
         GLib.timeout_add(350, lambda: (Gtk.main_quit(), False)[1])
 
     Gtk.main()
