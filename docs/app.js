@@ -1,6 +1,6 @@
 /* ============================================================================
    KaguraLinux Official Portal Core Engine (Zero External Dependencies)
-   - Authentic 1998 Portal Mode (OS dark mode never overrides the classic UI)
+   - Authentic 1998 Portal Mode + User Dark/Light Theme Switcher
    - Bilingual TR / EN Switcher + Mobile Directory Drawer
    - Real-Time GitHub Releases API Gating (No 404s)
    - Live Abacus Counters + Discussions BBS Feed + Hardware Wizard + Lightbox
@@ -61,17 +61,51 @@
     }
 
     function detectInitialTheme() {
+        try {
+            var saved = localStorage.getItem("kagura_theme");
+            if (saved === "dark" || saved === "light") return saved;
+        } catch (e) {}
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            return "dark";
+        }
         return "light";
     }
 
     function setTheme(theme) {
-        if (theme !== "light") theme = "light";
+        if (theme !== "dark" && theme !== "light") theme = "light";
         state.theme = theme;
         document.documentElement.setAttribute("data-theme", theme);
+        if (document.body) document.body.setAttribute("data-theme", theme);
+        try { localStorage.setItem("kagura_theme", theme); } catch (e) {}
+
+        qsa(".theme-btn").forEach(function (b) {
+            var isActive = b.getAttribute("data-set-theme") === theme;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+
         var btn = byId("theme-toggle");
         if (btn) {
-            btn.innerHTML = "&#9728; Classic 98";
-            btn.setAttribute("aria-pressed", "false");
+            btn.innerHTML = theme === "dark" ? "&#9790; Dark" : "&#9728; Classic 98";
+            btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        }
+
+        document.dispatchEvent(new CustomEvent("kagura:themechange", { detail: { theme: theme } }));
+    }
+
+    function initSystemThemeListener() {
+        if (!window.matchMedia) return;
+        var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSystemThemeChange = function (e) {
+            try {
+                if (localStorage.getItem("kagura_theme")) return;
+            } catch (err) {}
+            setTheme(e.matches ? "dark" : "light");
+        };
+        if (darkMq.addEventListener) {
+            darkMq.addEventListener("change", onSystemThemeChange);
+        } else if (darkMq.addListener) {
+            darkMq.addListener(onSystemThemeChange);
         }
     }
 
@@ -86,18 +120,24 @@
             }
         });
 
-        qsa(".lang-btn").forEach(function (b) {
-            b.addEventListener("click", function () {
-                setLang(b.getAttribute("data-set-lang"));
-            });
-        });
+        document.addEventListener("click", function (ev) {
+            var langBtn = ev.target.closest(".lang-btn");
+            if (langBtn) {
+                setLang(langBtn.getAttribute("data-set-lang"));
+                return;
+            }
 
-        var tBtn = byId("theme-toggle");
-        if (tBtn) {
-            tBtn.addEventListener("click", function () {
-                setTheme("light");
-            });
-        }
+            var themeBtn = ev.target.closest(".theme-btn");
+            if (themeBtn) {
+                setTheme(themeBtn.getAttribute("data-set-theme"));
+                return;
+            }
+
+            var toggleBtn = ev.target.closest("#theme-toggle");
+            if (toggleBtn) {
+                setTheme(state.theme === "dark" ? "light" : "dark");
+            }
+        });
 
         var mBtn = byId("mobile-menu-btn");
         var nav = qs(".ms98-sidebar") || qs(".main-nav");
@@ -585,7 +625,25 @@
         });
     }
 
+
+    window.addEventListener("storage", function (ev) {
+        if (ev.key === "kagura_theme" && (ev.newValue === "dark" || ev.newValue === "light")) {
+            state.theme = ev.newValue;
+            document.documentElement.setAttribute("data-theme", ev.newValue);
+            if (document.body) document.body.setAttribute("data-theme", ev.newValue);
+            qsa(".theme-btn").forEach(function (b) {
+                var isActive = b.getAttribute("data-set-theme") === ev.newValue;
+                b.classList.toggle("active", isActive);
+                b.setAttribute("aria-pressed", isActive ? "true" : "false");
+            });
+        }
+        if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
+            setLang(ev.newValue);
+        }
+    });
+
     document.addEventListener("DOMContentLoaded", function () {
+        initSystemThemeListener();
         setTheme(detectInitialTheme());
         setLang(detectInitialLang());
         initNavigation();
