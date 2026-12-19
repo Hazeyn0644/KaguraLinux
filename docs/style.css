@@ -256,7 +256,7 @@ a:hover {
 }
 
 [data-theme="dark"] .ms98-mast-clouds {
-    background: url("assets/image.png") center/cover no-repeat;
+    background: url("assets/clouds-bg-grayscale.png") center/cover no-repeat;
 }
 
 .ms98-mast-clouds::after {
