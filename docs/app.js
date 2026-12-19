@@ -120,6 +120,8 @@
             }
         });
 
+        if (document.__kaguraClickBound) return;
+        document.__kaguraClickBound = true;
         document.addEventListener("click", function (ev) {
             var langBtn = ev.target.closest(".lang-btn");
             if (langBtn) {

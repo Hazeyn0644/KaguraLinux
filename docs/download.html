@@ -24,9 +24,22 @@
     } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="style.css?v=1.3.4">
+<link rel="stylesheet" href="style.css?v=1.3.7">
 </head>
 <body>
+<script>
+  (function () {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") {
+      document.body.setAttribute("data-theme", t);
+      document.querySelectorAll(".theme-btn").forEach(function (b) {
+        var active = b.getAttribute("data-set-theme") === t;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+  })();
+</script>
 
 <header class="ms98-header">
   <div class="ms98-topbar">
@@ -256,6 +269,6 @@ sudo dd if=kaguralinux-*-osakitasann-amd64.iso \
 </div>
 
 <div id="kagura-toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=1.3.4"></script>
+<script src="app.js?v=1.3.7"></script>
 </body>
 </html>
