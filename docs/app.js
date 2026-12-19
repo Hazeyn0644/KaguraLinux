@@ -128,6 +128,7 @@
         state.themeSource = isSystem ? "system" : (opts.persist === false ? "system" : "manual");
 
         document.documentElement.setAttribute("data-theme", resolved);
+	if (document.body) document.body.removeAttribute("data-theme");
 
         try {
             if (isSystem) {
