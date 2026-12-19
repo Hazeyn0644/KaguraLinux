@@ -1,6 +1,6 @@
 /* ============================================================================
    KaguraLinux Official Portal Core Engine (Zero External Dependencies)
-   - Authentic 1998 Portal Mode (OS dark mode never overrides the classic UI)
+   - Authentic 1998 Portal Mode + User Dark/Light Theme Switcher
    - Bilingual TR / EN Switcher + Mobile Directory Drawer
    - Real-Time GitHub Releases API Gating (No 404s)
    - Live Abacus Counters + Discussions BBS Feed + Hardware Wizard + Lightbox
@@ -20,6 +20,7 @@
     var state = {
         lang: "en",
         theme: "light",
+        themeSource: "system",
         releases: null,
         fullRelease: null,
         netRelease: null,
@@ -60,18 +61,78 @@
         document.dispatchEvent(new CustomEvent("kagura:langchange", { detail: { lang: lang } }));
     }
 
-    function detectInitialTheme() {
+    function getSavedTheme() {
+        try {
+            var saved = localStorage.getItem("kagura_theme");
+            if (saved === "dark" || saved === "light") return saved;
+        } catch (e) {}
+        return null;
+    }
+
+    function getSystemTheme() {
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            return "dark";
+        }
         return "light";
     }
 
-    function setTheme(theme) {
-        if (theme !== "light") theme = "light";
-        state.theme = theme;
-        document.documentElement.setAttribute("data-theme", theme);
-        var btn = byId("theme-toggle");
+    function detectInitialTheme() {
+        var saved = getSavedTheme();
+        if (saved) {
+            state.themeSource = "manual";
+            return saved;
+        }
+        state.themeSource = "system";
+        return getSystemTheme();
+    }
+
+    function setTheme(mode, options) {
+        var opts = options || {};
+        var isSystem = mode === "system";
+        var resolved = isSystem
+            ? getSystemTheme()
+            : (mode === "dark" || mode === "light" ? mode : "light");
+
+        state.theme = resolved;
+        state.themeSource = isSystem ? "system" : (opts.persist === false ? "system" : "manual");
+
+        document.documentElement.setAttribute("data-theme", resolved);
+        if (document.body) document.body.setAttribute("data-theme", resolved);
+
+        try {
+            if (isSystem) {
+                localStorage.removeItem("kagura_theme");
+            } else if (opts.persist !== false) {
+                localStorage.setItem("kagura_theme", resolved);
+            }
+        } catch (e) {}
+
+        var activeKey = state.themeSource === "system" ? "system" : resolved;
+        qsa(".theme-btn").forEach(function (b) {
+            var btnMode = b.getAttribute("data-set-theme");
+            var isActive = btnMode === activeKey;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+
+        var btn = byId("themeToggle");
         if (btn) {
-            btn.innerHTML = "&#9728; Classic 98";
-            btn.setAttribute("aria-pressed", "false");
+            btn.textContent = resolved === "dark" ? "Light" : "Dark";
+            btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
+        }
+    }
+
+    function initSystemThemeListener() {
+        if (!window.matchMedia) return;
+        var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSystemThemeChange = function (e) {
+            if (state.themeSource === "manual" || getSavedTheme()) return;
+            setTheme(e.matches ? "dark" : "light", { persist: false });
+        };
+        if (darkMq.addEventListener) {
+            darkMq.addEventListener("change", onSystemThemeChange);
+        } else if (darkMq.addListener) {
+            darkMq.addListener(onSystemThemeChange);
         }
     }
 
@@ -86,18 +147,31 @@
             }
         });
 
-        qsa(".lang-btn").forEach(function (b) {
-            b.addEventListener("click", function () {
-                setLang(b.getAttribute("data-set-lang"));
-            });
-        });
+        if (document.__kaguraClickBound) return;
+        document.__kaguraClickBound = true;
+        document.addEventListener("click", function (ev) {
+            var langBtn = ev.target.closest(".lang-btn");
+            if (langBtn) {
+                setLang(langBtn.getAttribute("data-set-lang"));
+                return;
+            }
 
-        var tBtn = byId("theme-toggle");
-        if (tBtn) {
-            tBtn.addEventListener("click", function () {
-                setTheme("light");
-            });
-        }
+            var themeBtn = ev.target.closest(".theme-btn");
+            if (themeBtn) {
+                var requestedTheme = themeBtn.getAttribute("data-set-theme");
+                if (requestedTheme === "system") {
+                    setTheme("system");
+                } else {
+                    setTheme(requestedTheme, { persist: true });
+                }
+                return;
+            }
+
+            var toggleBtn = ev.target.closest("#theme-toggle");
+            if (toggleBtn) {
+                setTheme(state.theme === "dark" ? "light" : "dark");
+            }
+        });
 
         var mBtn = byId("mobile-menu-btn");
         var nav = qs(".ms98-sidebar") || qs(".main-nav");
@@ -585,8 +659,24 @@
         });
     }
 
+
+    window.addEventListener("storage", function (ev) {
+        if (ev.key === "kagura_theme") {
+            if (ev.newValue === "dark" || ev.newValue === "light") {
+                setTheme(ev.newValue, { persist: false });
+            } else if (ev.newValue === null) {
+                setTheme("system");
+            }
+        }
+        if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
+            setLang(ev.newValue);
+        }
+    });
+
     document.addEventListener("DOMContentLoaded", function () {
-        setTheme(detectInitialTheme());
+        var initialTheme = detectInitialTheme();
+        setTheme(state.themeSource === "system" ? "system" : initialTheme, { persist: state.themeSource === "manual" });
+        initSystemThemeListener();
         setLang(detectInitialLang());
         initNavigation();
         initStats();

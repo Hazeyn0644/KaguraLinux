@@ -1,14 +1,12 @@
 /* ============================================================================
    KaguraLinux Official Portal — Authentic 1998 Corporate Web Style (v1.3.2)
-   - Inspired by 1998 Microsoft.com: crisp white page, top black utility bar,
-     steel-blue #6699CC masthead + subnav, signature 1px #CC0000 red divider,
-     #000066 square bullets, #003399 underlined links, Verdana 11-12px type
+   - Light mode: Original 1998 Portal CSS
+   - Dark mode: Custom Dark 1998 CSS under [data-theme="dark"]
    - Preserves zero-dependency architecture & live Win98 desktop demo (demo.html)
    ============================================================================ */
 
 :root,
-[data-theme="light"],
-[data-theme="dark"] {
+[data-theme="light"] {
     --bg: #ffffff;
     --surface: #ffffff;
     --surface-subtle: #f4f6f9;
@@ -20,6 +18,30 @@
     --steel: #6699cc;
     --steel-dark: #336699;
     --crimson: #cc0000;
+    --navy: #000066;
+    --border: #999999;
+    --border-light: #ffffff;
+    --border-dark: #404040;
+    --code-bg: #08101c;
+    --code-text: #86efac;
+    --bevel-out: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080, inset -2px -2px 0 #404040;
+    --bevel-in: inset 1px 1px 0 #808080, inset 2px 2px 0 #404040, inset -1px -1px 0 #ffffff;
+    --shadow-lg: 3px 4px 10px rgba(0, 0, 0, 0.25);
+    --radius-sm: 2px;
+}
+
+[data-theme="dark"] {
+    --bg: #b9b9b9;
+    --surface: #ffffff;
+    --surface-subtle: #f4f6f9;
+    --surface-win: #c0c0c0;
+    --text: #000000;
+    --muted: #444444;
+    --brand: #414141;
+    --brand-hover: #cc0000;
+    --steel: #000000;
+    --steel-dark: #333333;
+    --crimson: #0a0a0a;
     --navy: #000066;
     --border: #999999;
     --border-light: #ffffff;
@@ -48,6 +70,11 @@ body {
     line-height: 1.5;
 }
 
+[data-theme="dark"] body {
+    background: #b9b9b9;
+    color: #000000;
+}
+
 img { max-width: 100%; height: auto; }
 code, pre, .mono { font-family: "Courier New", Courier, monospace; }
 code {
@@ -63,6 +90,13 @@ a {
     text-decoration: underline;
 }
 a:hover {
+    color: #cc0000;
+}
+
+[data-theme="dark"] a {
+    color: #888888;
+}
+[data-theme="dark"] a:hover {
     color: #cc0000;
 }
 
@@ -128,14 +162,16 @@ a:hover {
     user-select: none;
 }
 
-.lang-switch-98 {
+.lang-switch-98,
+.theme-switch-98 {
     display: inline-flex;
     align-items: center;
     gap: 3px;
     margin-left: 4px;
 }
 
-.lang-btn {
+.lang-btn,
+.theme-btn {
     border: 1px solid #666666;
     background: #1f1f1f;
     color: #dddddd;
@@ -146,9 +182,17 @@ a:hover {
     cursor: pointer;
 }
 
-.lang-btn.active {
+[data-theme="light"] .lang-btn.active,
+[data-theme="light"] .theme-btn.active {
     background: #6699cc;
     border-color: #99ccff;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .lang-btn.active,
+[data-theme="dark"] .theme-btn.active {
+    background: #747373;
+    border-color: #ffffff;
     color: #ffffff;
 }
 
@@ -182,6 +226,10 @@ a:hover {
     justify-content: center;
 }
 
+[data-theme="dark"] .ms98-mast-blue {
+    background: linear-gradient(135deg, #494949 0%, #000000 100%);
+}
+
 .ms98-mast-blue:hover {
     color: #ffffff;
     text-decoration: none;
@@ -207,11 +255,19 @@ a:hover {
     background: url("assets/clouds-bg.jpg") center/cover no-repeat;
 }
 
+[data-theme="dark"] .ms98-mast-clouds {
+    background: url("assets/clouds-bg-grayscale.png") center/cover no-repeat;
+}
+
 .ms98-mast-clouds::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(90deg, rgba(102, 153, 204, 0.35) 0%, rgba(255, 255, 255, 0.78) 65%, #ffffff 100%);
+}
+
+[data-theme="dark"] .ms98-mast-clouds::after {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(255, 255, 255, 0.78) 65%, #ffffff 100%);
 }
 
 .ms98-mast-right {
@@ -256,6 +312,12 @@ a:hover {
     border-bottom: 1px solid #336699;
 }
 
+[data-theme="dark"] .ms98-subnav {
+    background: #000000;
+    border-top: 1px solid #333333;
+    border-bottom: 1px solid #999999;
+}
+
 .ms98-subnav-inner {
     max-width: 1000px;
     margin: 0 auto;
@@ -290,10 +352,19 @@ a:hover {
     text-decoration: underline;
 }
 
+[data-theme="dark"] .ms98-subnav-links a:hover {
+    background: #424242;
+}
+
 .ms98-subnav-links a.current {
     background: #003366;
     color: #ffffcc;
     text-decoration: none;
+}
+
+[data-theme="dark"] .ms98-subnav-links a.current {
+    background: #363636;
+    color: #ffffff;
 }
 
 .mobile-menu-btn {
@@ -325,6 +396,10 @@ a:hover {
     background: #ffffff;
     font-size: 11px;
     line-height: 1.4;
+}
+
+[data-theme="dark"] .ms98-sidebar {
+    border-right: 1px solid #0a0a0a;
 }
 
 .ms98-promo-box {
@@ -389,6 +464,10 @@ a:hover {
     text-decoration: underline;
 }
 
+[data-theme="dark"] .ms98-dir-list a {
+    color: #414141;
+}
+
 .ms98-dir-list a:hover { color: #cc0000; }
 .ms98-dir-list a.current {
     font-weight: 700;
@@ -433,6 +512,11 @@ a:hover {
     text-align: left;
 }
 
+[data-theme="dark"] .ms98-spot-badge {
+    background: linear-gradient(135deg, #e0e0e0 0%, #c2c2c2 100%);
+    border: 1px solid #5e5e5e;
+}
+
 .ms98-spot-badge .kicker {
     display: block;
     font-size: 10px;
@@ -475,6 +559,10 @@ a:hover {
     text-decoration: underline;
 }
 
+[data-theme="dark"] .ms98-spot-title a {
+    color: #2e2e2e;
+}
+
 .ms98-spot-title a:hover { color: #cc0000; }
 
 .ms98-spot-lead {
@@ -513,10 +601,21 @@ a:hover {
     border: 2px outset #4c7bd9;
 }
 
+[data-theme="dark"] .btn-primary {
+    background: #000000;
+    color: #ffffff;
+    border: 2px outset #666666;
+}
+
 .btn-primary:hover {
     background: #002277;
     color: #ffffcc;
     text-decoration: none;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+    background: #555555;
+    color: #ffffcc;
 }
 
 .btn-secondary,
@@ -592,6 +691,10 @@ a:hover {
     text-decoration: underline;
     margin-bottom: 3px;
     line-height: 1.35;
+}
+
+[data-theme="dark"] .ms98-news-link {
+    color: #414141;
 }
 
 .ms98-news-link:hover { color: #cc0000; }
@@ -687,8 +790,21 @@ a:hover {
     font-size: 11px;
 }
 
+[data-theme="dark"] .ms98-table th,
+[data-theme="dark"] .compare-table th,
+[data-theme="dark"] .bbs-table th {
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+}
+
 .compare-table th.col-kagura {
     background: #003399;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .compare-table th.col-kagura {
+    background: #8b8b8b;
     color: #ffffff;
 }
 
@@ -717,6 +833,10 @@ a:hover {
     font-size: 14px;
     font-weight: 700;
     color: #003399;
+}
+
+[data-theme="dark"] .stat-num-98 {
+    color: #000000;
 }
 
 .badge-yes { color: #006600; font-weight: 700; }
@@ -946,6 +1066,10 @@ a:hover {
 .shot-card:hover {
     border-color: #003399;
     background: #eef4fb;
+}
+
+[data-theme="dark"] .shot-card:hover {
+    border-color: #575757;
 }
 
 .shot-card img {
@@ -1436,6 +1560,10 @@ a:hover {
         border-bottom: 2px solid #cc0000;
         background: #f9fafc;
         padding: 12px 14px;
+    }
+
+    [data-theme="dark"] .ms98-sidebar {
+        border-bottom: 2px solid #0a0a0a;
     }
 
     .ms98-sidebar.open {
