@@ -86,31 +86,40 @@
         return getSystemTheme();
     }
 
-    function setTheme(theme, options) {
-        if (theme !== "dark" && theme !== "light") theme = "light";
+    function setTheme(mode, options) {
         var opts = options || {};
-        var persist = opts.persist !== false;
-        state.theme = theme;
-        state.themeSource = persist ? "manual" : "system";
-        document.documentElement.setAttribute("data-theme", theme);
-        if (document.body) document.body.setAttribute("data-theme", theme);
-        if (persist) {
-            try { localStorage.setItem("kagura_theme", theme); } catch (e) {}
-        }
+        var isSystem = mode === "system";
+        var resolved = isSystem
+            ? getSystemTheme()
+            : (mode === "dark" || mode === "light" ? mode : "light");
 
+        state.theme = resolved;
+        state.themeSource = isSystem ? "system" : (opts.persist === false ? "system" : "manual");
+
+        document.documentElement.setAttribute("data-theme", resolved);
+        if (document.body) document.body.setAttribute("data-theme", resolved);
+
+        try {
+            if (isSystem) {
+                localStorage.removeItem("kagura_theme");
+            } else if (opts.persist !== false) {
+                localStorage.setItem("kagura_theme", resolved);
+            }
+        } catch (e) {}
+
+        var activeKey = state.themeSource === "system" ? "system" : resolved;
         qsa(".theme-btn").forEach(function (b) {
-            var isActive = b.getAttribute("data-set-theme") === theme;
+            var btnMode = b.getAttribute("data-set-theme");
+            var isActive = btnMode === activeKey;
             b.classList.toggle("active", isActive);
             b.setAttribute("aria-pressed", isActive ? "true" : "false");
         });
 
-        var btn = byId("theme-toggle");
+        var btn = byId("themeToggle");
         if (btn) {
-            btn.innerHTML = theme === "dark" ? "&#9790; Dark" : "&#9728; Classic 98";
-            btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+            btn.textContent = resolved === "dark" ? "Light" : "Dark";
+            btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
         }
-
-        document.dispatchEvent(new CustomEvent("kagura:themechange", { detail: { theme: theme } }));
     }
 
     function initSystemThemeListener() {
@@ -149,7 +158,12 @@
 
             var themeBtn = ev.target.closest(".theme-btn");
             if (themeBtn) {
-                setTheme(themeBtn.getAttribute("data-set-theme"));
+                var requestedTheme = themeBtn.getAttribute("data-set-theme");
+                if (requestedTheme === "system") {
+                    setTheme("system");
+                } else {
+                    setTheme(requestedTheme, { persist: true });
+                }
                 return;
             }
 
@@ -647,15 +661,12 @@
 
 
     window.addEventListener("storage", function (ev) {
-        if (ev.key === "kagura_theme" && (ev.newValue === "dark" || ev.newValue === "light")) {
-            state.theme = ev.newValue;
-            document.documentElement.setAttribute("data-theme", ev.newValue);
-            if (document.body) document.body.setAttribute("data-theme", ev.newValue);
-            qsa(".theme-btn").forEach(function (b) {
-                var isActive = b.getAttribute("data-set-theme") === ev.newValue;
-                b.classList.toggle("active", isActive);
-                b.setAttribute("aria-pressed", isActive ? "true" : "false");
-            });
+        if (ev.key === "kagura_theme") {
+            if (ev.newValue === "dark" || ev.newValue === "light") {
+                setTheme(ev.newValue, { persist: false });
+            } else if (ev.newValue === null) {
+                setTheme("system");
+            }
         }
         if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
             setLang(ev.newValue);
@@ -664,7 +675,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         var initialTheme = detectInitialTheme();
-        setTheme(initialTheme, { persist: state.themeSource === "manual" });
+        setTheme(state.themeSource === "system" ? "system" : initialTheme, { persist: state.themeSource === "manual" });
         initSystemThemeListener();
         setLang(detectInitialLang());
         initNavigation();
