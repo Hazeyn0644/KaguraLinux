@@ -20,6 +20,7 @@
     var state = {
         lang: "en",
         theme: "light",
+        themeSource: "system",
         releases: null,
         fullRelease: null,
         netRelease: null,
@@ -60,23 +61,42 @@
         document.dispatchEvent(new CustomEvent("kagura:langchange", { detail: { lang: lang } }));
     }
 
-    function detectInitialTheme() {
+    function getSavedTheme() {
         try {
             var saved = localStorage.getItem("kagura_theme");
             if (saved === "dark" || saved === "light") return saved;
         } catch (e) {}
+        return null;
+    }
+
+    function getSystemTheme() {
         if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
             return "dark";
         }
         return "light";
     }
 
-    function setTheme(theme) {
+    function detectInitialTheme() {
+        var saved = getSavedTheme();
+        if (saved) {
+            state.themeSource = "manual";
+            return saved;
+        }
+        state.themeSource = "system";
+        return getSystemTheme();
+    }
+
+    function setTheme(theme, options) {
         if (theme !== "dark" && theme !== "light") theme = "light";
+        var opts = options || {};
+        var persist = opts.persist !== false;
         state.theme = theme;
+        state.themeSource = persist ? "manual" : "system";
         document.documentElement.setAttribute("data-theme", theme);
         if (document.body) document.body.setAttribute("data-theme", theme);
-        try { localStorage.setItem("kagura_theme", theme); } catch (e) {}
+        if (persist) {
+            try { localStorage.setItem("kagura_theme", theme); } catch (e) {}
+        }
 
         qsa(".theme-btn").forEach(function (b) {
             var isActive = b.getAttribute("data-set-theme") === theme;
@@ -97,10 +117,8 @@
         if (!window.matchMedia) return;
         var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
         var onSystemThemeChange = function (e) {
-            try {
-                if (localStorage.getItem("kagura_theme")) return;
-            } catch (err) {}
-            setTheme(e.matches ? "dark" : "light");
+            if (state.themeSource === "manual" || getSavedTheme()) return;
+            setTheme(e.matches ? "dark" : "light", { persist: false });
         };
         if (darkMq.addEventListener) {
             darkMq.addEventListener("change", onSystemThemeChange);
@@ -645,8 +663,9 @@
     });
 
     document.addEventListener("DOMContentLoaded", function () {
+        var initialTheme = detectInitialTheme();
+        setTheme(initialTheme, { persist: state.themeSource === "manual" });
         initSystemThemeListener();
-        setTheme(detectInitialTheme());
         setLang(detectInitialLang());
         initNavigation();
         initStats();
