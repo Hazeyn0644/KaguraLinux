@@ -16,6 +16,8 @@
     var ABACUS_BASE = "https://abacus.jasoncameron.dev";
     var ABACUS_NS = "hazeyn0644-kaguralinux";
     var VISIT_KEY = "kagura_visit_counted_v1";
+    var THEME_KEY = "kagura_theme";
+    var THEME_SOURCE_KEY = "kagura_theme_source";
 
     var state = {
         lang: "en",
@@ -63,8 +65,16 @@
 
     function getSavedTheme() {
         try {
-            var saved = localStorage.getItem("kagura_theme");
+            var saved = localStorage.getItem(THEME_KEY);
             if (saved === "dark" || saved === "light") return saved;
+        } catch (e) {}
+        return null;
+    }
+
+    function getSavedThemeSource() {
+        try {
+            var src = localStorage.getItem(THEME_SOURCE_KEY);
+            if (src === "system" || src === "manual") return src;
         } catch (e) {}
         return null;
     }
@@ -77,13 +87,34 @@
     }
 
     function detectInitialTheme() {
+        var source = getSavedThemeSource();
         var saved = getSavedTheme();
+
+        if (source === "system") {
+            state.themeSource = "system";
+            return getSystemTheme();
+        }
         if (saved) {
             state.themeSource = "manual";
             return saved;
         }
         state.themeSource = "system";
         return getSystemTheme();
+    }
+
+    function applyThemeButtons(activeKey, resolved) {
+        qsa(".theme-btn").forEach(function (b) {
+            var btnMode = b.getAttribute("data-set-theme");
+            var isActive = btnMode === activeKey;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+
+        var legacyToggle = byId("themeToggle") || byId("theme-toggle");
+        if (legacyToggle) {
+            legacyToggle.textContent = resolved === "dark" ? "Light" : "Dark";
+            legacyToggle.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
+        }
     }
 
     function setTheme(mode, options) {
@@ -97,37 +128,27 @@
         state.themeSource = isSystem ? "system" : (opts.persist === false ? "system" : "manual");
 
         document.documentElement.setAttribute("data-theme", resolved);
-        if (document.body) document.body.setAttribute("data-theme", resolved);
 
         try {
             if (isSystem) {
-                localStorage.removeItem("kagura_theme");
+                localStorage.removeItem(THEME_KEY);
+                localStorage.setItem(THEME_SOURCE_KEY, "system");
             } else if (opts.persist !== false) {
-                localStorage.setItem("kagura_theme", resolved);
+                localStorage.setItem(THEME_KEY, resolved);
+                localStorage.setItem(THEME_SOURCE_KEY, "manual");
             }
         } catch (e) {}
 
         var activeKey = state.themeSource === "system" ? "system" : resolved;
-        qsa(".theme-btn").forEach(function (b) {
-            var btnMode = b.getAttribute("data-set-theme");
-            var isActive = btnMode === activeKey;
-            b.classList.toggle("active", isActive);
-            b.setAttribute("aria-pressed", isActive ? "true" : "false");
-        });
-
-        var btn = byId("themeToggle");
-        if (btn) {
-            btn.textContent = resolved === "dark" ? "Light" : "Dark";
-            btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
-        }
+        applyThemeButtons(activeKey, resolved);
     }
 
     function initSystemThemeListener() {
         if (!window.matchMedia) return;
         var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
-        var onSystemThemeChange = function (e) {
-            if (state.themeSource === "manual" || getSavedTheme()) return;
-            setTheme(e.matches ? "dark" : "light", { persist: false });
+        var onSystemThemeChange = function () {
+            if (state.themeSource !== "system" || getSavedThemeSource() === "manual") return;
+            setTheme("system", { persist: false });
         };
         if (darkMq.addEventListener) {
             darkMq.addEventListener("change", onSystemThemeChange);
@@ -167,9 +188,9 @@
                 return;
             }
 
-            var toggleBtn = ev.target.closest("#theme-toggle");
+            var toggleBtn = ev.target.closest("#theme-toggle, #themeToggle");
             if (toggleBtn) {
-                setTheme(state.theme === "dark" ? "light" : "dark");
+                setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
             }
         });
 
@@ -659,12 +680,16 @@
         });
     }
 
-
     window.addEventListener("storage", function (ev) {
-        if (ev.key === "kagura_theme") {
+        if (ev.key === THEME_KEY) {
             if (ev.newValue === "dark" || ev.newValue === "light") {
                 setTheme(ev.newValue, { persist: false });
             } else if (ev.newValue === null) {
+                setTheme("system");
+            }
+        }
+        if (ev.key === THEME_SOURCE_KEY && (ev.newValue === "system" || ev.newValue === "manual")) {
+            if (ev.newValue === "system") {
                 setTheme("system");
             }
         }
