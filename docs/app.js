@@ -167,8 +167,13 @@
             state.themeSource = isSystem ? "system" : "manual";
         }
 
+        var modeAttr = state.themeSource === "system" ? "system" : resolved;
         document.documentElement.setAttribute("data-theme", resolved);
-        if (document.body) document.body.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-mode", modeAttr);
+        if (document.body) {
+            document.body.setAttribute("data-theme", resolved);
+            document.body.setAttribute("data-theme-mode", modeAttr);
+        }
 
         if (opts.persist === true) {
             try {
@@ -853,24 +858,25 @@ function bindGlobalControls() {
     });
 
     document.addEventListener("DOMContentLoaded", function () {
-    var initialTheme = detectInitialTheme();
-    state.themeSource = initialTheme.source;
-    setTheme(initialTheme.mode, { persist: false });
+        var initialTheme = detectInitialTheme();
+        state.themeSource = initialTheme.source;
+        setTheme(initialTheme.mode, { persist: false });
 
-    initSystemThemeListener();
-    setLang(detectInitialLang());
-    initNavigation();
-    initStats();
-    syncReleases();
-    initLightbox();
-    initReveal();
-    initCopyButtons();
-    initBootTerminal();
-    initWizard();
-    initReleaseFilters();
-    initDiscussions();
-    initEasterEgg();
-});
+        initSystemThemeListener();
+        setLang(detectInitialLang());
+        initNavigation();
+        initStats();
+        syncReleases();
+        initLightbox();
+        initReveal();
+        initCopyButtons();
+        initBootTerminal();
+        initReleaseFilters();
+        initTimelineFilters();
+        initDiscussions();
+        initEasterEgg();
+        initWizard();
+    });
 
     window.KaguraPortal = {
         showToast: showToast,

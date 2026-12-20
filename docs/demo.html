@@ -37,8 +37,11 @@
       document.body.setAttribute("data-theme", t);
       var activeKey = "system";
       try {
+        var src = localStorage.getItem("kagura_theme_source");
         var saved = localStorage.getItem("kagura_theme");
-        if (saved === "dark" || saved === "light") activeKey = saved;
+        if (src === "manual" && (saved === "dark" || saved === "light")) {
+          activeKey = saved;
+        }
       } catch (e) {}
       document.querySelectorAll(".theme-btn").forEach(function (b) {
         var active = b.getAttribute("data-set-theme") === activeKey;
