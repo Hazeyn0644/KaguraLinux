@@ -1,6 +1,6 @@
 /* ============================================================================
    KaguraLinux Official Portal Core Engine (Zero External Dependencies)
-   - Authentic 1998 Portal Mode + User Dark/Light Theme Switcher
+   - Authentic 1998 Portal Mode + User Dark/Light/System Theme Switcher
    - Bilingual TR / EN Switcher + Mobile Directory Drawer
    - Real-Time GitHub Releases API Gating (No 404s)
    - Live Abacus Counters + Discussions BBS Feed + Hardware Wizard + Lightbox
@@ -33,6 +33,15 @@
     function qs(sel, root) { return (root || document).querySelector(sel); }
     function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+    function escapeHtml(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function showToast(msg) {
         var t = byId("kagura-toast");
         if (!t) return;
@@ -53,6 +62,7 @@
 
     function setLang(lang) {
         if (lang !== "tr" && lang !== "en") lang = "en";
+        if (state.lang === lang && document.documentElement.getAttribute("data-lang") === lang) return;
         state.lang = lang;
         document.documentElement.setAttribute("data-lang", lang);
         document.documentElement.setAttribute("lang", lang);
@@ -125,20 +135,26 @@
             : (mode === "dark" || mode === "light" ? mode : "light");
 
         state.theme = resolved;
-        state.themeSource = isSystem ? "system" : (opts.persist === false ? "system" : "manual");
+        if (opts.persist === true) {
+            state.themeSource = isSystem ? "system" : "manual";
+        } else if (isSystem) {
+            state.themeSource = "system";
+        }
 
         document.documentElement.setAttribute("data-theme", resolved);
-	if (document.body) document.body.removeAttribute("data-theme");
+        if (document.body) document.body.setAttribute("data-theme", resolved);
 
-        try {
-            if (isSystem) {
-                localStorage.removeItem(THEME_KEY);
-                localStorage.setItem(THEME_SOURCE_KEY, "system");
-            } else if (opts.persist !== false) {
-                localStorage.setItem(THEME_KEY, resolved);
-                localStorage.setItem(THEME_SOURCE_KEY, "manual");
-            }
-        } catch (e) {}
+        if (opts.persist === true) {
+            try {
+                if (isSystem) {
+                    localStorage.removeItem(THEME_KEY);
+                    localStorage.setItem(THEME_SOURCE_KEY, "system");
+                } else {
+                    localStorage.setItem(THEME_KEY, resolved);
+                    localStorage.setItem(THEME_SOURCE_KEY, "manual");
+                }
+            } catch (e) {}
+        }
 
         var activeKey = state.themeSource === "system" ? "system" : resolved;
         applyThemeButtons(activeKey, resolved);
@@ -158,6 +174,51 @@
         }
     }
 
+    function bindGlobalControls() {
+        if (document.__kaguraGlobalBound) return;
+        document.__kaguraGlobalBound = true;
+
+        document.addEventListener("click", function (ev) {
+            var target = ev.target && ev.target.closest ? ev.target : null;
+            if (!target) return;
+
+            var langBtn = target.closest(".lang-btn[data-set-lang]");
+            if (langBtn) {
+                if (langBtn.dataset.kaguraDirectBound === "1") return;
+                ev.preventDefault();
+                setLang(langBtn.getAttribute("data-set-lang"));
+                return;
+            }
+
+            var themeBtn = target.closest(".theme-btn[data-set-theme]");
+            if (themeBtn) {
+                ev.preventDefault();
+                var mode = themeBtn.getAttribute("data-set-theme");
+                if (mode === "system" || mode === "dark" || mode === "light") {
+                    setTheme(mode, { persist: true });
+                }
+                return;
+            }
+
+            var toggleBtn = target.closest("#theme-toggle, #themeToggle");
+            if (toggleBtn) {
+                ev.preventDefault();
+                setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
+                return;
+            }
+
+            var menuBtn = target.closest("#mobile-menu-btn");
+            if (menuBtn) {
+                ev.preventDefault();
+                var nav = qs(".ms98-sidebar") || qs(".main-nav");
+                if (nav) {
+                    var isOpen = nav.classList.toggle("open");
+                    menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+                }
+            }
+        });
+    }
+
     function initNavigation() {
         var page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
         if (!page || page === "") page = "index.html";
@@ -169,40 +230,7 @@
             }
         });
 
-        if (document.__kaguraClickBound) return;
-        document.__kaguraClickBound = true;
-        document.addEventListener("click", function (ev) {
-            var langBtn = ev.target.closest(".lang-btn");
-            if (langBtn) {
-                setLang(langBtn.getAttribute("data-set-lang"));
-                return;
-            }
-
-            var themeBtn = ev.target.closest(".theme-btn");
-            if (themeBtn) {
-                var requestedTheme = themeBtn.getAttribute("data-set-theme");
-                if (requestedTheme === "system") {
-                    setTheme("system");
-                } else {
-                    setTheme(requestedTheme, { persist: true });
-                }
-                return;
-            }
-
-            var toggleBtn = ev.target.closest("#theme-toggle, #themeToggle");
-            if (toggleBtn) {
-                setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
-            }
-        });
-
-        var mBtn = byId("mobile-menu-btn");
-        var nav = qs(".ms98-sidebar") || qs(".main-nav");
-        if (mBtn && nav) {
-            mBtn.addEventListener("click", function () {
-                var open = nav.classList.toggle("open");
-                mBtn.setAttribute("aria-expanded", open ? "true" : "false");
-            });
-        }
+        bindGlobalControls();
     }
 
     function formatStatNumber(n) {
@@ -382,7 +410,8 @@
             shaBtn.classList.remove("btn-disabled");
         }
         if (noteEl) {
-            noteEl.innerHTML = '<span data-tr>Yayın tarihi: ' + (rel.published_at || "").slice(0, 10) + '</span><span data-en>Published: ' + (rel.published_at || "").slice(0, 10) + '</span>';
+            var pub = escapeHtml((rel.published_at || "").slice(0, 10));
+            noteEl.innerHTML = '<span data-tr>Yayın tarihi: ' + pub + '</span><span data-en>Published: ' + pub + '</span>';
         }
     }
 
@@ -418,9 +447,10 @@
                 if (heroCta && fullRel) {
                     var heroIso = pickBestIsoAsset(fullRel);
                     if (heroIso) {
+                        var safeTag = escapeHtml(fullRel.tag_name);
                         heroCta.href = heroIso.browser_download_url;
                         heroCta.classList.remove("btn-disabled");
-                        heroCta.innerHTML = '<span data-tr>&#128190; İndir (' + fullRel.tag_name + ' ISO)</span><span data-en>&#128190; Download ' + fullRel.tag_name + ' ISO</span>';
+                        heroCta.innerHTML = '<span data-tr>&#128190; İndir (' + safeTag + ' ISO)</span><span data-en>&#128190; Download ' + safeTag + ' ISO</span>';
                         heroCta.onclick = function () { trackIsoDownload(); };
                     }
                 }
@@ -444,13 +474,15 @@
             var iso = pickBestIsoAsset(rel);
             var sizeTxt = iso ? (iso.size >= 1e9 ? (iso.size / 1073741824).toFixed(2) + " GB" : Math.round(iso.size / 1048576) + " MB") : "-";
             var dlTxt = iso ? formatStatNumber(iso.download_count || 0) : "Building";
+            var safeTag = escapeHtml(rel.tag_name);
+            var safeUrl = escapeHtml(rel.html_url);
             var linkCell = iso
-                ? '<a href="' + iso.browser_download_url + '" style="color:var(--brand);text-decoration:underline">' + iso.name + '</a>'
+                ? '<a href="' + escapeHtml(iso.browser_download_url) + '" style="color:var(--brand);text-decoration:underline">' + escapeHtml(iso.name) + '</a>'
                 : '<span class="status-pill status-building">Building...</span>';
-            html += '<tr><td class="mono"><a href="' + rel.html_url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + rel.tag_name + '</a></td>' +
+            html += '<tr><td class="mono"><a href="' + safeUrl + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + safeTag + '</a></td>' +
                 '<td>' + linkCell + '</td>' +
-                '<td>' + sizeTxt + '</td>' +
-                '<td class="mono">' + dlTxt + '</td></tr>';
+                '<td>' + escapeHtml(sizeTxt) + '</td>' +
+                '<td class="mono">' + escapeHtml(dlTxt) + '</td></tr>';
         });
         html += '</tbody></table>';
         container.innerHTML = html;
@@ -522,9 +554,13 @@
                 if (innerBtn) innerBtn.remove();
                 var text = clone.textContent.trim();
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(function () {
-                        showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
-                    });
+                    navigator.clipboard.writeText(text)
+                        .then(function () {
+                            showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
+                        })
+                        .catch(function () {
+                            showToast(state.lang === "tr" ? "Kopyalama başarısız oldu." : "Copy failed.");
+                        });
                 }
             });
         });
@@ -598,7 +634,7 @@
                 isoRec = isTr ? "Önerilen Kalıp: Full ISO veya NetInstall (<700 MB CD-R)" : "Recommended ISO: Full ISO or NetInstall (<700 MB CD-R)";
             }
 
-            outBox.innerHTML = "<h4>" + title + "</h4><p style='margin:0 0 8px;font-size:13.5px'>" + desc + "</p><p style='margin:0;font-size:13px;font-weight:700;color:var(--brand)'>" + isoRec + "</p>";
+            outBox.innerHTML = "<h4>" + escapeHtml(title) + "</h4><p style='margin:0 0 8px;font-size:13.5px'>" + escapeHtml(desc) + "</p><p style='margin:0;font-size:13px;font-weight:700;color:var(--brand)'>" + escapeHtml(isoRec) + "</p>";
         }
 
         ramSel.addEventListener("change", compute);
@@ -614,12 +650,54 @@
         btns.forEach(function (b) {
             b.addEventListener("click", function () {
                 var kind = b.getAttribute("data-filter");
-                btns.forEach(function (x) { x.classList.toggle("active", x === b); });
+                btns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-filter") === kind); });
                 items.forEach(function (it) {
                     it.style.display = (kind === "all" || it.getAttribute("data-kind") === kind) ? "" : "none";
                 });
             });
         });
+    }
+
+    function syncFilterButtonLabels() {
+        qsa(".filter-btn[data-tr][data-en]").forEach(function (btn) {
+            btn.textContent = state.lang === "tr"
+                ? btn.getAttribute("data-tr")
+                : btn.getAttribute("data-en");
+        });
+    }
+
+    function initReleaseFilters() {
+        var bar = byId("release-filter-bar");
+        if (!bar) return;
+
+        var buttons = qsa(".filter-btn", bar);
+        var sections = qsa("[data-release-group]");
+
+        function applyFilter(filterKey) {
+            buttons.forEach(function (btn) {
+                var active = btn.getAttribute("data-filter") === filterKey;
+                btn.classList.toggle("active", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            sections.forEach(function (sec) {
+                var group = sec.getAttribute("data-release-group");
+                var visible = filterKey === "all" || group === filterKey;
+                sec.style.display = visible ? "" : "none";
+            });
+        }
+
+        bar.addEventListener("click", function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest(".filter-btn") : null;
+            if (!btn) return;
+            applyFilter(btn.getAttribute("data-filter") || "all");
+        });
+
+        syncFilterButtonLabels();
+        if (!document.__kaguraFilterLangBound) {
+            document.__kaguraFilterLangBound = true;
+            document.addEventListener("kagura:langchange", syncFilterButtonLabels);
+        }
     }
 
     function initDiscussions() {
@@ -630,15 +708,17 @@
             .then(function (list) {
                 if (!Array.isArray(list) || !list.length) return;
                 tbody.innerHTML = list.map(function (d) {
-                    var dt = (d.created_at || "").slice(0, 10);
-                    var cat = (d.category && d.category.name) ? d.category.name : "General";
-                    var user = (d.user && d.user.login) ? d.user.login : "Hazeyn0644";
+                    var dt = escapeHtml((d.created_at || "").slice(0, 10));
+                    var cat = escapeHtml((d.category && d.category.name) ? d.category.name : "General");
+                    var user = escapeHtml((d.user && d.user.login) ? d.user.login : "Hazeyn0644");
+                    var title = escapeHtml(d.title);
+                    var url = escapeHtml(d.html_url);
                     return '<tr>' +
                         '<td><span class="card-tag" style="margin:0">' + cat + '</span></td>' +
-                        '<td><a href="' + d.html_url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + d.title + '</a></td>' +
+                        '<td><a href="' + url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + title + '</a></td>' +
                         '<td class="mono">' + user + '</td>' +
                         '<td class="mono">' + dt + '</td>' +
-                        '<td class="mono">' + (d.comments || 0) + '</td>' +
+                        '<td class="mono">' + Number(d.comments || 0) + '</td>' +
                         '</tr>';
                 }).join("");
             })
@@ -646,6 +726,7 @@
     }
 
     function triggerEasterEgg() {
+        state.easterCount += 1;
         var banner = byId("easter-banner");
         if (banner) banner.classList.add("show");
         showToast("★ OSAKITASANN 1999 CLASSIC MODE! ★");
@@ -684,15 +765,14 @@
     window.addEventListener("storage", function (ev) {
         if (ev.key === THEME_KEY) {
             if (ev.newValue === "dark" || ev.newValue === "light") {
+                state.themeSource = "manual";
                 setTheme(ev.newValue, { persist: false });
-            } else if (ev.newValue === null) {
-                setTheme("system");
+            } else if (ev.newValue === null && getSavedThemeSource() === "system") {
+                setTheme("system", { persist: false });
             }
         }
-        if (ev.key === THEME_SOURCE_KEY && (ev.newValue === "system" || ev.newValue === "manual")) {
-            if (ev.newValue === "system") {
-                setTheme("system");
-            }
+        if (ev.key === THEME_SOURCE_KEY && ev.newValue === "system") {
+            setTheme("system", { persist: false });
         }
         if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
             setLang(ev.newValue);
@@ -701,7 +781,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         var initialTheme = detectInitialTheme();
-        setTheme(state.themeSource === "system" ? "system" : initialTheme, { persist: state.themeSource === "manual" });
+        setTheme(state.themeSource === "system" ? "system" : initialTheme, { persist: false });
         initSystemThemeListener();
         setLang(detectInitialLang());
         initNavigation();
@@ -713,6 +793,7 @@
         initBootTerminal();
         initWizard();
         initTimelineFilters();
+        initReleaseFilters();
         initDiscussions();
         initEasterEgg();
     });
