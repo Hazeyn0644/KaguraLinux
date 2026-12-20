@@ -99,17 +99,18 @@
     function detectInitialTheme() {
         var source = getSavedThemeSource();
         var saved = getSavedTheme();
+        var systemTheme = getSystemTheme();
 
+        if (source === "manual" && saved) {
+            return { mode: saved, source: "manual", resolved: saved };
+        }
         if (source === "system") {
-            state.themeSource = "system";
-            return getSystemTheme();
+            return { mode: "system", source: "system", resolved: systemTheme };
         }
         if (saved) {
-            state.themeSource = "manual";
-            return saved;
+            return { mode: "manual" ? saved : systemTheme, source: "manual", resolved: saved };
         }
-        state.themeSource = "system";
-        return getSystemTheme();
+        return { mode: "system", source: "system", resolved: systemTheme };
     }
 
     function applyThemeButtons(activeKey, resolved) {
@@ -544,23 +545,61 @@
         els.forEach(function (e) { io.observe(e); });
     }
 
+    function copyTextFallback(text) {
+        try {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-9999px";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            var ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return Boolean(ok);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function initCopyButtons() {
         qsa(".copy-box").forEach(function (box) {
             var btn = qs(".copy-btn", box);
-            if (!btn) return;
+            if (!btn || btn.dataset.kaguraCopyBound === "1") return;
+            btn.dataset.kaguraCopyBound = "1";
+
             btn.addEventListener("click", function () {
                 var clone = box.cloneNode(true);
                 var innerBtn = qs(".copy-btn", clone);
                 if (innerBtn) innerBtn.remove();
                 var text = clone.textContent.trim();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
+
+                function onSuccess() {
+                    showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
+                }
+
+                function onFail() {
+                    showToast(state.lang === "tr" ? "Kopyalama başarısız oldu." : "Copy failed.");
+                }
+
+                if (!text) {
+                    onFail();
+                    return;
+                }
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
                     navigator.clipboard.writeText(text)
-                        .then(function () {
-                            showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
-                        })
+                        .then(onSuccess)
                         .catch(function () {
-                            showToast(state.lang === "tr" ? "Kopyalama başarısız oldu." : "Copy failed.");
+                            if (copyTextFallback(text)) onSuccess();
+                            else onFail();
                         });
+                } else if (copyTextFallback(text)) {
+                    onSuccess();
+                } else {
+                    onFail();
                 }
             });
         });
@@ -768,11 +807,21 @@
                 state.themeSource = "manual";
                 setTheme(ev.newValue, { persist: false });
             } else if (ev.newValue === null && getSavedThemeSource() === "system") {
+                state.themeSource = "system";
                 setTheme("system", { persist: false });
             }
         }
-        if (ev.key === THEME_SOURCE_KEY && ev.newValue === "system") {
-            setTheme("system", { persist: false });
+        if (ev.key === THEME_SOURCE_KEY) {
+            if (ev.newValue === "system") {
+                state.themeSource = "system";
+                setTheme("system", { persist: false });
+            } else if (ev.newValue === "manual") {
+                var saved = getSavedTheme();
+                if (saved) {
+                    state.themeSource = "manual";
+                    setTheme(saved, { persist: false });
+                }
+            }
         }
         if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
             setLang(ev.newValue);
@@ -781,7 +830,8 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         var initialTheme = detectInitialTheme();
-        setTheme(state.themeSource === "system" ? "system" : initialTheme, { persist: false });
+        state.themeSource = initialTheme.source;
+        setTheme(initialTheme.mode, { persist: false });
         initSystemThemeListener();
         setLang(detectInitialLang());
         initNavigation();
