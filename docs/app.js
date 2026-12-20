@@ -51,6 +51,39 @@
         t._timer = setTimeout(function () { t.classList.remove("show"); }, 2400);
     }
 
+    function playTone(freq, durationSec) {
+        try {
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+
+            if (!playTone._ctx) {
+                playTone._ctx = new AudioCtx();
+            }
+            var ctx = playTone._ctx;
+            if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+                ctx.resume().catch(function () {});
+            }
+
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            var now = ctx.currentTime;
+            var dur = Math.max(0.02, Number(durationSec) || 0.05);
+
+            osc.type = "square";
+            osc.frequency.setValueAtTime(Number(freq) || 600, now);
+
+            gain.gain.setValueAtTime(0.025, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + dur);
+        } catch (e) {}
+    }
+
     function detectInitialLang() {
         try {
             var saved = localStorage.getItem("kagura_lang");
@@ -104,12 +137,6 @@
         if (source === "manual" && saved) {
             return { mode: saved, source: "manual", resolved: saved };
         }
-        if (source === "system") {
-            return { mode: "system", source: "system", resolved: systemTheme };
-        }
-        if (saved) {
-            return { mode: "manual" ? saved : systemTheme, source: "manual", resolved: saved };
-        }
         return { mode: "system", source: "system", resolved: systemTheme };
     }
 
@@ -136,10 +163,8 @@
             : (mode === "dark" || mode === "light" ? mode : "light");
 
         state.theme = resolved;
-        if (opts.persist === true) {
+        if (opts.persist === true || isSystem) {
             state.themeSource = isSystem ? "system" : "manual";
-        } else if (isSystem) {
-            state.themeSource = "system";
         }
 
         document.documentElement.setAttribute("data-theme", resolved);
@@ -175,50 +200,49 @@
         }
     }
 
-    function bindGlobalControls() {
-        if (document.__kaguraGlobalBound) return;
-        document.__kaguraGlobalBound = true;
+function bindGlobalControls() {
+    if (document.__kaguraGlobalBound) return;
+    document.__kaguraGlobalBound = true;
 
-        document.addEventListener("click", function (ev) {
-            var target = ev.target && ev.target.closest ? ev.target : null;
-            if (!target) return;
+    document.addEventListener("click", function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target : null;
+        if (!target) return;
 
-            var langBtn = target.closest(".lang-btn[data-set-lang]");
-            if (langBtn) {
-                if (langBtn.dataset.kaguraDirectBound === "1") return;
-                ev.preventDefault();
-                setLang(langBtn.getAttribute("data-set-lang"));
-                return;
+        var langBtn = target.closest(".lang-btn[data-set-lang]");
+        if (langBtn) {
+            ev.preventDefault();
+            setLang(langBtn.getAttribute("data-set-lang"));
+            return;
+        }
+
+        var themeBtn = target.closest(".theme-btn[data-set-theme]");
+        if (themeBtn) {
+            ev.preventDefault();
+            var mode = themeBtn.getAttribute("data-set-theme");
+            if (mode === "system" || mode === "dark" || mode === "light") {
+                setTheme(mode, { persist: true });
             }
+            return;
+        }
 
-            var themeBtn = target.closest(".theme-btn[data-set-theme]");
-            if (themeBtn) {
-                ev.preventDefault();
-                var mode = themeBtn.getAttribute("data-set-theme");
-                if (mode === "system" || mode === "dark" || mode === "light") {
-                    setTheme(mode, { persist: true });
-                }
-                return;
-            }
+        var toggleBtn = target.closest("#theme-toggle, #themeToggle");
+        if (toggleBtn) {
+            ev.preventDefault();
+            setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
+            return;
+        }
 
-            var toggleBtn = target.closest("#theme-toggle, #themeToggle");
-            if (toggleBtn) {
-                ev.preventDefault();
-                setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
-                return;
+        var menuBtn = target.closest("#mobile-menu-btn");
+        if (menuBtn) {
+            ev.preventDefault();
+            var nav = qs(".ms98-sidebar") || qs(".main-nav");
+            if (nav) {
+                var isOpen = nav.classList.toggle("open");
+                menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
             }
-
-            var menuBtn = target.closest("#mobile-menu-btn");
-            if (menuBtn) {
-                ev.preventDefault();
-                var nav = qs(".ms98-sidebar") || qs(".main-nav");
-                if (nav) {
-                    var isOpen = nav.classList.toggle("open");
-                    menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-                }
-            }
-        });
-    }
+        }
+    });
+}
 
     function initNavigation() {
         var page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -829,27 +853,28 @@
     });
 
     document.addEventListener("DOMContentLoaded", function () {
-        var initialTheme = detectInitialTheme();
-        state.themeSource = initialTheme.source;
-        setTheme(initialTheme.mode, { persist: false });
-        initSystemThemeListener();
-        setLang(detectInitialLang());
-        initNavigation();
-        initStats();
-        syncReleases();
-        initLightbox();
-        initReveal();
-        initCopyButtons();
-        initBootTerminal();
-        initWizard();
-        initTimelineFilters();
-        initReleaseFilters();
-        initDiscussions();
-        initEasterEgg();
-    });
+    var initialTheme = detectInitialTheme();
+    state.themeSource = initialTheme.source;
+    setTheme(initialTheme.mode, { persist: false });
+
+    initSystemThemeListener();
+    setLang(detectInitialLang());
+    initNavigation();
+    initStats();
+    syncReleases();
+    initLightbox();
+    initReveal();
+    initCopyButtons();
+    initBootTerminal();
+    initWizard();
+    initReleaseFilters();
+    initDiscussions();
+    initEasterEgg();
+});
 
     window.KaguraPortal = {
         showToast: showToast,
+        playTone: playTone,
         getState: function () { return state; }
     };
 })();
