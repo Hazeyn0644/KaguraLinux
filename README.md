@@ -51,7 +51,7 @@
 
 ## Download & Official APT Repository
 
-- **Official Website**: <https://hazeyn0644.github.io/KaguraLinux/>
+- **Official Website**: <https://kaguralinux.com.tr/>
 - **Download Full Live ISO (`v1.3.0`)**: <https://github.com/Hazeyn0644/KaguraLinux/releases/latest>
 - **Download NetInstall CD ISO (`netinstall-v1.0`, ~600 MB)**: <https://github.com/Hazeyn0644/KaguraLinux/releases/tag/netinstall-v1.0>
 - **Live Session Credentials / Canlı Oturum Girişi**: Username `kagura` / Password `live`
