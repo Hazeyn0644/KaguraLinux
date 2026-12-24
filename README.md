@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hazeyn0644.github.io/KaguraLinux/"><img src="https://img.shields.io/badge/Website-hazeyn0644.github.io-008080?style=flat-square" alt="Website"></a>
+  <a href="https://kaguralinux.com.tr"><img src="https://img.shields.io/badge/Website-kaguralinux.com.tr-008080?style=flat-square" alt="Website"></a>
   <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest"><img src="https://img.shields.io/github/v/release/Hazeyn0644/KaguraLinux?style=flat-square&color=174a91" alt="Latest Release"></a>
   <a href="https://hazeyn0644.github.io/kaguralinux-apt/"><img src="https://img.shields.io/badge/APT_Repo-osakitasann-2f77c8?style=flat-square" alt="APT Repo"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
