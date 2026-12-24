@@ -154,6 +154,24 @@
     </style>
 </head>
 <body>
+<script>
+  (function () {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") {
+      document.body.setAttribute("data-theme", t);
+      var activeKey = "system";
+      try {
+        var saved = localStorage.getItem("kagura_theme");
+        if (saved === "dark" || saved === "light") activeKey = saved;
+      } catch (e) {}
+      document.querySelectorAll(".theme-btn").forEach(function (b) {
+        var active = b.getAttribute("data-set-theme") === activeKey;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+  })();
+</script>
     <header class="topbar">
         <nav>
             <a href="../"><span data-tr>KaguraLinux Web</span><span data-en>KaguraLinux Home</span></a>
