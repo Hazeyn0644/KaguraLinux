@@ -1,6 +1,6 @@
 /* ============================================================================
    KaguraLinux Official Portal Core Engine (Zero External Dependencies)
-   - Authentic 1998 Portal Mode (OS dark mode never overrides the classic UI)
+   - Authentic 1998 Portal Mode + User Dark/Light/System Theme Switcher
    - Bilingual TR / EN Switcher + Mobile Directory Drawer
    - Real-Time GitHub Releases API Gating (No 404s)
    - Live Abacus Counters + Discussions BBS Feed + Hardware Wizard + Lightbox
@@ -16,10 +16,13 @@
     var ABACUS_BASE = "https://abacus.jasoncameron.dev";
     var ABACUS_NS = "hazeyn0644-kaguralinux";
     var VISIT_KEY = "kagura_visit_counted_v1";
+    var THEME_KEY = "kagura_theme";
+    var THEME_SOURCE_KEY = "kagura_theme_source";
 
     var state = {
         lang: "en",
         theme: "light",
+        themeSource: "system",
         releases: null,
         fullRelease: null,
         netRelease: null,
@@ -30,6 +33,15 @@
     function qs(sel, root) { return (root || document).querySelector(sel); }
     function qsa(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+    function escapeHtml(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
     function showToast(msg) {
         var t = byId("kagura-toast");
         if (!t) return;
@@ -37,6 +49,39 @@
         t.classList.add("show");
         clearTimeout(t._timer);
         t._timer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+    }
+
+    function playTone(freq, durationSec) {
+        try {
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+
+            if (!playTone._ctx) {
+                playTone._ctx = new AudioCtx();
+            }
+            var ctx = playTone._ctx;
+            if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+                ctx.resume().catch(function () {});
+            }
+
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            var now = ctx.currentTime;
+            var dur = Math.max(0.02, Number(durationSec) || 0.05);
+
+            osc.type = "square";
+            osc.frequency.setValueAtTime(Number(freq) || 600, now);
+
+            gain.gain.setValueAtTime(0.025, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + dur);
+        } catch (e) {}
     }
 
     function detectInitialLang() {
@@ -50,6 +95,7 @@
 
     function setLang(lang) {
         if (lang !== "tr" && lang !== "en") lang = "en";
+        if (state.lang === lang && document.documentElement.getAttribute("data-lang") === lang) return;
         state.lang = lang;
         document.documentElement.setAttribute("data-lang", lang);
         document.documentElement.setAttribute("lang", lang);
@@ -60,20 +106,148 @@
         document.dispatchEvent(new CustomEvent("kagura:langchange", { detail: { lang: lang } }));
     }
 
-    function detectInitialTheme() {
+    function getSavedTheme() {
+        try {
+            var saved = localStorage.getItem(THEME_KEY);
+            if (saved === "dark" || saved === "light") return saved;
+        } catch (e) {}
+        return null;
+    }
+
+    function getSavedThemeSource() {
+        try {
+            var src = localStorage.getItem(THEME_SOURCE_KEY);
+            if (src === "system" || src === "manual") return src;
+        } catch (e) {}
+        return null;
+    }
+
+    function getSystemTheme() {
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            return "dark";
+        }
         return "light";
     }
 
-    function setTheme(theme) {
-        if (theme !== "light") theme = "light";
-        state.theme = theme;
-        document.documentElement.setAttribute("data-theme", theme);
-        var btn = byId("theme-toggle");
-        if (btn) {
-            btn.innerHTML = "&#9728; Classic 98";
-            btn.setAttribute("aria-pressed", "false");
+    function detectInitialTheme() {
+        var source = getSavedThemeSource();
+        var saved = getSavedTheme();
+        var systemTheme = getSystemTheme();
+
+        if (source === "manual" && saved) {
+            return { mode: saved, source: "manual", resolved: saved };
+        }
+        return { mode: "system", source: "system", resolved: systemTheme };
+    }
+
+    function applyThemeButtons(activeKey, resolved) {
+        qsa(".theme-btn").forEach(function (b) {
+            var btnMode = b.getAttribute("data-set-theme");
+            var isActive = btnMode === activeKey;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+
+        var legacyToggle = byId("themeToggle") || byId("theme-toggle");
+        if (legacyToggle) {
+            legacyToggle.textContent = resolved === "dark" ? "Light" : "Dark";
+            legacyToggle.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
         }
     }
+
+    function setTheme(mode, options) {
+        var opts = options || {};
+        var isSystem = mode === "system";
+        var resolved = isSystem
+            ? getSystemTheme()
+            : (mode === "dark" || mode === "light" ? mode : "light");
+
+        state.theme = resolved;
+        if (opts.persist === true || isSystem) {
+            state.themeSource = isSystem ? "system" : "manual";
+        }
+
+        var modeAttr = state.themeSource === "system" ? "system" : resolved;
+        document.documentElement.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-mode", modeAttr);
+        if (document.body) {
+            document.body.setAttribute("data-theme", resolved);
+            document.body.setAttribute("data-theme-mode", modeAttr);
+        }
+
+        if (opts.persist === true) {
+            try {
+                if (isSystem) {
+                    localStorage.removeItem(THEME_KEY);
+                    localStorage.setItem(THEME_SOURCE_KEY, "system");
+                } else {
+                    localStorage.setItem(THEME_KEY, resolved);
+                    localStorage.setItem(THEME_SOURCE_KEY, "manual");
+                }
+            } catch (e) {}
+        }
+
+        var activeKey = state.themeSource === "system" ? "system" : resolved;
+        applyThemeButtons(activeKey, resolved);
+    }
+
+    function initSystemThemeListener() {
+        if (!window.matchMedia) return;
+        var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSystemThemeChange = function () {
+            if (state.themeSource !== "system" || getSavedThemeSource() === "manual") return;
+            setTheme("system", { persist: false });
+        };
+        if (darkMq.addEventListener) {
+            darkMq.addEventListener("change", onSystemThemeChange);
+        } else if (darkMq.addListener) {
+            darkMq.addListener(onSystemThemeChange);
+        }
+    }
+
+function bindGlobalControls() {
+    if (document.__kaguraGlobalBound) return;
+    document.__kaguraGlobalBound = true;
+
+    document.addEventListener("click", function (ev) {
+        var target = ev.target && ev.target.closest ? ev.target : null;
+        if (!target) return;
+
+        var langBtn = target.closest(".lang-btn[data-set-lang]");
+        if (langBtn) {
+            ev.preventDefault();
+            setLang(langBtn.getAttribute("data-set-lang"));
+            return;
+        }
+
+        var themeBtn = target.closest(".theme-btn[data-set-theme]");
+        if (themeBtn) {
+            ev.preventDefault();
+            var mode = themeBtn.getAttribute("data-set-theme");
+            if (mode === "system" || mode === "dark" || mode === "light") {
+                setTheme(mode, { persist: true });
+            }
+            return;
+        }
+
+        var toggleBtn = target.closest("#theme-toggle, #themeToggle");
+        if (toggleBtn) {
+            ev.preventDefault();
+            setTheme(state.theme === "dark" ? "light" : "dark", { persist: true });
+            return;
+        }
+
+        var menuBtn = target.closest("#mobile-menu-btn");
+        if (menuBtn) {
+            ev.preventDefault();
+            var nav = qs(".ms98-sidebar") || qs(".main-nav");
+            if (nav) {
+                var isOpen = nav.classList.toggle("open");
+                menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            }
+        }
+    });
+}
 
     function initNavigation() {
         var page = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -86,27 +260,7 @@
             }
         });
 
-        qsa(".lang-btn").forEach(function (b) {
-            b.addEventListener("click", function () {
-                setLang(b.getAttribute("data-set-lang"));
-            });
-        });
-
-        var tBtn = byId("theme-toggle");
-        if (tBtn) {
-            tBtn.addEventListener("click", function () {
-                setTheme("light");
-            });
-        }
-
-        var mBtn = byId("mobile-menu-btn");
-        var nav = qs(".ms98-sidebar") || qs(".main-nav");
-        if (mBtn && nav) {
-            mBtn.addEventListener("click", function () {
-                var open = nav.classList.toggle("open");
-                mBtn.setAttribute("aria-expanded", open ? "true" : "false");
-            });
-        }
+        bindGlobalControls();
     }
 
     function formatStatNumber(n) {
@@ -286,7 +440,8 @@
             shaBtn.classList.remove("btn-disabled");
         }
         if (noteEl) {
-            noteEl.innerHTML = '<span data-tr>Yayın tarihi: ' + (rel.published_at || "").slice(0, 10) + '</span><span data-en>Published: ' + (rel.published_at || "").slice(0, 10) + '</span>';
+            var pub = escapeHtml((rel.published_at || "").slice(0, 10));
+            noteEl.innerHTML = '<span data-tr>Yayın tarihi: ' + pub + '</span><span data-en>Published: ' + pub + '</span>';
         }
     }
 
@@ -322,9 +477,10 @@
                 if (heroCta && fullRel) {
                     var heroIso = pickBestIsoAsset(fullRel);
                     if (heroIso) {
+                        var safeTag = escapeHtml(fullRel.tag_name);
                         heroCta.href = heroIso.browser_download_url;
                         heroCta.classList.remove("btn-disabled");
-                        heroCta.innerHTML = '<span data-tr>&#128190; İndir (' + fullRel.tag_name + ' ISO)</span><span data-en>&#128190; Download ' + fullRel.tag_name + ' ISO</span>';
+                        heroCta.innerHTML = '<span data-tr>&#128190; İndir (' + safeTag + ' ISO)</span><span data-en>&#128190; Download ' + safeTag + ' ISO</span>';
                         heroCta.onclick = function () { trackIsoDownload(); };
                     }
                 }
@@ -348,13 +504,15 @@
             var iso = pickBestIsoAsset(rel);
             var sizeTxt = iso ? (iso.size >= 1e9 ? (iso.size / 1073741824).toFixed(2) + " GB" : Math.round(iso.size / 1048576) + " MB") : "-";
             var dlTxt = iso ? formatStatNumber(iso.download_count || 0) : "Building";
+            var safeTag = escapeHtml(rel.tag_name);
+            var safeUrl = escapeHtml(rel.html_url);
             var linkCell = iso
-                ? '<a href="' + iso.browser_download_url + '" style="color:var(--brand);text-decoration:underline">' + iso.name + '</a>'
+                ? '<a href="' + escapeHtml(iso.browser_download_url) + '" style="color:var(--brand);text-decoration:underline">' + escapeHtml(iso.name) + '</a>'
                 : '<span class="status-pill status-building">Building...</span>';
-            html += '<tr><td class="mono"><a href="' + rel.html_url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + rel.tag_name + '</a></td>' +
+            html += '<tr><td class="mono"><a href="' + safeUrl + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + safeTag + '</a></td>' +
                 '<td>' + linkCell + '</td>' +
-                '<td>' + sizeTxt + '</td>' +
-                '<td class="mono">' + dlTxt + '</td></tr>';
+                '<td>' + escapeHtml(sizeTxt) + '</td>' +
+                '<td class="mono">' + escapeHtml(dlTxt) + '</td></tr>';
         });
         html += '</tbody></table>';
         container.innerHTML = html;
@@ -416,19 +574,61 @@
         els.forEach(function (e) { io.observe(e); });
     }
 
+    function copyTextFallback(text) {
+        try {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-9999px";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            var ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return Boolean(ok);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function initCopyButtons() {
         qsa(".copy-box").forEach(function (box) {
             var btn = qs(".copy-btn", box);
-            if (!btn) return;
+            if (!btn || btn.dataset.kaguraCopyBound === "1") return;
+            btn.dataset.kaguraCopyBound = "1";
+
             btn.addEventListener("click", function () {
                 var clone = box.cloneNode(true);
                 var innerBtn = qs(".copy-btn", clone);
                 if (innerBtn) innerBtn.remove();
                 var text = clone.textContent.trim();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(function () {
-                        showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
-                    });
+
+                function onSuccess() {
+                    showToast(state.lang === "tr" ? "Komut panoya kopyalandı!" : "Command copied to clipboard!");
+                }
+
+                function onFail() {
+                    showToast(state.lang === "tr" ? "Kopyalama başarısız oldu." : "Copy failed.");
+                }
+
+                if (!text) {
+                    onFail();
+                    return;
+                }
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    navigator.clipboard.writeText(text)
+                        .then(onSuccess)
+                        .catch(function () {
+                            if (copyTextFallback(text)) onSuccess();
+                            else onFail();
+                        });
+                } else if (copyTextFallback(text)) {
+                    onSuccess();
+                } else {
+                    onFail();
                 }
             });
         });
@@ -502,7 +702,7 @@
                 isoRec = isTr ? "Önerilen Kalıp: Full ISO veya NetInstall (<700 MB CD-R)" : "Recommended ISO: Full ISO or NetInstall (<700 MB CD-R)";
             }
 
-            outBox.innerHTML = "<h4>" + title + "</h4><p style='margin:0 0 8px;font-size:13.5px'>" + desc + "</p><p style='margin:0;font-size:13px;font-weight:700;color:var(--brand)'>" + isoRec + "</p>";
+            outBox.innerHTML = "<h4>" + escapeHtml(title) + "</h4><p style='margin:0 0 8px;font-size:13.5px'>" + escapeHtml(desc) + "</p><p style='margin:0;font-size:13px;font-weight:700;color:var(--brand)'>" + escapeHtml(isoRec) + "</p>";
         }
 
         ramSel.addEventListener("change", compute);
@@ -518,12 +718,54 @@
         btns.forEach(function (b) {
             b.addEventListener("click", function () {
                 var kind = b.getAttribute("data-filter");
-                btns.forEach(function (x) { x.classList.toggle("active", x === b); });
+                btns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-filter") === kind); });
                 items.forEach(function (it) {
                     it.style.display = (kind === "all" || it.getAttribute("data-kind") === kind) ? "" : "none";
                 });
             });
         });
+    }
+
+    function syncFilterButtonLabels() {
+        qsa(".filter-btn[data-tr][data-en]").forEach(function (btn) {
+            btn.textContent = state.lang === "tr"
+                ? btn.getAttribute("data-tr")
+                : btn.getAttribute("data-en");
+        });
+    }
+
+    function initReleaseFilters() {
+        var bar = byId("release-filter-bar");
+        if (!bar) return;
+
+        var buttons = qsa(".filter-btn", bar);
+        var sections = qsa("[data-release-group]");
+
+        function applyFilter(filterKey) {
+            buttons.forEach(function (btn) {
+                var active = btn.getAttribute("data-filter") === filterKey;
+                btn.classList.toggle("active", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            sections.forEach(function (sec) {
+                var group = sec.getAttribute("data-release-group");
+                var visible = filterKey === "all" || group === filterKey;
+                sec.style.display = visible ? "" : "none";
+            });
+        }
+
+        bar.addEventListener("click", function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest(".filter-btn") : null;
+            if (!btn) return;
+            applyFilter(btn.getAttribute("data-filter") || "all");
+        });
+
+        syncFilterButtonLabels();
+        if (!document.__kaguraFilterLangBound) {
+            document.__kaguraFilterLangBound = true;
+            document.addEventListener("kagura:langchange", syncFilterButtonLabels);
+        }
     }
 
     function initDiscussions() {
@@ -534,15 +776,17 @@
             .then(function (list) {
                 if (!Array.isArray(list) || !list.length) return;
                 tbody.innerHTML = list.map(function (d) {
-                    var dt = (d.created_at || "").slice(0, 10);
-                    var cat = (d.category && d.category.name) ? d.category.name : "General";
-                    var user = (d.user && d.user.login) ? d.user.login : "Hazeyn0644";
+                    var dt = escapeHtml((d.created_at || "").slice(0, 10));
+                    var cat = escapeHtml((d.category && d.category.name) ? d.category.name : "General");
+                    var user = escapeHtml((d.user && d.user.login) ? d.user.login : "Hazeyn0644");
+                    var title = escapeHtml(d.title);
+                    var url = escapeHtml(d.html_url);
                     return '<tr>' +
                         '<td><span class="card-tag" style="margin:0">' + cat + '</span></td>' +
-                        '<td><a href="' + d.html_url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + d.title + '</a></td>' +
+                        '<td><a href="' + url + '" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">' + title + '</a></td>' +
                         '<td class="mono">' + user + '</td>' +
                         '<td class="mono">' + dt + '</td>' +
-                        '<td class="mono">' + (d.comments || 0) + '</td>' +
+                        '<td class="mono">' + Number(d.comments || 0) + '</td>' +
                         '</tr>';
                 }).join("");
             })
@@ -550,6 +794,7 @@
     }
 
     function triggerEasterEgg() {
+        state.easterCount += 1;
         var banner = byId("easter-banner");
         if (banner) banner.classList.add("show");
         showToast("★ OSAKITASANN 1999 CLASSIC MODE! ★");
@@ -585,8 +830,39 @@
         });
     }
 
+    window.addEventListener("storage", function (ev) {
+        if (ev.key === THEME_KEY) {
+            if (ev.newValue === "dark" || ev.newValue === "light") {
+                state.themeSource = "manual";
+                setTheme(ev.newValue, { persist: false });
+            } else if (ev.newValue === null && getSavedThemeSource() === "system") {
+                state.themeSource = "system";
+                setTheme("system", { persist: false });
+            }
+        }
+        if (ev.key === THEME_SOURCE_KEY) {
+            if (ev.newValue === "system") {
+                state.themeSource = "system";
+                setTheme("system", { persist: false });
+            } else if (ev.newValue === "manual") {
+                var saved = getSavedTheme();
+                if (saved) {
+                    state.themeSource = "manual";
+                    setTheme(saved, { persist: false });
+                }
+            }
+        }
+        if (ev.key === "kagura_lang" && (ev.newValue === "tr" || ev.newValue === "en")) {
+            setLang(ev.newValue);
+        }
+    });
+
     document.addEventListener("DOMContentLoaded", function () {
-        setTheme(detectInitialTheme());
+        var initialTheme = detectInitialTheme();
+        state.themeSource = initialTheme.source;
+        setTheme(initialTheme.mode, { persist: false });
+
+        initSystemThemeListener();
         setLang(detectInitialLang());
         initNavigation();
         initStats();
@@ -595,14 +871,16 @@
         initReveal();
         initCopyButtons();
         initBootTerminal();
-        initWizard();
+        initReleaseFilters();
         initTimelineFilters();
         initDiscussions();
         initEasterEgg();
+        initWizard();
     });
 
     window.KaguraPortal = {
         showToast: showToast,
+        playTone: playTone,
         getState: function () { return state; }
     };
 })();
