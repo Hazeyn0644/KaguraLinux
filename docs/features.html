@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KaguraLinux — Features, KaguTurbo &amp; Architecture</title>
-<meta name="description" content="Explore KaguraLinux's KaguTurbo zero-lag engine, 1998 V2 KagUpdater, KaguStore 2.1 app center, KaguWine .exe bridge, KaguMon, and KaguGuard architecture.">
+<meta name="description" content="Explore KaguraLinux's KaguTurbo optimization engine, 1998 V2 KagUpdater, KaguStore 2.1 app center, KaguWine .exe bridge, KaguMon, and KaguGuard architecture.">
 <link rel="icon" type="image/png" href="assets/logo.png">
 <script>
   (function () {
@@ -173,7 +173,7 @@
       </div>
       <div class="grid-2">
         <article class="card">
-          <span class="card-tag green">0 MS ICON LOOKUP</span>
+          <span class="card-tag green">PRE-BUILT ICON CACHE</span>
           <h3 data-tr>Ön-Önbellekli Chicago95 İkon Haritası (mmap)</h3>
           <h3 data-en>Pre-Built Chicago95 Icon Cache (mmap)</h3>
           <p data-tr>Binlerce küçük PNG/SVG ikon dosyası her uygulama açılışında diskten tek tek taranmak yerine <code>gtk-update-icon-cache</code> ile tek bir <code>icon-theme.cache</code> bellek dosyasına derlenir.</p>
@@ -181,11 +181,11 @@
         </article>
 
         <article class="card">
-          <span class="card-tag">ZERO D-BUS STALL</span>
-          <h3 data-tr>xfce-portals.conf &amp; XML xfconf Okuyucu (&lt;20 ms)</h3>
-          <h3 data-en>Zero-Timeout D-Bus Portals &amp; XML Settings</h3>
-          <p data-tr>Açık Xfce portalları (<code>default=gtk</code>), <code>NO_AT_SPI=1</code> ve <code>KaguCenter</code> içindeki alt süreç açmayan Python XML ayar okuyucusu ile 5-25 saniyelik portal beklemeleri ortadan kalkar.</p>
-          <p data-en>Explicit <code>xfce-portals.conf</code> routing, <code>NO_AT_SPI=1</code>, and direct in-memory XML parsing in <code>KaguCenter</code> eliminate 5–25s D-Bus waits and subprocess storms.</p>
+          <span class="card-tag">D-BUS PORTAL TUNING</span>
+          <h3 data-tr>xfce-portals.conf &amp; Doğrudan XML xfconf Okuyucu</h3>
+          <h3 data-en>D-Bus Portal Configuration &amp; Direct XML Settings</h3>
+          <p data-tr>Açık Xfce portalları (<code>default=gtk</code>), <code>NO_AT_SPI=1</code> ve <code>KaguCenter</code> içindeki alt süreç açmayan Python XML ayar okuyucusu uzun D-Bus portal beklemelerini azaltmayı hedefler.</p>
+          <p data-en>Explicit <code>xfce-portals.conf</code> routing, <code>NO_AT_SPI=1</code>, and direct in-memory XML parsing in <code>KaguCenter</code> aim to reduce D-Bus portal waits and extra subprocesses.</p>
         </article>
 
         <article class="card">
@@ -228,6 +228,10 @@
           <div class="ram-meta"><span>Windows 11 Idle</span><span>~2,900+ MB</span></div>
           <div class="ram-bar"><div class="ram-fill" style="width:96%;background:#dc2626">2.9+ GB</div></div>
         </div>
+        <p style="font-size:10.5px;color:#555;margin:8px 0 0">
+          <span data-tr>* Bu çubuklardaki bellek değerleri yalnızca <strong>tahmini/örnek</strong> göstergelerdir; standartlaştırılmış bir karşılaştırma (benchmark) metodolojisi yayımlanmamıştır. Gerçek kullanım donanıma, açık servislere ve oturum durumuna göre değişir.</span>
+          <span data-en>* Memory values in these bars are <strong>approximate illustrative examples</strong> only; no standardized benchmark methodology is published yet. Actual usage varies by hardware, running services, and session state.</span>
+        </p>
       </div>
 
       <div class="grid-2">
@@ -239,6 +243,8 @@
             <li data-en><strong>CPU:</strong> All 64-bit x86 CPUs including baseline <code>x86_64-v1</code> (Core 2 Duo / Athlon 64 X2).</li>
             <li data-tr><strong>Multiarch:</strong> Eski 32-bit uygulamalar ve <code>KaguWine</code> için <code>i386</code> mimarisi hazır gelir.</li>
             <li data-en><strong>Multiarch:</strong> <code>i386</code> pre-enabled out of the box for <code>KaguWine</code> and 32-bit software.</li>
+            <li data-tr><strong>ARM64 / Apple Silicon:</strong> <strong>Native ARM64 ISO desteklenmez.</strong> Apple Silicon M-serisi cihazlarda yalnızca <code>x86_64</code> UTM/QEMU öykünmesiyle deneysel olarak kullanılabilir.</li>
+            <li data-en><strong>ARM64 / Apple Silicon:</strong> <strong>Native ARM64 ISO is not supported.</strong> Apple Silicon M-series Macs can test experimentally via <code>x86_64</code> UTM/QEMU emulation.</li>
             <li data-tr><strong>Önyükleme:</strong> Hem Legacy BIOS (ISOLINUX) hem UEFI (GRUB2) hibrit ISO desteği.</li>
             <li data-en><strong>Boot:</strong> Hybrid ISO supporting both Legacy BIOS (ISOLINUX) and modern UEFI (GRUB2).</li>
           </ul>
@@ -276,8 +282,8 @@
           <span class="card-tag">1998 V2 UPDATER</span>
           <h3 data-tr>KagUpdater 2.1 (Windows Update V2 Tarzı)</h3>
           <h3 data-en>KagUpdater 2.1 (1998 Windows Update V2)</h3>
-          <p data-tr>1998 Windows Update V2 tasarımını yaşatan bağımsız sistem güncelleyici: Kritik güvenlik yamaları, Kagura bileşenleri, çekirdek, sürücüler ve 1-2-3 indirme listesi tek ekranda.</p>
-          <p data-en>Standalone 1998 Windows Update V2-style OS updater organizing critical patches, Kagura core components, kernels, and drivers with a guided 1-2-3 download checklist.</p>
+          <p data-tr>1998 Windows Update V2 tasarımını yaşatan bağımsız sistem güncelleyici: Yapılandırılmış APT depolarından gelen çekirdek, firmware, grafik/Mesa, Kagura bileşenleri ve güvenlik güncellemelerini tek ekranda listeler.</p>
+          <p data-en>Standalone 1998 Windows Update V2-style OS updater organizing kernel, firmware, graphics/Mesa, Kagura core components, and security updates from configured APT repositories with a guided 1-2-3 checklist.</p>
         </article>
 
         <article id="kaguwine" class="card">
@@ -298,8 +304,8 @@
 
         <article id="kagucenter" class="card">
           <span class="card-tag">SETTINGS ENGINE</span>
-          <h3 data-tr>KaguCenter 2.0 &amp; KaguReg</h3>
-          <h3 data-en>KaguCenter 2.0 &amp; KaguReg</h3>
+          <h3 data-tr>KaguCenter 1.3 &amp; KaguReg (<code>kagura-control 1.3.4</code>)</h3>
+          <h3 data-en>KaguCenter 1.3 &amp; KaguReg (<code>kagura-control 1.3.4</code>)</h3>
           <p data-tr>16 Win98 renk şeması, tam genişlik gradyan başlıklar, Kullanıcılar &amp; İzinler, <code>KaguTurbo</code> ayarları ve Win98 Regedit tarzı <code>KaguReg</code>.</p>
           <p data-en>16 Win98 color schemes, full-width gradient titlebars, Users &amp; Passwords, <code>KaguTurbo</code> repair tool, and Win98 Regedit-style <code>KaguReg</code>.</p>
         </article>
@@ -335,8 +341,8 @@
         </div>
         <div class="shot-card" data-full="assets/screenshots/control-updater.jpg" tabindex="0">
           <img src="assets/screenshots/control-updater.jpg" alt="KaguCenter & System Controls">
-          <div class="shot-cap" data-tr>KaguCenter 2.0 Denetim Masası &amp; Sistem Güncellemeleri</div>
-          <div class="shot-cap" data-en>KaguCenter 2.0 Control Panel &amp; System Updates</div>
+          <div class="shot-cap" data-tr>KaguCenter 1.3 Denetim Masası &amp; Sistem Güncellemeleri</div>
+          <div class="shot-cap" data-en>KaguCenter 1.3 Control Panel &amp; System Updates</div>
         </div>
         <div class="shot-card" data-full="assets/screenshots/system-properties.jpg" tabindex="0">
           <img src="assets/screenshots/system-properties.jpg" alt="KaguAbout System Properties">

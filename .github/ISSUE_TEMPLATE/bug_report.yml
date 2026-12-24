@@ -3,14 +3,35 @@ description: "KaguraLinux üzerinde karşılaştığınız bir hatayı bildirin 
 labels: ["bug"]
 body:
   - type: dropdown
-    id: version
+    id: iso_version
     attributes:
-      label: "KaguraLinux Sürümü / Version"
+      label: "Kurulum ISO Sürümü / Base ISO Version"
       options:
-        - "1.0 (Osakitasann)"
-        - "Canlı Git / Custom ISO"
+        - "1.3.0 (Osakitasann — Güncel Tam ISO / Current Full ISO)"
+        - "1.2.x (Osakitasann)"
+        - "1.1.x / 1.0 (Osakitasann)"
+        - "NetInstall (Kapalı Test / Private Test)"
+        - "Canlı Git / Özel Derleme (Custom Build)"
+        - "Bilmiyorum / Emin Değilim (Not sure)"
     validations:
       required: true
+
+  - type: input
+    id: apt_channel
+    attributes:
+      label: "Mevcut APT / Temel Paket Sürümü / Installed Base Package & Channel"
+      description: "Terminalde çalıştırın / Run in terminal: `dpkg-query -W -f='${Version}\\n' kaguralinux-base` ve/and `cat /etc/os-release`"
+      placeholder: "Örn: 1.3.2 (Osakitasann)"
+    validations:
+      required: false
+
+  - type: input
+    id: kernel_arch
+    attributes:
+      label: "Çekirdek Sürümü ve Mimari / Kernel Version & Architecture (uname -rm)"
+      placeholder: "Örn: 6.12.x-amd64 x86_64"
+    validations:
+      required: false
 
   - type: dropdown
     id: boot_mode
@@ -19,15 +40,15 @@ body:
       options:
         - "UEFI (Gerçek Donanım)"
         - "Legacy BIOS (Gerçek Donanım)"
-        - "UTM / QEMU / VirtualBox (Sanal Makine)"
+        - "UTM / QEMU / VirtualBox / VMware (Sanal Makine)"
     validations:
       required: true
 
   - type: input
     id: hardware
     attributes:
-      label: "İşlemci, RAM ve Ekran Kartı / CPU, RAM & GPU"
-      placeholder: "Örn: Intel Core 2 Duo T7500, 2 GB RAM, Intel GMA X3100"
+      label: "Masaüstü Oturumu ve Donanım / Desktop Session & Hardware (CPU, RAM, GPU)"
+      placeholder: "Örn: Xfce (X11) — Intel Core 2 Duo T7500, 2 GB RAM, Intel GMA X3100"
     validations:
       required: true
 

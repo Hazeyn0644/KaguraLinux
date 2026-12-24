@@ -148,8 +148,8 @@
       <span class="card-tag">VERIFIED GITHUB RELEASES</span>
       <h1 data-tr>ISO İndirme Merkezi &amp; Donanım Sihirbazı</h1>
       <h1 data-en>ISO Download Center &amp; Hardware Wizard</h1>
-      <p data-tr>Tüm bağlantılar GitHub Releases API üzerinden canlı doğrulanır; derlemesi süren kalıplar için kırık 404 bağlantısı sunulmaz.</p>
-      <p data-en>All ISO links are dynamically verified against GitHub Releases so unfinished builds never expose broken 404 downloads.</p>
+      <p data-tr>Güncel indirilebilir Tam ISO <strong>v1.3.0</strong>, APT paket kanalı <strong>v1.3.2</strong>&rsquo;dir (<strong>v1.3.2 Tam ISO henüz yayımlanmamıştır</strong>). Tüm bağlantılar GitHub Releases API üzerinden canlı doğrulanır; derlemesi süren kalıplar için kırık 404 bağlantısı sunulmaz.</p>
+      <p data-en>Current downloadable Full ISO is <strong>v1.3.0</strong>; the APT package channel is <strong>v1.3.2</strong> (<strong>v1.3.2 Full ISO is not yet released</strong>). All ISO links are dynamically verified against GitHub Releases so unfinished builds never expose broken 404 downloads.</p>
     </div>
 
     <section id="wizard" class="wizard-box">
@@ -242,35 +242,53 @@
 
     <section class="grid-2">
       <div class="card">
-        <h3 data-tr>Kurulu Sistemi 1.3.2&rsquo;ye Yükseltme</h3>
-        <h3 data-en>Upgrade Existing VM / PC to 1.3.2</h3>
-        <p data-tr>Mevcut KaguraLinux 1.0+ veya 1.3.x kurulumunuzu tek komutla veya <strong>KagUpdater (Sistem Güncelleme)</strong> ile yükseltin:</p>
-        <p data-en>Upgrade any existing KaguraLinux installation to 1.3.2 (KaguTurbo + KagUpdater V2 + Single Workspace) in place:</p>
+        <h3 data-tr>Kurulu Sistemi 1.3.2 APT Kanalına Yükseltme</h3>
+        <h3 data-en>Upgrade Existing VM / PC to 1.3.2 APT Channel</h3>
+        <p data-tr>Mevcut KaguraLinux 1.0+ veya 1.3.x kurulumunuzu tek komutla veya <strong>KagUpdater (Sistem Güncelleme)</strong> ile güncelleyebilirsiniz:</p>
+        <p data-en>Upgrade any existing KaguraLinux installation to the 1.3.2 APT package channel (KaguTurbo + KagUpdater V2 + Single Workspace) in place:</p>
         <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sudo apt update
 sudo apt full-upgrade -y
 sudo /usr/lib/kaguralinux/kaguturbo-apply</div>
       </div>
 
       <div class="card">
-        <h3 data-tr>SHA256 Doğrulama &amp; Linux dd</h3>
-        <h3 data-en>SHA256 Verify &amp; USB Flash (dd)</h3>
-        <p data-tr>USB belleğe yazdırmadan önce mutlaka sağlama toplamını doğrulayın:</p>
-        <p data-en>Verify ISO integrity before flashing to USB media:</p>
+        <span class="card-tag amber">USB &bull; DATA LOSS WARNING</span>
+        <h3 data-tr>SHA256 Doğrulama &amp; Güvenli USB Yazdırma (Linux / macOS)</h3>
+        <h3 data-en>SHA256 Verify &amp; Safe USB Flashing (Linux / macOS)</h3>
+        <p style="border-left:3px solid #dc2626;padding:6px 8px;background:#fef2f2;color:#7f1d1d;font-size:11.5px;margin:6px 0 8px">
+          <span data-tr><strong>VERİ KAYBI UYARISI:</strong> <code>dd</code> komutu hedef diskteki <strong>tüm verileri geri dönülemez biçimde siler</strong>. Yazdırmadan önce disk modelini ve kapasitesini doğrulayın. Her zaman bir bölüm (<code>/dev/&lt;DISK&gt;1</code> veya <code>/dev/disk&lt;N&gt;s1</code>) yerine <strong>bütün USB disk aygıtını</strong> (<code>/dev/&lt;DISK&gt;</code> veya <code>/dev/rdisk&lt;N&gt;</code>) hedefleyin.</span>
+          <span data-en><strong>DATA LOSS WARNING:</strong> <code>dd</code> irreversibly overwrites <strong>all data on the target disk</strong>. Verify the disk model and size first. Always target the <strong>whole USB disk</strong> (<code>/dev/&lt;DISK&gt;</code> or <code>/dev/rdisk&lt;N&gt;</code>), <strong>never</strong> a partition (<code>/dev/&lt;DISK&gt;1</code> or <code>/dev/disk&lt;N&gt;s1</code>).</span>
+        </p>
+        <p style="font-size:11.5px;margin:6px 0 4px"><strong data-tr>1. Linux (SHA256 doğrulama + lsblk + dd):</strong><strong data-en>1. Linux (SHA256 verify + lsblk + dd):</strong></p>
         <div class="copy-box"><button class="copy-btn" type="button">Copy</button>sha256sum -c kaguralinux-*.iso.sha256
-sudo dd if=kaguralinux-*-osakitasann-amd64.iso \
-  of=/dev/sdX bs=4M status=progress oflag=sync</div>
+lsblk -d -o NAME,SIZE,MODEL,TRAN
+sudo dd if=kaguralinux-1.3.0-osakitasann-amd64.iso \
+  of=/dev/&lt;DISK&gt; bs=4M status=progress oflag=sync</div>
+        <p style="font-size:11.5px;margin:8px 0 4px"><strong data-tr>2. macOS (SHA256 doğrulama + diskutil + dd):</strong><strong data-en>2. macOS (SHA256 verify + diskutil + dd):</strong></p>
+        <div class="copy-box"><button class="copy-btn" type="button">Copy</button>shasum -a 256 -c kaguralinux-*.iso.sha256
+diskutil list
+diskutil unmountDisk /dev/disk&lt;N&gt;
+sudo dd if=kaguralinux-1.3.0-osakitasann-amd64.iso \
+  of=/dev/rdisk&lt;N&gt; bs=4m
+diskutil eject /dev/disk&lt;N&gt;</div>
+        <p style="font-size:10.5px;color:#555;margin:4px 0 0">
+          <span data-tr>Not: macOS BSD <code>dd</code>, GNU <code>status=progress</code> seçeneğini desteklemez. Yazdırma sırasında ilerlemeyi görmek için <code>Ctrl+T</code> tuşlarına basabilirsiniz.</span>
+          <span data-en>Note: macOS BSD <code>dd</code> does not support GNU <code>status=progress</code>. Press <code>Ctrl+T</code> during transfer to check progress.</span>
+        </p>
       </div>
     </section>
 
     <article class="card" style="margin-top:12px">
-      <span class="card-tag green">VM TUNING</span>
-      <h3 data-tr>UTM / VirtualBox / KVM Performans Ayarları</h3>
-      <h3 data-en>UTM / VirtualBox / KVM Performance Settings</h3>
+      <span class="card-tag green">ARCHITECTURE &amp; VM TUNING</span>
+      <h3 data-tr>Mimari Desteği &amp; UTM / VirtualBox / KVM Ayarları</h3>
+      <h3 data-en>Architecture Support &amp; UTM / VirtualBox / KVM Settings</h3>
       <ul>
-        <li data-tr><strong>VirtualBox / KVM (x86 PC):</strong> <code>KVM/Paravirtualization</code> + <code>virtio-gpu</code> veya <code>VMSVGA</code> ve en az <strong>2 çekirdek / 2 GB RAM</strong> seçin.</li>
+        <li data-tr><strong>Hedef Mimari:</strong> Yerel <code>x86_64</code> (<code>amd64</code>) + 32-bit uyumluluk için <code>i386</code> multiarch etkindir. <strong>Native ARM64 ISO desteği yoktur.</strong></li>
+        <li data-en><strong>Target Architecture:</strong> Native <code>x86_64</code> (<code>amd64</code>) with <code>i386</code> multiarch enabled. <strong>Native ARM64 ISO is not supported.</strong></li>
+        <li data-tr><strong>VirtualBox / KVM (x86_64 PC):</strong> <code>KVM/Paravirtualization</code> + <code>virtio-gpu</code> veya <code>VMSVGA</code> ve en az <strong>2 çekirdek / 2 GB RAM</strong> seçin.</li>
         <li data-en><strong>x86_64 PC Hosts:</strong> Enable hardware virtualization (<code>VT-x / AMD-V</code>) and <code>virtio-gpu</code> or <code>VMSVGA</code>.</li>
-        <li data-tr><strong>Apple Silicon (M1–M4 UTM):</strong> <code>x86_64</code> ISO&rsquo;su öykünme (TCG) kullandığından UTM &rarr; QEMU ayarlarında en fazla 4 çekirdek verip <code>virtio-ramfb-gl</code> + <code>kaguturbo-apply</code> kullanın.</li>
-        <li data-en><strong>Apple Silicon (UTM):</strong> Because <code>x86_64</code> runs under QEMU TCG emulation on ARM hosts, allocate 4 vCPUs, <code>virtio-ramfb</code>, and keep compositor OFF (default).</li>
+        <li data-tr><strong>Apple Silicon (M-serisi UTM):</strong> Yerel ARM64 ISO bulunmadığından <code>x86_64</code> ISO&rsquo;su UTM/QEMU altında TCG öykünmesi ile deneysel çalışır; en fazla 4 çekirdek verip <code>virtio-ramfb-gl</code> + <code>kaguturbo-apply</code> kullanın.</li>
+        <li data-en><strong>Apple Silicon (M-series UTM):</strong> There is no native ARM64 ISO; the <code>x86_64</code> ISO runs experimentally under QEMU TCG emulation. Allocate up to 4 vCPUs, <code>virtio-ramfb</code>, and keep compositor OFF (default).</li>
       </ul>
     </article>
 

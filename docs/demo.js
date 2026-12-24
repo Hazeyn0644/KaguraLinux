@@ -204,7 +204,7 @@
             } else if (low === "whoami") {
                 reply = "kagura";
             } else if (low === "apt list") {
-                reply = "kaguralinux-base/osakitasann 1.3.2 all (KaguTurbo + Single-Workspace Lock)\nkagura-updater/osakitasann 2.1.0 all (KagUpdater — 1998 Windows Update V2 System Updater)\nkagura-store/osakitasann 2.1.0 all (KaguStore 2.1 — Application Store & App Updates)\nkagura-control/osakitasann 1.3.4 all (KaguCenter 2.0 + XML Fast-Path + KaguReg)\nkagura-wine/osakitasann 1.0.0 all (KaguWine — 1-Click .exe/.msi Bridge)\nkagura-monitor/osakitasann 1.3.0 all (KaguMon — Ctrl+Alt+Del Hardware & Stress Monitor)\nkagura-guard/osakitasann 1.3.0 all (KaguGuard — Optional inotify + SHA-256 Shield)";
+                reply = "kaguralinux-base/osakitasann 1.3.2 all (KaguTurbo + Single-Workspace Lock)\nkagura-updater/osakitasann 2.1.0 all (KagUpdater — 1998 Windows Update V2 System Updater)\nkagura-store/osakitasann 2.1.0 all (KaguStore 2.1 — Application Store & App Updates)\nkagura-control/osakitasann 1.3.4 all (KaguCenter 1.3 + XML Fast-Path + KaguReg)\nkagura-wine/osakitasann 1.0.0 all (KaguWine — 1-Click .exe/.msi Bridge)\nkagura-monitor/osakitasann 1.3.0 all (KaguMon — Ctrl+Alt+Del Hardware & Stress Monitor)\nkagura-guard/osakitasann 1.3.0 all (KaguGuard — Optional inotify + SHA-256 Shield)";
             } else if (low === "ls") {
                 reply = "Desktop  Documents  Downloads  KaguSearch  Pictures";
             } else {

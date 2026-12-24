@@ -220,10 +220,18 @@
         <h2 data-en>Build From Source (Reproducible Container Workflow)</h2>
       </div>
       <div class="card">
+        <p data-tr><strong>Doğrulanmış önkoşullar:</strong> <code>linux/amd64</code> konteyner destekli <strong>Docker</strong> veya <strong>OrbStack</strong> (<code>live-build</code> ISO aşaması <code>--privileged</code> bayrağı kullanır). Gerekli tüm Debian Trixie araçları (<code>live-build</code>, <code>dpkg-dev</code>, <code>reprepro</code>, <code>xorriso</code>, <code>squashfs-tools</code>, <code>isolinux</code>, <code>grub-efi-{amd64,ia32}-bin</code>, <code>grub-pc-bin</code>, <code>gnupg</code>) <code>build/Dockerfile.builder</code> içinde otomatik kurulur.</p>
+        <p data-en><strong>Verified prerequisites:</strong> <strong>Docker</strong> or <strong>OrbStack</strong> with <code>linux/amd64</code> container support (the <code>live-build</code> ISO step runs with <code>--privileged</code>). All required Debian Trixie tools (<code>live-build</code>, <code>dpkg-dev</code>, <code>reprepro</code>, <code>xorriso</code>, <code>squashfs-tools</code>, <code>isolinux</code>, <code>grub-efi-{amd64,ia32}-bin</code>, <code>grub-pc-bin</code>, <code>gnupg</code>) are installed automatically via <code>build/Dockerfile.builder</code>.</p>
         <div class="copy-box"><button class="copy-btn" type="button">Copy</button>git clone https://github.com/Hazeyn0644/KaguraLinux.git
 cd KaguraLinux
-./build/build-iso.sh         # Full zstd Desktop ISO
-./build/build-netinstall-iso.sh  # NetInstall (&lt;700 MB CD-R)</div>
+./build/build-debs.sh           # .deb paketleri -> out/debs/
+./build/build-iso.sh            # Full zstd Desktop ISO + .sha256 -> out/
+./build/build-netinstall-iso.sh # NetInstall ISO (kapali test / private test) -> out/
+./build/publish-apt.sh          # GPG imzali APT deposu -> apt-repo/</div>
+        <p style="font-size:11px;margin:8px 0 0">
+          <span data-tr><strong>Not:</strong> <code>./build/publish-apt.sh</code> yalnızca bakımcı içindir ve <code>.secrets/kaguralinux-signing-key.asc</code> konumunda özel GPG anahtarı gerektirir. Özel anahtarları asla Git deposuna eklemeyin.</span>
+          <span data-en><strong>Note:</strong> <code>./build/publish-apt.sh</code> is maintainer-only and requires a private GPG signing key at <code>.secrets/kaguralinux-signing-key.asc</code>. Never commit private keys to Git.</span>
+        </p>
       </div>
     </section>
 
