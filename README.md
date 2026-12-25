@@ -49,7 +49,7 @@
   - **KaguWelcome** (`kagura-welcome` `1.2.3`): Live language selector (TR/EN) + installer launcher in Live mode; onboarding wizard once installed.
   - **KaguAbout** (`kagura-about` `1.2.2`): Windows 2000-style *System Properties* hardware &amp; OS dialog.
   - **KaguMines** &amp; **KaguPaint** (`kagura-classic-apps` `1.2.2`): Pure Python/GTK3 Win95 Minesweeper and raster Paint editor.
-  - `kagura-sounds` (`1.2.1`): Royalty-free synthesized 90s startup, shutdown, and alert chimes.
+  - `kagura-sounds` (`1.2.1`): Procedurally synthesized 90s startup, shutdown, and alert chimes.
   - `kagura-profile-{lite,standard,modern}` (`1.3.0` / `1.2.1` / `1.2.1`): Hardware-tailored profile metapackages for Core 2 Duo to modern PCs.
 - **Bilingual**: Full Turkish (`tr_TR.UTF-8`, TR-Q) and English (`en_US.UTF-8`, US) support.
 
