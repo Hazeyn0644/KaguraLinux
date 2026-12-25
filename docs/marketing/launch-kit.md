@@ -48,7 +48,7 @@ Bu dosya, **KaguraLinux** dağıtımını Linux ve retro masaüstü camiasına d
 ```markdown
 Merhaba arkadaşlar,
 
-Kendi geliştirdiğim ve **Azumanga Daioh**'daki Kagura karakterinden ilham alan açık kaynaklı (GPL-3.0) Linux dağıtımım **KaguraLinux**'u (kod adı: *Osakitasann*) sizlerle paylaşmak ve gerçek donanım testlerinizi/geri bildirimlerinizi almak istiyorum.
+Kendi geliştirdiğim ve **Azumanga Daioh**'daki Kagura karakterinden ilham alan açık kaynaklı (GPL-3.0-or-later) Linux dağıtımım **KaguraLinux**'u (kod adı: *Osakitasann*) sizlerle paylaşmak ve gerçek donanım testlerinizi/geri bildirimlerinizi almak istiyorum.
 
 ### Neden Böyle Bir Dağıtım?
 Günümüzde birçok dağıtım ya çok ağırlaşıyor ya da eski/modern görünüm arasında tutarsız kalıyor. KaguraLinux'un iki temel amacı var:
@@ -126,7 +126,7 @@ I would like to submit my Linux distribution, KaguraLinux, for inclusion on Dist
 - Developer / Maintainer: Hamza Baybars Boyraz (Hazeyn0644)
 
 Short Description:
-KaguraLinux is a lightweight, GPL-3.0 open-source desktop Linux distribution inspired by Kagura from Azumanga Daioh. Blending 1990s Windows and Y2K / Web 1.0 aesthetics with low-resource engineering (zram-tools, earlyoom, non-composited Xfce keeping idle RAM under ~450 MB), it supports systems ranging from Intel Core 2 Duo (2 GB RAM, Legacy BIOS) to modern UEFI/NVMe hardware. It ships custom GTK3 desktop utilities (kagura-welcome, kagura-about, kagura-updater, kagura-control, kagura-sounds), Audacious in Classic Winamp skin mode, Y2K-styled Firefox ESR, and a Calamares installer.
+KaguraLinux is a lightweight, GPL-3.0-or-later open-source desktop Linux distribution inspired by Kagura from Azumanga Daioh. Blending 1990s Windows and Y2K / Web 1.0 aesthetics with low-resource engineering (zram-tools, earlyoom, non-composited Xfce keeping idle RAM under ~450 MB), it supports systems ranging from Intel Core 2 Duo (2 GB RAM, Legacy BIOS) to modern UEFI/NVMe hardware. It ships custom GTK3 desktop utilities (kagura-welcome, kagura-about, kagura-updater, kagura-control, kagura-sounds), Audacious in Classic Winamp skin mode, Y2K-styled Firefox ESR, and a Calamares installer.
 
 Live Session Credentials: Username `kagura`, Password `live`.
 
