@@ -17,16 +17,39 @@ decide the license of logos, wallpapers, screenshots, or audio assets.
 
 ## Desktop wallpapers
 
-The four current `kagura-clouds-*.jpg` files were made by placing the
-KaguraLinux logo over a Windows 95/98-era "Clouds" wallpaper. The underlying
-Microsoft-era image has not been cleared for redistribution by a license or
-permission documented in this repository.
+The four previous `kagura-clouds-*.jpg` files — which placed the KaguraLinux logo
+over a Windows 95/98-era "Clouds" wallpaper — have been **removed and replaced**.
 
-**Remediation:** replace the derivative backgrounds with an original,
-independently generated blue-sky-and-cloud composition. Preserve the
-KaguraLinux logo as a separately composited layer. Until replacement and
-review are complete, do not describe the existing wallpaper backgrounds as
-wholly original KaguraLinux artwork.
+The current four wallpaper variants (`1920×1080`, 16:9 JPEG quality 95) are
+composited from two independent layers:
+
+- **Background sky & clouds:** generated on **2026-12-25** using **Krea 2 Large**
+  (`file:318993f5-5f42-4690-a72e-28cdbaceb5b8`). The generation was prompt-only,
+  did not use or trace the Microsoft Windows 95/98 Clouds image as a reference,
+  and contains no logo or text.
+  - Source URL:
+    https://gen.krea.ai/images/provenance/1f551d11-247f-4980-9e71-181c3fab52bd/0-11e174c764f7.png
+  - Native source dimensions: `1376×768` PNG (center-cropped to 16:9 and scaled
+    to `1920×1080` with Lanczos resampling).
+- **Foreground logo layer:** the existing maintainer-directed Google Gemini
+  KaguraLinux logo (`assets/logo-master.png`), composited separately with a
+  subtle soft white halo behind the layer for contrast across dark sky and cloud
+  areas. Logo artwork, proportions, and colors were not altered.
+
+| File | Resolution | Logo Size | Position |
+|---|---|---|---|
+| `kagura-clouds-default.jpg` | `1920×1080` | `212×259` | Top-right (`1593, 97`) |
+| `kagura-clouds-center.jpg` | `1920×1080` | `371×454` | Center (`774, 313`) |
+| `kagura-clouds-large.jpg` | `1920×1080` | `495×605` | Center (`712, 237`) |
+| `kagura-clouds-bottom-right.jpg` | `1920×1080` | `212×259` | Bottom-right (`1593, 713`) |
+
+The same four files are installed under
+`packages/kaguralinux-base/usr/share/backgrounds/kaguralinux/` and symlinked
+from `packages/kaguralinux-base/usr/share/backgrounds/xfce/`.
+
+No separate media-asset license has been declared for these wallpapers yet. Do
+not assume that the software's GPL-3.0-or-later license applies to the artwork
+or grant any unselected license terms.
 
 ## System sounds
 
@@ -55,21 +78,3 @@ Chicago95 theme, icon, and cursor materials are separate third-party assets.
 Their upstream notices and file-level license metadata must be preserved.
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the known source
 repositories and the remaining license-mapping work.
-
-
-## Original wallpaper replacement candidate
-
-On 2026-12-25, an independent blue-sky-and-cumulus background was generated
-for KaguraLinux using Krea 2 Large. The generation was prompt-only and did
-not use the Microsoft Windows 95/98 Clouds image as a reference. It contains
-no logo or text so the existing KaguraLinux logo can be composited as a
-separate layer.
-
-- Krea asset: `file:318993f5-5f42-4690-a72e-28cdbaceb5b8`
-- Generated image URL:
-  https://gen.krea.ai/images/provenance/1f551d11-247f-4980-9e71-181c3fab52bd/0-11e174c764f7.png
-
-This is a replacement candidate only. It has not yet been visually reviewed
-and integrated into the repository. The existing four Windows Clouds-derived
-wallpapers remain in the tree until the replacement variants are approved,
-generated from this new source, and tested.
