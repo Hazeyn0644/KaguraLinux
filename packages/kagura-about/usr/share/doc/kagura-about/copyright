@@ -1,0 +1,21 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: kagura-about
+Source: https://github.com/Hazeyn0644/KaguraLinux
+
+Files: *
+Copyright: 2026 Hamza Baybars Boyraz (Hazeyn0644)
+License: GPL-3.0-or-later
+ This package contains original KaguraLinux software code and package
+ integration files authored for the KaguraLinux project.
+ .
+ You may redistribute and/or modify this software under the terms of the
+ GNU General Public License as published by the Free Software Foundation,
+ either version 3 of the License, or (at your option) any later version.
+ .
+ This software is distributed in the hope that it will be useful, but
+ WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+ or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+ for more details.
+ .
+ On Debian systems, the complete text of GPL version 3 is available in
+ /usr/share/common-licenses/GPL-3.

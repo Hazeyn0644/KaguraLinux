@@ -22,6 +22,7 @@ XCUR_MAGIC = b"Xcur"
 XCUR_IMAGE_TYPE = 0xFFFD0002
 
 REPO_URL = "https://github.com/grassmunk/Chicago95.git"
+CHICAGO95_COMMIT = "5da19b8b1e2a886ebf6628403023d5fac3acc3ee"
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ICONS_OUT_DIR = ROOT_DIR / "packages" / "kaguralinux-base" / "usr" / "share" / "icons"
 
@@ -202,6 +203,26 @@ def main() -> None:
                 REPO_URL,
                 str(repo_dir),
             ],
+            check=True,
+        )
+        # The shallow clone starts at the upstream default branch HEAD, which
+        # may move beyond our pinned revision. Fetch the exact commit explicitly
+        # so the build remains reproducible even after upstream advances.
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo_dir),
+                "fetch",
+                "--depth",
+                "1",
+                "origin",
+                CHICAGO95_COMMIT,
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(repo_dir), "checkout", "--detach", "FETCH_HEAD"],
             check=True,
         )
         subprocess.run(

@@ -10,13 +10,14 @@ locale-gen
 
 echo "KaguraLinux NetInstall: Installing Chicago95 installer theme..."
 TMP_DIR="$(mktemp -d)"
-curl -fsSL https://github.com/grassmunk/Chicago95/archive/refs/heads/master.tar.gz \
+CHICAGO95_COMMIT="5da19b8b1e2a886ebf6628403023d5fac3acc3ee"
+curl -fsSL https://github.com/grassmunk/Chicago95/archive/${CHICAGO95_COMMIT}.tar.gz \
   | tar -xz -C "${TMP_DIR}"
 mkdir -p /usr/share/themes /usr/share/icons
-cp -a "${TMP_DIR}/Chicago95-master/Theme/Chicago95" /usr/share/themes/
-cp -a "${TMP_DIR}/Chicago95-master/Icons/Chicago95" /usr/share/icons/
-if [ -d "${TMP_DIR}/Chicago95-master/Cursors/Chicago95_Emerald" ]; then
-  cp -a "${TMP_DIR}/Chicago95-master/Cursors/Chicago95_Emerald" /usr/share/icons/
+cp -a "${TMP_DIR}/Chicago95-${CHICAGO95_COMMIT}/Theme/Chicago95" /usr/share/themes/
+cp -a "${TMP_DIR}/Chicago95-${CHICAGO95_COMMIT}/Icons/Chicago95" /usr/share/icons/
+if [ -d "${TMP_DIR}/Chicago95-${CHICAGO95_COMMIT}/Cursors/Chicago95_Emerald" ]; then
+  cp -a "${TMP_DIR}/Chicago95-${CHICAGO95_COMMIT}/Cursors/Chicago95_Emerald" /usr/share/icons/
 fi
 rm -rf "${TMP_DIR}"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate royalty-free 90s retro synth/chime WAV files for kagura-sounds."""
+"""Generate procedurally synthesized 90s retro synth/chime WAV files for kagura-sounds."""
 
 import math
 from pathlib import Path

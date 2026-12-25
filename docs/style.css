@@ -247,11 +247,12 @@ a:hover {
 .ms98-mast-clouds {
     width: 155px;
     position: relative;
-    background: url("assets/clouds-bg.jpg") center/cover no-repeat;
+    background: url("assets/kaguralinux-web-sky.jpg") center/cover no-repeat;
 }
 
 [data-theme="dark"] .ms98-mast-clouds {
-    background: url("assets/clouds-bg-grayscale.png") center/cover no-repeat;
+    background: url("assets/kaguralinux-web-sky.jpg") center/cover no-repeat;
+    filter: grayscale(1);
 }
 
 .ms98-mast-clouds::after {
@@ -1255,7 +1256,7 @@ a:hover {
     border-radius: var(--radius-sm);
     box-shadow: var(--bevel-in), var(--shadow-lg);
     overflow: hidden;
-    background: #3a6ea5 url("assets/clouds-bg.jpg") center/cover no-repeat;
+    background: #3a6ea5 url("assets/kaguralinux-web-sky.jpg") center/cover no-repeat;
     user-select: none;
 }
 

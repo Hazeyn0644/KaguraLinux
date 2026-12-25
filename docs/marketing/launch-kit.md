@@ -48,7 +48,7 @@ Bu dosya, **KaguraLinux** dağıtımını Linux ve retro masaüstü camiasına d
 ```markdown
 Merhaba arkadaşlar,
 
-Kendi geliştirdiğim ve **Azumanga Daioh**'daki Kagura karakterinden ilham alan açık kaynaklı (GPL-3.0) Linux dağıtımım **KaguraLinux**'u (kod adı: *Osakitasann*) sizlerle paylaşmak ve gerçek donanım testlerinizi/geri bildirimlerinizi almak istiyorum.
+Kendi geliştirdiğim ve **Azumanga Daioh**'daki Kagura karakterinden ilham alan açık kaynaklı (GPL-3.0-or-later) Linux dağıtımım **KaguraLinux**'u (kod adı: *Osakitasann*) sizlerle paylaşmak ve gerçek donanım testlerinizi/geri bildirimlerinizi almak istiyorum.
 
 ### Neden Böyle Bir Dağıtım?
 Günümüzde birçok dağıtım ya çok ağırlaşıyor ya da eski/modern görünüm arasında tutarsız kalıyor. KaguraLinux'un iki temel amacı var:
@@ -58,7 +58,7 @@ Günümüzde birçok dağıtım ya çok ağırlaşıyor ya da eski/modern görü
    - `kagura-about`: Windows 2000 tarzı *Sistem Özellikleri* ve donanım özeti penceresi.
    - `kagura-updater`: Windows 2000 tarzı tek tıkla grafik güncelleme yöneticisi.
    - `kagura-control`: Windows 95/98 tarzı Denetim Masası (4 resmi bulut duvar kağıdı, sistem sesleri, klavye, `zram`/compositor).
-   - `kagura-sounds`: Telifsiz sentezlenmiş 90'lar açılış/bildirim sesleri.
+   - `kagura-sounds`: Matematiksel olarak sentezlenmiş 90'lar açılış/bildirim sesleri.
    - Klasik Winamp arayüzlü **Audacious** + Y2K tarzı **Firefox ESR** ve çevrimdışı Web 1.0 başlangıç sayfası.
 
 ### İndirme ve Test Bilgileri
@@ -90,7 +90,7 @@ Eski dizüstü veya masaüstü cihazlarınızda Live USB ya da sanal makinede de
   - `kagura-control` (Win95/98 Control Panel)
   - `kagura-updater` (Win2000 Update Manager)
   - `kagura-welcome` (Dual-mode Live/Installed wizard)
-  - `kagura-sounds` (Synthesized royalty-free 90s chimes)
+  - `kagura-sounds` (Procedurally synthesized 90s chimes)
 - **Boot:** Custom Windows 95/98-style Clouds Plymouth splash with scrolling animated boot bar
 - **Source & ISO:** https://github.com/Hazeyn0644/KaguraLinux
 ```
@@ -126,7 +126,7 @@ I would like to submit my Linux distribution, KaguraLinux, for inclusion on Dist
 - Developer / Maintainer: Hamza Baybars Boyraz (Hazeyn0644)
 
 Short Description:
-KaguraLinux is a lightweight, GPL-3.0 open-source desktop Linux distribution inspired by Kagura from Azumanga Daioh. Blending 1990s Windows and Y2K / Web 1.0 aesthetics with low-resource engineering (zram-tools, earlyoom, non-composited Xfce keeping idle RAM under ~450 MB), it supports systems ranging from Intel Core 2 Duo (2 GB RAM, Legacy BIOS) to modern UEFI/NVMe hardware. It ships custom GTK3 desktop utilities (kagura-welcome, kagura-about, kagura-updater, kagura-control, kagura-sounds), Audacious in Classic Winamp skin mode, Y2K-styled Firefox ESR, and a Calamares installer.
+KaguraLinux is a lightweight, GPL-3.0-or-later open-source desktop Linux distribution inspired by Kagura from Azumanga Daioh. Blending 1990s Windows and Y2K / Web 1.0 aesthetics with low-resource engineering (zram-tools, earlyoom, non-composited Xfce keeping idle RAM under ~450 MB), it supports systems ranging from Intel Core 2 Duo (2 GB RAM, Legacy BIOS) to modern UEFI/NVMe hardware. It ships custom GTK3 desktop utilities (kagura-welcome, kagura-about, kagura-updater, kagura-control, kagura-sounds), Audacious in Classic Winamp skin mode, Y2K-styled Firefox ESR, and a Calamares installer.
 
 Live Session Credentials: Username `kagura`, Password `live`.
 

@@ -3,7 +3,8 @@ set -e
 
 echo "KaguraLinux: Installing Chicago95 theme & icons..."
 TMP_DIR="$(mktemp -d)"
-git clone --depth 1 https://github.com/grassmunk/Chicago95.git "${TMP_DIR}/Chicago95"
+git clone https://github.com/grassmunk/Chicago95.git "${TMP_DIR}/Chicago95"
+git -C "${TMP_DIR}/Chicago95" checkout --detach 5da19b8b1e2a886ebf6628403023d5fac3acc3ee
 
 mkdir -p /usr/share/themes /usr/share/icons
 cp -a "${TMP_DIR}/Chicago95/Theme/Chicago95" /usr/share/themes/
