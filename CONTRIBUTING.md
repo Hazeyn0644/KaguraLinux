@@ -39,7 +39,7 @@ Follow concise conventional commit prefixes where helpful (e.g., `docs: ...`, `f
 - **Naming convention:** User-facing native tools use `Kagu*` branding while Debian package names (`kagura-*`) and `/usr/bin/kagura-*` paths remain unchanged for APT upgrade compatibility.
 - **Bilingual UI & docs:** Maintain meaning parity between Turkish (`tr_TR.UTF-8` / `data-tr`) and English (`en_US.UTF-8` / `data-en`) wherever both languages are present.
 - **Version policy:** Do not bump OS versions or Debian package versions unless the PR specifically requires and documents a release change.
-- **Licensing:** Project work is licensed under GPL-3.0 (see [LICENSE](LICENSE)). Do not submit third-party assets, fonts, icons, sounds, or code without clear license compatibility and attribution.
+- **Licensing:** Original KaguraLinux software code is licensed under **GPL-3.0-or-later** (see [LICENSE](LICENSE)). Third-party components and assets are not relicensed by this choice; preserve their original notices and review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md). Do not submit third-party assets, fonts, icons, sounds, or code without clear license compatibility and attribution.
 
 ## Testing Expectations
 
