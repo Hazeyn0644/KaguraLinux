@@ -55,3 +55,21 @@ Chicago95 theme, icon, and cursor materials are separate third-party assets.
 Their upstream notices and file-level license metadata must be preserved.
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the known source
 repositories and the remaining license-mapping work.
+
+
+## Original wallpaper replacement candidate
+
+On 2026-12-25, an independent blue-sky-and-cumulus background was generated
+for KaguraLinux using Krea 2 Large. The generation was prompt-only and did
+not use the Microsoft Windows 95/98 Clouds image as a reference. It contains
+no logo or text so the existing KaguraLinux logo can be composited as a
+separate layer.
+
+- Krea asset: `file:318993f5-5f42-4690-a72e-28cdbaceb5b8`
+- Generated image URL:
+  https://gen.krea.ai/images/provenance/1f551d11-247f-4980-9e71-181c3fab52bd/0-11e174c764f7.png
+
+This is a replacement candidate only. It has not yet been visually reviewed
+and integrated into the repository. The existing four Windows Clouds-derived
+wallpapers remain in the tree until the replacement variants are approved,
+generated from this new source, and tested.
