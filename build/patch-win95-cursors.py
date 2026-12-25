@@ -205,8 +205,24 @@ def main() -> None:
             ],
             check=True,
         )
+        # The shallow clone starts at the upstream default branch HEAD, which
+        # may move beyond our pinned revision. Fetch the exact commit explicitly
+        # so the build remains reproducible even after upstream advances.
         subprocess.run(
-            ["git", "-C", str(repo_dir), "checkout", "--detach", CHICAGO95_COMMIT],
+            [
+                "git",
+                "-C",
+                str(repo_dir),
+                "fetch",
+                "--depth",
+                "1",
+                "origin",
+                CHICAGO95_COMMIT,
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(repo_dir), "checkout", "--detach", "FETCH_HEAD"],
             check=True,
         )
         subprocess.run(
