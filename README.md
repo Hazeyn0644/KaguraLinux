@@ -89,11 +89,11 @@ sudo apt-get update && sudo apt-get full-upgrade
 
 ### Founding Supporters / Kurucu Destekçiler
 
-- **[Netiwahu](https://github.com/netIwahu)** (`@netIwahu`) — **Founding Supporter / Kurucu Destekçi**
+- **[Iwahu](https://github.com/Iwahuu)** (`@Iwahuu`) — **Founding Supporter / Kurucu Destekçi**
 
-> We sincerely thank Netiwahu for believing in KaguraLinux and supporting its development. Netiwahu is one of our Founding Supporters.
+> We sincerely thank Iwahu for believing in KaguraLinux and supporting its development. Iwahu is one of our Founding Supporters.
 >
-> KaguraLinux'a duyduğu güven ve verdiği değerli destek için Netiwahu'ya teşekkür ederiz. Kendisi, projemizin Kurucu Destekçilerinden biridir.
+> KaguraLinux'a duyduğu güven ve verdiği değerli destek için Iwahu'ya teşekkür ederiz. Kendisi, projemizin Kurucu Destekçilerinden biridir.
 
 ---
 
