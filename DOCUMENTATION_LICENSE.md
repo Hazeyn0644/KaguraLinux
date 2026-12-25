@@ -18,7 +18,7 @@ This document defines the licensing boundary between **original KaguraLinux soft
 | **Original maintainer-authored documentation prose** (listed below) | **CC BY 4.0** | Original prose text only, where ownership and licensing authority are clear (excluding embedded code, quotes, and third-party text). |
 | **Executable code, scripts, and code samples** inside documentation | Applicable software license | Code blocks and shell commands remain under their applicable software license, not CC BY 4.0. |
 | **Third-party assets and components** | Their respective licenses | Themes, icons, fonts, upstream text, screenshots, and embedded third-party content. |
-| **Logos, trademarks, and brand identity** | Separate rights & brand policy | Not granted under CC BY 4.0 or GPL. |
+| **Logos, trademarks, and brand identity** | Asset-specific copyright license; trademark rights remain separate | This document grants no blanket CC BY 4.0 license or trademark permission for brand assets. Check the copyright license and provenance of each asset individually. |
 | **Existing external contributions** | Previously applicable license | Preserved without retroactive relicensing. |
 
 ## Scope of CC BY 4.0 (Covered Prose Only)
@@ -60,8 +60,8 @@ Git commit history (`git log --follow`) is used as a **review signal**, not as s
 | `docs/style.css`, `docs/app.js` | `MIXED_AUTHORED` | Website source code containing `netIwahu` PR #5/#6/#7 contributions; excluded as a whole. |
 | `docs/demo.js` | `MAINTAINER_OWNED` (Software) | Executable JavaScript source code; excluded from CC BY 4.0. |
 | `DCO` | `THIRD_PARTY_CONTENT` | Verbatim Linux Foundation Developer Certificate of Origin 1.1 text (must not be modified). |
-| `LICENSE` | `THIRD_PARTY_CONTENT` / License text | Repository software license document. |
-| `docs/assets/**`, `assets/**` | `NEEDS_REVIEW` / `THIRD_PARTY_CONTENT` | Images, screenshots, logos, wallpapers, and embedded media are excluded from CC BY 4.0. |
+| `LICENSE` | `SOFTWARE_LICENSE_INSTRUMENT` | KaguraLinux's own software-license notice; excluded from the CC BY 4.0 documentation-prose grant. |
+| `docs/assets/**`, `assets/**` | `MEDIA_ASSETS` / `NEEDS_REVIEW` | Images, screenshots, logos, wallpapers, and embedded media are not presumed to be either third-party or maintainer-owned. Each asset requires an individual source, provenance, and license review; none receives a blanket CC BY 4.0 grant here. |
 
 ## Historical Contribution Protection
 
