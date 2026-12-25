@@ -90,7 +90,7 @@ Eski dizüstü veya masaüstü cihazlarınızda Live USB ya da sanal makinede de
   - `kagura-control` (Win95/98 Control Panel)
   - `kagura-updater` (Win2000 Update Manager)
   - `kagura-welcome` (Dual-mode Live/Installed wizard)
-  - `kagura-sounds` (Synthesized royalty-free 90s chimes)
+  - `kagura-sounds` (Procedurally synthesized 90s chimes)
 - **Boot:** Custom Windows 95/98-style Clouds Plymouth splash with scrolling animated boot bar
 - **Source & ISO:** https://github.com/Hazeyn0644/KaguraLinux
 ```
