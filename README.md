@@ -13,7 +13,7 @@
   <a href="https://kaguralinux.com.tr/"><img src="https://img.shields.io/badge/Website-kaguralinux.com.tr-008080?style=flat-square" alt="Website"></a>
   <a href="https://github.com/Hazeyn0644/KaguraLinux/releases/latest"><img src="https://img.shields.io/github/v/release/Hazeyn0644/KaguraLinux?style=flat-square&color=174a91" alt="Latest Release"></a>
   <a href="https://hazeyn0644.github.io/kaguralinux-apt/"><img src="https://img.shields.io/badge/APT_Repo-osakitasann-2f77c8?style=flat-square" alt="APT Repo"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue?style=flat-square" alt="GPL-3.0-or-later"></a>
   <a href="https://kreosus.com/kaguralinux?utm_source=kreosus_embed&utm_medium=badge&utm_campaign=kaguralinux"><img src="https://kreosus.com/badge/kaguralinux.svg" alt="Support on Kreosus" height="20"></a>
 </p>
 
@@ -115,4 +115,4 @@ Requires **Docker** or **OrbStack** (`brew install --cask orbstack` on macOS).
 ## Credits
 
 - **Creator & Lead Developer**: Hamza Baybars Boyraz (`Hazeyn0644`)
-- **License**: GNU General Public License v3.0 ([LICENSE](LICENSE))
+- **License**: GNU General Public License v3.0 or later ([LICENSE](LICENSE)); third-party components retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md).
