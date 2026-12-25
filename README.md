@@ -87,6 +87,14 @@ sudo apt-get update && sudo apt-get full-upgrade
 - **Instagram**: [@kaguralinux](https://www.instagram.com/kaguralinux/)
 - **Support Development (Kreosus)**: [kreosus.com/kaguralinux](https://kreosus.com/kaguralinux)
 
+### Founding Supporters / Kurucu Destekçiler
+
+- **[Netiwahu](https://github.com/netIwahu)** (`@netIwahu`) — **Founding Supporter / Kurucu Destekçi**
+
+> We sincerely thank Netiwahu for believing in KaguraLinux and supporting its development. Netiwahu is one of our Founding Supporters.
+>
+> KaguraLinux'a duyduğu güven ve verdiği değerli destek için Netiwahu'ya teşekkür ederiz. Kendisi, projemizin Kurucu Destekçilerinden biridir.
+
 ---
 
 ## Building from Source (macOS / Linux)
