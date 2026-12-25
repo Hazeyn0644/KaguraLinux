@@ -58,7 +58,7 @@ Günümüzde birçok dağıtım ya çok ağırlaşıyor ya da eski/modern görü
    - `kagura-about`: Windows 2000 tarzı *Sistem Özellikleri* ve donanım özeti penceresi.
    - `kagura-updater`: Windows 2000 tarzı tek tıkla grafik güncelleme yöneticisi.
    - `kagura-control`: Windows 95/98 tarzı Denetim Masası (4 resmi bulut duvar kağıdı, sistem sesleri, klavye, `zram`/compositor).
-   - `kagura-sounds`: Telifsiz sentezlenmiş 90'lar açılış/bildirim sesleri.
+   - `kagura-sounds`: Matematiksel olarak sentezlenmiş 90'lar açılış/bildirim sesleri.
    - Klasik Winamp arayüzlü **Audacious** + Y2K tarzı **Firefox ESR** ve çevrimdışı Web 1.0 başlangıç sayfası.
 
 ### İndirme ve Test Bilgileri
