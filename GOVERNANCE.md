@@ -33,7 +33,7 @@ Trusted contributors who actively maintain one or more specific areas of KaguraL
 - Takes responsibility for code quality, reviews, testing, documentation, or release preparation within assigned areas.
 - Is invited by the Project Lead after demonstrated sustained contribution and mutual agreement.
 - There are **no rigid commit-count thresholds or arbitrary activity quotas** for invitation or continued membership.
-- Receives only the repository permissions needed for assigned responsibilities (least-privilege principle). Core Team membership does **not** automatically grant GitHub Admin access, release-signing keys, or APT publishing credentials.
+- Core Team membership is a project responsibility, not a GitHub permission level. Members initially contribute through forks and pull requests. Additional repository access requires mutual agreement and a demonstrated operational need.
 
 ### Project Lead
 
@@ -46,9 +46,9 @@ The project creator and lead developer, **Hamza Baybars Boyraz (`Hazeyn0644`)**.
 
 ### Invitation & Acceptance
 
-1. The Project Lead extends an invitation privately or in an appropriate project channel, specifying the area(s) of responsibility and the minimum permissions involved.
+1. The Project Lead extends an invitation privately or in an appropriate project channel, specifying the area(s) of responsibility and whether any additional repository access is needed.
 2. The contributor confirms willingness to take on those responsibilities and abide by project policies (including [DCO](DCO) and [SECURITY.md](SECURITY.md)).
-3. The Project Lead grants the agreed least-privilege repository role and records the assignment publicly if desired.
+3. The Project Lead grants additional repository access only if needed, agreed, and supported by the repository's available permission levels, and records the assignment publicly if desired.
 
 ### Responsibilities, Reviews & Communication
 
@@ -59,7 +59,8 @@ The project creator and lead developer, **Hamza Baybars Boyraz (`Hazeyn0644`)**.
 
 ### Permissions & Least Privilege
 
-- Permissions are scoped to assigned tasks (e.g., `Triage`, area-specific review, or limited `Write` access).
+- KaguraLinux currently uses a personal GitHub repository, which does not support separate Triage or area-scoped Write roles. Collaborator access grants broader repository permissions and will only be granted after appropriate safeguards are in place.
+- The Project Lead retains final approval authority. Core Team membership does not automatically grant collaborator access, administrative privileges, release-signing keys, or APT publishing credentials.
 - Release signing keys, APT publishing credentials, and GitHub Admin settings remain restricted to the Project Lead unless explicitly delegated for a specific operational need.
 
 ### Conflicts of Interest
