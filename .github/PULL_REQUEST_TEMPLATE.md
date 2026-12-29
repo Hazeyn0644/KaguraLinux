@@ -41,6 +41,12 @@
 - [ ] Documentation updated (or not needed)
 - [ ] TR / EN content kept consistent (if applicable)
 
+## Developer Certificate of Origin (DCO 1.1)
+
+- [ ] Every new commit ID first submitted after this governance PR is merged into `main` includes a valid `Signed-off-by` line (`git commit -s`) certifying the [DCO 1.1](../DCO) (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+> Note: Checking this box alone is **not** proof of DCO compliance; each contributor-authored commit message must contain the actual `Signed-off-by` trailer.
+
 ## Breaking Changes
 
 <!-- Describe any breaking change, migration step, or package compatibility impact. Write "None" if not applicable. -->
